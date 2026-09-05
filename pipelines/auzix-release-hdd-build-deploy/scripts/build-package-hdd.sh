@@ -25,9 +25,13 @@ if [[ "$HDD_ID" == alpha-apk-* ]]; then
   test -s "$anchor"
   target_vmid="${AUZIX_ALPHA_TARGET_VMID:-}"
   if [[ -n "$target_vmid" ]]; then
-    [[ "$target_vmid" =~ ^[0-9]+$ ]] && (( target_vmid >= 146 ))
+    [[ "$target_vmid" =~ ^[0-9]+$ ]] && (( target_vmid >= 143 ))
+    if (( target_vmid <= 145 )); then
+      ssh -o BatchMode=yes root@192.168.1.9 "qm config $target_vmid; qm status $target_vmid | grep -qx 'status: stopped'"
+    else
     ssh -o BatchMode=yes root@192.168.1.9 \
       "test ! -e /etc/pve/qemu-server/$target_vmid.conf && test ! -e /etc/pve/lxc/$target_vmid.conf"
+    fi
   fi
   work="/var/lib/auzix-build/hdd-runs/$HDD_ID"
   test ! -e "$work"
