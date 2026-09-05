@@ -15,6 +15,29 @@ fail() { log "FAIL: $*" >&2; exit 1; }
 [[ "$(hostname -s)" == "lab-ai-worker" || "$(hostname -s)" == "r730-ai-01" ]] \
   || fail "this stage must execute on R730"
 [[ -d "${BARE_REPO}" ]] || fail "missing AUZiX bare repository: ${BARE_REPO}"
+# The APK alpha lane uses the current package-owned builder. Keep the older
+# frozen-release lane available for its recorded runs.
+if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight ]]; then
+  [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] || fail "APK alpha requires a full source commit"
+  [[ "${RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid alpha run ID"
+  [[ ! -e "${SOURCE_ROOT}" ]] || fail "source snapshot already exists: ${SOURCE_ROOT}"
+  commit="$(git --git-dir="${BARE_REPO}" rev-parse "${SOURCE_REF}^{commit}")"
+  mkdir -p "${SOURCE_ROOT}"
+  git --git-dir="${BARE_REPO}" archive "${commit}" | tar -x -C "${SOURCE_ROOT}"
+  mode=run
+  [[ "${RELEASE_ID}" != apk-alpha-preflight ]] || mode=preflight
+  log "source_commit=${commit} mode=${mode} run=${RUN_ID}"
+  mkdir -p /var/lib/auzix-build/receipts
+  log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}.log"
+  AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
+  AUZIX_DELTA_SPOOL=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-complete-spool \
+    bash "${SOURCE_ROOT}/scripts/build-auzix-pre-hdd-apk-image.sh" "${mode}" \
+    2>&1 | tee "${log_path}"
+  printf 'format=auzix-apk-alpha-pipeline-v1\nrun_id=%s\nsource_commit=%s\nmode=%s\nstatus=pass\nlog=%s\n' \
+    "${RUN_ID}" "${commit}" "${mode}" "${log_path}" \
+    >"/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}.receipt"
+  exit 0
+fi
 [[ -s "${RELEASE_ROOT}/repo/index.json" ]] || fail "missing frozen release: ${RELEASE_ID}"
 [[ -s "${RELEASE_ROOT}/release-manifest.json" && -s "${RELEASE_ROOT}/SHA256SUMS" ]] \
   || fail "release manifest/hash receipt is incomplete: ${RELEASE_ID}"
