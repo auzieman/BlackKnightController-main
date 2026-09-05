@@ -109,13 +109,18 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     printf '%s\n' "$PACKAGE_SOURCE_ROOT" >"$baseline"
   fi
   if [[ "$refresh_passwd" == true ]]; then
-    bash "$SOURCE_ROOT/scripts/refresh-auzix-candidate-archive.sh" \
-      "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" Passwd \
-      /var/lib/auzix-build/package-proof/passwd-r8/spool 2>&1 | tee "${log_path}.package-refresh"
+    repair="/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repairs/Passwd"
+    if [[ -s "$repair/receipt" ]]; then
+      sha256sum -c "$repair/SHA256SUMS"
+    else
+      bash "$SOURCE_ROOT/scripts/refresh-auzix-candidate-archive.sh" \
+        "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" Passwd \
+        /var/lib/auzix-build/package-proof/passwd-r8/spool 2>&1 | tee "${log_path}.package-refresh"
+    fi
     docker run --rm -v "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repository:/Repository:ro" \
       -v "$SOURCE_ROOT/docker/release/common/runtime-entrypoint.sh:/runtime-entrypoint:ro" \
       --entrypoint /Programs/BusyBox/current/Commands/busybox auzix/diagnostic:r8-installed sh /runtime-entrypoint sh -ec '
-        apk fix --reinstall --allow-untrusted --repositories-file /dev/null --repository /Repository passwd
+        apk add --allow-untrusted --repositories-file /dev/null /Repository/x86_64/passwd-*.apk
         test -x /usr/sbin/userdel
         adduser --system --no-create-home auzix-account-proof
         deluser auzix-account-proof
