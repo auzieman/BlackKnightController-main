@@ -113,7 +113,8 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
       "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" Passwd \
       /var/lib/auzix-build/package-proof/passwd-r8/spool 2>&1 | tee "${log_path}.package-refresh"
     docker run --rm -v "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repository:/Repository:ro" \
-      --entrypoint /Programs/BusyBox/current/Commands/busybox auzix/diagnostic:r8-installed sh -ec '
+      -v "$SOURCE_ROOT/docker/release/common/runtime-entrypoint.sh:/runtime-entrypoint:ro" \
+      --entrypoint /Programs/BusyBox/current/Commands/busybox auzix/diagnostic:r8-installed sh /runtime-entrypoint sh -ec '
         apk fix --reinstall --allow-untrusted --repositories-file /dev/null --repository /Repository passwd
         test -x /usr/sbin/userdel
         adduser --system --no-create-home auzix-account-proof
