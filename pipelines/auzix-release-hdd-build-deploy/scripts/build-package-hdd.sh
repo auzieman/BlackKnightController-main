@@ -23,6 +23,12 @@ if [[ "$HDD_ID" == alpha-apk-* ]]; then
   test "$(git --git-dir="$bare" rev-parse "$SOURCE_REF^{commit}")" = "$SOURCE_REF"
   anchor=/mnt/ns1/AuziX/src/artifacts/auzix/auzix-live-theme-app-candidate.iso
   test -s "$anchor"
+  target_vmid="${AUZIX_ALPHA_TARGET_VMID:-}"
+  if [[ -n "$target_vmid" ]]; then
+    [[ "$target_vmid" =~ ^[0-9]+$ ]] && (( target_vmid >= 146 ))
+    ssh -o BatchMode=yes root@192.168.1.9 \
+      "test ! -e /etc/pve/qemu-server/$target_vmid.conf && test ! -e /etc/pve/lxc/$target_vmid.conf"
+  fi
   work="/var/lib/auzix-build/hdd-runs/$HDD_ID"
   test ! -e "$work"
   printf 'APK alpha HDD input proof passed: image=%s digest=%s source=%s\n' "$image" "$image_id" "$SOURCE_REF"
@@ -43,6 +49,10 @@ if [[ "$HDD_ID" == alpha-apk-* ]]; then
   printf 'format=auzix-apk-alpha-hdd-v1\nstatus=built\nsource_commit=%s\ncontainer_image_id=%s\nimage=%s\n' \
     "$SOURCE_REF" "$image_id" "$artifact" \
     >"/var/lib/auzix-build/receipts/release-hdd-$HDD_ID.receipt"
+  if [[ -n "$target_vmid" ]]; then
+    bash "$work/source/scripts/boot-auzix-alpha-pve.sh" "$artifact" "$target_vmid" \
+      2>&1 | tee "$work/vm-start.log"
+  fi
   exit 0
 fi
 BUILD_ROOT="${AUZIX_BUILD_ROOT:-/var/lib/auzix-build}"
