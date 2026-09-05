@@ -17,9 +17,12 @@ fail() { log "FAIL: $*" >&2; exit 1; }
 [[ -d "${BARE_REPO}" ]] || fail "missing AUZiX bare repository: ${BARE_REPO}"
 # The APK alpha lane uses the current package-owned builder. Keep the older
 # frozen-release lane available for its recorded runs.
-if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight ]]; then
+if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx ]]; then
   [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] || fail "APK alpha requires a full source commit"
   [[ "${RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid alpha run ID"
+  if [[ "${RELEASE_ID}" == apk-alpha-nginx ]]; then
+    SOURCE_ROOT="${SOURCE_ROOT}-nginx-${SOURCE_REF:0:12}"
+  fi
   [[ ! -e "${SOURCE_ROOT}" ]] || fail "source snapshot already exists: ${SOURCE_ROOT}"
   commit="$(git --git-dir="${BARE_REPO}" rev-parse "${SOURCE_REF}^{commit}")"
   mkdir -p "${SOURCE_ROOT}"
@@ -29,6 +32,21 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight ]];
   log "source_commit=${commit} mode=${mode} run=${RUN_ID}"
   mkdir -p /var/lib/auzix-build/receipts
   log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}.log"
+  if [[ "${RELEASE_ID}" == apk-alpha-nginx ]]; then
+    work="/var/lib/auzix-build/pre-hdd-apk/${RUN_ID}"
+    [[ -s "${work}/repository/x86_64/APKINDEX.tar.gz" ]] || fail "missing prior repository"
+    image="auzix/service:one-nginx-proof-${SOURCE_REF:0:12}"
+    docker build --pull=false \
+      --build-arg "BASE_IMAGE=auzix/service:zero-busybox-apk-${RUN_ID}" \
+      --build-context "auzix_repository=${work}/repository" \
+      --build-context "auzix_repository_tls=${work}/tls" \
+      -f "${SOURCE_ROOT}/docker/release/one-nginx/Dockerfile" \
+      -t "${image}" "${SOURCE_ROOT}/docker/release/one-nginx"
+    docker run --rm "${image}" /Programs/BusyBox/current/Commands/busybox sh -ec \
+      'nginx -t; curl --version; test -s /System/State/apk/db/installed'
+    log "NGINX PACKAGE/CONFIG PASS image=${image}; HTTPS service acceptance still required"
+    exit 0
+  fi
   AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
   AUZIX_DELTA_SPOOL=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-complete-spool \
     bash "${SOURCE_ROOT}/scripts/build-auzix-pre-hdd-apk-image.sh" "${mode}" \
