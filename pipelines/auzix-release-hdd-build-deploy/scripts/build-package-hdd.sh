@@ -29,6 +29,11 @@ if [[ "$HDD_ID" == alpha-apk-* ]]; then
   [[ "$MODE" == build ]] || exit 0
   mkdir -p "$work/source"
   git --git-dir="$bare" archive "$SOURCE_REF" | tar -x -C "$work/source"
+  # Lab candidate only: preserve the SSH lifeline without embedding a private
+  # key. Public promotion must use an image without lab authorized keys.
+  public_key="${AUZIX_ALPHA_AUTHORIZED_KEY_FILE:-/root/.ssh/id_ed25519.pub}"
+  test -s "$public_key"
+  AUZIX_ALPHA_AUTHORIZED_KEY_FILE="$public_key" \
   AUZIX_ALPHA_IMAGE="$image_id" AUZIX_ALPHA_ANCHOR_ISO="$anchor" \
     bash "$work/source/scripts/build-auzix-alpha-hdd-image.sh" "$HDD_ID" \
     2>&1 | tee "$work/build.log"
