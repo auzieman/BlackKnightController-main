@@ -17,10 +17,13 @@ fail() { log "FAIL: $*" >&2; exit 1; }
 [[ -d "${BARE_REPO}" ]] || fail "missing AUZiX bare repository: ${BARE_REPO}"
 # The APK alpha lane uses the current package-owned builder. Keep the older
 # frozen-release lane available for its recorded runs.
-if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake ]]; then
+if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake || "${RELEASE_ID}" == apk-alpha-resume ]]; then
   [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] || fail "APK alpha requires a full source commit"
   [[ "${RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid alpha run ID"
-  if [[ "${RELEASE_ID}" == apk-alpha-nginx ]]; then
+  PACKAGE_SOURCE_ROOT="${SOURCE_ROOT}"
+  if [[ "${RELEASE_ID}" == apk-alpha-resume ]]; then
+    SOURCE_ROOT="${SOURCE_ROOT}-resume-${SOURCE_REF:0:12}-$(date -u +%Y%m%dT%H%M%SZ)"
+  elif [[ "${RELEASE_ID}" == apk-alpha-nginx ]]; then
     SOURCE_ROOT="${SOURCE_ROOT}-nginx-${SOURCE_REF:0:12}-$(date -u +%Y%m%dT%H%M%SZ)"
   fi
   [[ ! -e "${SOURCE_ROOT}" ]] || fail "source snapshot already exists: ${SOURCE_ROOT}"
@@ -29,9 +32,11 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   git --git-dir="${BARE_REPO}" archive "${commit}" | tar -x -C "${SOURCE_ROOT}"
   mode=run
   [[ "${RELEASE_ID}" != apk-alpha-preflight ]] || mode=preflight
+  [[ "${RELEASE_ID}" != apk-alpha-resume ]] || mode=resume-containers
   log "source_commit=${commit} mode=${mode} run=${RUN_ID}"
   mkdir -p /var/lib/auzix-build/receipts
   log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}.log"
+  [[ "${RELEASE_ID}" != apk-alpha-resume ]] || log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}-resume-${SOURCE_REF:0:12}.log"
   if [[ "${RELEASE_ID}" == apk-alpha-intake ]]; then
     AUZIX_FACTORY_ARCHIVE_PROFILE="${SOURCE_ROOT}/packaging/archive-profiles/alpha-runtime-closure.json" \
     AUZIX_FACTORY_REPOSITORY_INDEX=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-bkc-r4/repository/x86_64/APKINDEX.tar.gz \
@@ -63,6 +68,7 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     exit 0
   fi
   AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
+  AUZIX_PACKAGE_SOURCE_ROOT="${PACKAGE_SOURCE_ROOT}" \
   AUZIX_RUNTIME_SPOOL=/var/lib/auzix-build/factory-delta/20260904-alpha-runtime-closure-r2/spool \
   AUZIX_DELTA_SPOOL=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-complete-spool \
     bash "${SOURCE_ROOT}/scripts/build-auzix-pre-hdd-apk-image.sh" "${mode}" \

@@ -14,7 +14,7 @@ if [[ "$HDD_ID" == alpha-apk-* ]]; then
   receipt="/var/lib/auzix-build/pre-hdd-apk/${container_run}/receipts/pre-hdd.receipt"
   pipeline_receipt="/var/lib/auzix-build/receipts/apk-alpha-${container_run}.receipt"
   grep -qx status=pass "$receipt"
-  grep -qx mode=run "$pipeline_receipt"
+  grep -Eq '^mode=(run|resume-containers)$' "$pipeline_receipt"
   grep -qx status=pass "$pipeline_receipt"
   image="$(sed -n 's/^image=//p' "$receipt")"
   image_id="$(sed -n 's/^image_id=//p' "$receipt")"
