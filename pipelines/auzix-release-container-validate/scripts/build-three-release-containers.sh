@@ -7,6 +7,11 @@ refresh_terminal=false
 refresh_passwd=false
 refresh_sudo=false
 inspect_netinstall=false
+prove_enlightenment=false
+if [[ "$RELEASE_ID" == apk-alpha-prove-enlightenment ]]; then
+  prove_enlightenment=true
+  RELEASE_ID=apk-alpha-resume
+fi
 if [[ "$RELEASE_ID" == apk-alpha-netinstall ]]; then
   inspect_netinstall=true
   RELEASE_ID=apk-alpha-nginx
@@ -68,6 +73,12 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   mkdir -p /var/lib/auzix-build/receipts
   log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}.log"
   [[ "${RELEASE_ID}" != apk-alpha-resume ]] || log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}-resume-${SOURCE_REF:0:12}.log"
+  if [[ "$prove_enlightenment" == true ]]; then
+    bash "$SOURCE_ROOT/scripts/prove-alpha-enlightenment-apk.sh" \
+      "/var/lib/auzix-build/package-proof/AX-001-${SOURCE_REF:0:12}" \
+      2>&1 | tee "$log_path"
+    exit 0
+  fi
   if [[ "${RELEASE_ID}" == apk-alpha-intake ]]; then
     AUZIX_FACTORY_ARCHIVE_PROFILE="${SOURCE_ROOT}/packaging/archive-profiles/alpha-runtime-closure.json" \
     AUZIX_FACTORY_REPOSITORY_INDEX=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-bkc-r4/repository/x86_64/APKINDEX.tar.gz \
