@@ -8,6 +8,11 @@ refresh_passwd=false
 refresh_sudo=false
 inspect_netinstall=false
 prove_enlightenment=false
+prove_factory=false
+if [[ "$RELEASE_ID" == apk-alpha-prove-factory ]]; then
+  prove_factory=true
+  RELEASE_ID=apk-alpha-resume
+fi
 intake_e_adjacent=false
 if [[ "$RELEASE_ID" == apk-alpha-intake-e-adjacent ]]; then
   intake_e_adjacent=true
@@ -78,6 +83,12 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   mkdir -p /var/lib/auzix-build/receipts
   log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}.log"
   [[ "${RELEASE_ID}" != apk-alpha-resume ]] || log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}-resume-${SOURCE_REF:0:12}.log"
+  if [[ "$prove_factory" == true ]]; then
+    bash "$SOURCE_ROOT/scripts/prove-alpha-factory-repackage.sh" \
+      "/var/lib/auzix-build/package-proof/AX-012-${SOURCE_REF:0:12}" \
+      2>&1 | tee "$log_path"
+    exit 0
+  fi
   if [[ "$prove_enlightenment" == true ]]; then
     bash "$SOURCE_ROOT/scripts/prove-alpha-enlightenment-apk.sh" \
       "/var/lib/auzix-build/package-proof/AX-001-${SOURCE_REF:0:12}" \
