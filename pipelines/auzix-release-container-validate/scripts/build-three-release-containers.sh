@@ -6,6 +6,11 @@ refresh_terminology=false
 refresh_terminal=false
 refresh_passwd=false
 refresh_sudo=false
+inspect_netinstall=false
+if [[ "$RELEASE_ID" == apk-alpha-netinstall ]]; then
+  inspect_netinstall=true
+  RELEASE_ID=apk-alpha-nginx
+fi
 if [[ "$RELEASE_ID" == apk-alpha-repair-sudo ]]; then
   refresh_sudo=true
   RELEASE_ID=apk-alpha-resume
@@ -73,6 +78,39 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   if [[ "${RELEASE_ID}" == apk-alpha-nginx ]]; then
     work="/var/lib/auzix-build/pre-hdd-apk/${RUN_ID}"
     [[ -s "${work}/repository/x86_64/APKINDEX.tar.gz" ]] || fail "missing prior repository"
+    if [[ "$inspect_netinstall" == true ]]; then
+      image="auzix/validation:netinstall-review-${SOURCE_REF:0:12}"
+      container="auzix-netinstall-review-${SOURCE_REF:0:12}"
+      repo_container="${container}-repo"
+      ! docker container inspect "$container" >/dev/null 2>&1 || fail "review container already exists"
+      docker build --pull=false \
+        --build-arg "BASE_IMAGE=auzix/service:zero-busybox-apk-${RUN_ID}" \
+        --build-context "auzix_repository=${work}/repository" \
+        --build-context "auzix_repository_tls=${work}/tls" \
+        -f "$SOURCE_ROOT/docker/release/one-nginx/Dockerfile" \
+        -t "${image}-repo" "$SOURCE_ROOT/docker/release/one-nginx"
+      docker run -d --name "$repo_container" -p 127.0.0.1:18443:8443 "${image}-repo"
+      # Keep this bounded review's repository online for interactive APK tests.
+      curl --fail --silent --show-error --retry 6 --retry-connrefused --retry-delay 2 \
+        --cacert "$work/trust/ca.crt" --resolve auzix-repo.test:18443:127.0.0.1 \
+        https://auzix-repo.test:18443/x86_64/APKINDEX.tar.gz -o "$SOURCE_ROOT/review-index.tar.gz"
+      index_sha=$(sha256sum "$SOURCE_ROOT/review-index.tar.gz" | awk '{print $1}')
+      docker build --pull=false --network host --add-host auzix-repo.test:127.0.0.1 \
+        --build-arg "BASE_IMAGE=auzix/service:zero-busybox-apk-${RUN_ID}" \
+        --build-arg "AUZIX_APK_INDEX_SHA256=$index_sha" \
+        --build-arg AUZIX_APK_REPOSITORY=https://auzix-repo.test:18443 \
+        --build-context "auzix_repository_trust=$work/trust" \
+        -f "$SOURCE_ROOT/docker/release/netinstall-validation/Dockerfile" -t "$image" "$SOURCE_ROOT"
+      docker run -d --name "$container" --network host --add-host auzix-repo.test:127.0.0.1 "$image"
+      docker exec "$container" /Programs/BusyBox/current/Commands/busybox sh -ec '
+        /System/Validation/validate-netinstall
+        id
+        sudo -n busybox id
+      ' 2>&1 | tee "${log_path}.netinstall-proof"
+      docker inspect --format '{{.Id}} {{.Image}} {{.State.Status}}' "$container"
+      log "NETINSTALL REVIEW container=$container image=$image; no pre-HDD or HDD build requested"
+      exit 0
+    fi
     image="auzix/service:one-nginx-proof-${SOURCE_REF:0:12}"
     docker build --pull=false \
       --build-arg "BASE_IMAGE=auzix/service:zero-busybox-apk-${RUN_ID}" \
