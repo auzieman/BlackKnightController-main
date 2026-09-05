@@ -4,6 +4,11 @@ set -euo pipefail
 RELEASE_ID="${AUZIX_RELEASE_ID:-trixie-consolidated-20260826-r4}"
 refresh_terminology=false
 refresh_terminal=false
+refresh_passwd=false
+if [[ "$RELEASE_ID" == apk-alpha-repair-passwd ]]; then
+  refresh_passwd=true
+  RELEASE_ID=apk-alpha-resume
+fi
 if [[ "$RELEASE_ID" == apk-alpha-repair-terminal ]]; then
   refresh_terminal=true
   RELEASE_ID=apk-alpha-resume
@@ -31,6 +36,12 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] || fail "APK alpha requires a full source commit"
   [[ "${RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid alpha run ID"
   PACKAGE_SOURCE_ROOT="${SOURCE_ROOT}"
+  baseline="/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/receipts/producer-source-root"
+  if [[ -s "$baseline" ]]; then
+    PACKAGE_SOURCE_ROOT=$(cat "$baseline")
+    [[ "$PACKAGE_SOURCE_ROOT" == /var/lib/auzix-build/container-sources/* ]]
+    test -d "$PACKAGE_SOURCE_ROOT"
+  fi
   if [[ "${RELEASE_ID}" == apk-alpha-resume ]]; then
     SOURCE_ROOT="${SOURCE_ROOT}-resume-${SOURCE_REF:0:12}-$(date -u +%Y%m%dT%H%M%SZ)"
   elif [[ "${RELEASE_ID}" == apk-alpha-nginx ]]; then
@@ -95,6 +106,25 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     # This explicit package refresh advances the producer baseline; other APKs
     # remain retained and the repair records the replaced package and index.
     PACKAGE_SOURCE_ROOT="$SOURCE_ROOT"
+    printf '%s\n' "$PACKAGE_SOURCE_ROOT" >"$baseline"
+  fi
+  if [[ "$refresh_passwd" == true ]]; then
+    bash "$SOURCE_ROOT/scripts/refresh-auzix-candidate-archive.sh" \
+      "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" Passwd \
+      /var/lib/auzix-build/package-proof/passwd-r8/spool 2>&1 | tee "${log_path}.package-refresh"
+    docker run --rm -v "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repository:/Repository:ro" \
+      --entrypoint /Programs/BusyBox/current/Commands/busybox auzix/diagnostic:r8-installed sh -ec '
+        apk fix --reinstall --allow-untrusted --repositories-file /dev/null --repository /Repository passwd
+        test -x /usr/sbin/userdel
+        adduser --system --no-create-home auzix-account-proof
+        deluser auzix-account-proof
+        ! grep -q "^auzix-account-proof:" /System/Settings/passwd
+        echo account-roundtrip-pass
+      ' 2>&1 | tee "${log_path}.account-proof"
+    # The preceding native repair used this same producer content; preserve
+    # the explicit refreshed baseline for subsequent consumer-only retries.
+    PACKAGE_SOURCE_ROOT="$SOURCE_ROOT"
+    printf '%s\n' "$PACKAGE_SOURCE_ROOT" >"$baseline"
   fi
   AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
   AUZIX_PACKAGE_SOURCE_ROOT="${PACKAGE_SOURCE_ROOT}" \
