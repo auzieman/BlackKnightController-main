@@ -232,6 +232,7 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     printf '%s\n' "$PACKAGE_SOURCE_ROOT" >"$baseline"
   fi
   AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
+  AUZIX_REPOSITORY_PORT="${AUZIX_REPOSITORY_PORT:-18444}" \
   AUZIX_PACKAGE_SOURCE_ROOT="${PACKAGE_SOURCE_ROOT}" \
   AUZIX_RUNTIME_SPOOL=/var/lib/auzix-build/factory-delta/20260904-alpha-runtime-closure-r2/spool \
   AUZIX_DELTA_SPOOL=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-complete-spool \
