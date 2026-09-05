@@ -21,7 +21,7 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] || fail "APK alpha requires a full source commit"
   [[ "${RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid alpha run ID"
   if [[ "${RELEASE_ID}" == apk-alpha-nginx ]]; then
-    SOURCE_ROOT="${SOURCE_ROOT}-nginx-${SOURCE_REF:0:12}"
+    SOURCE_ROOT="${SOURCE_ROOT}-nginx-${SOURCE_REF:0:12}-$(date -u +%Y%m%dT%H%M%SZ)"
   fi
   [[ ! -e "${SOURCE_ROOT}" ]] || fail "source snapshot already exists: ${SOURCE_ROOT}"
   commit="$(git --git-dir="${BARE_REPO}" rev-parse "${SOURCE_REF}^{commit}")"
@@ -43,8 +43,16 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
       -f "${SOURCE_ROOT}/docker/release/one-nginx/Dockerfile" \
       -t "${image}" "${SOURCE_ROOT}/docker/release/one-nginx"
     docker run --rm "${image}" /Programs/BusyBox/current/Commands/busybox sh -ec \
-      'nginx -t; curl --version; test -s /System/State/apk/db/installed'
-    log "NGINX PACKAGE/CONFIG PASS image=${image}; HTTPS service acceptance still required"
+      'nginx -t -c /System/Settings/Nginx/nginx.conf -p /; curl --version; test -s /System/State/apk/db/installed'
+    proof_container="$(docker run -d --network none "${image}")"
+    trap 'docker rm -f "${proof_container}" >/dev/null' EXIT
+    docker exec "${proof_container}" /Programs/Curl/current/Commands/curl \
+      --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 \
+      --cacert /System/Settings/Nginx/TLS/server.crt \
+      https://127.0.0.1:8443/x86_64/APKINDEX.tar.gz -o /Work/proof-index.tar.gz
+    docker exec "${proof_container}" /Programs/BusyBox/current/Commands/busybox \
+      cmp /Work/proof-index.tar.gz /Repository/x86_64/APKINDEX.tar.gz
+    log "NGINX PACKAGE/CONFIG/HTTPS PASS image=${image}"
     exit 0
   fi
   AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
