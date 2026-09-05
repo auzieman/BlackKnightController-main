@@ -5,6 +5,11 @@ RELEASE_ID="${AUZIX_RELEASE_ID:-trixie-consolidated-20260826-r4}"
 refresh_terminology=false
 refresh_terminal=false
 refresh_passwd=false
+refresh_sudo=false
+if [[ "$RELEASE_ID" == apk-alpha-repair-sudo ]]; then
+  refresh_sudo=true
+  RELEASE_ID=apk-alpha-resume
+fi
 if [[ "$RELEASE_ID" == apk-alpha-repair-passwd ]]; then
   refresh_passwd=true
   RELEASE_ID=apk-alpha-resume
@@ -137,6 +142,25 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
       ' 2>&1 | tee "${log_path}.account-proof"
     # The preceding native repair used this same producer content; preserve
     # the explicit refreshed baseline for subsequent consumer-only retries.
+    PACKAGE_SOURCE_ROOT="$SOURCE_ROOT"
+    printf '%s\n' "$PACKAGE_SOURCE_ROOT" >"$baseline"
+  fi
+  if [[ "$refresh_sudo" == true ]]; then
+    sudo_stage="$SOURCE_ROOT/out/sudo-package-repair"
+    mkdir -p "$sudo_stage/System"
+    docker run --rm -v "$SOURCE_ROOT:/workspace:ro" -v "$sudo_stage:/staging" \
+      auzix/builder:lab /workspace/scripts/build-auzix-sudo-package.sh /staging
+    bash "$SOURCE_ROOT/scripts/refresh-auzix-candidate-archive.sh" \
+      "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" Sudo "$sudo_stage" native \
+      2>&1 | tee "${log_path}.package-refresh"
+    docker run --rm -v "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repository:/target/Repository:ro" \
+      "auzix/diagnostic:account-tooling-$RUN_ID" \
+      chroot /target /Programs/BusyBox/current/Commands/busybox sh -ec '
+        apk add --allow-untrusted --repositories-file /dev/null /Repository/x86_64/auzix-sudo-*.apk
+        sudo -n busybox id
+        busybox su auzix -s /System/Compatibility/bin/sh -c "sudo -n busybox id" | grep "uid=0(root)"
+        echo sudo-user-proof-pass
+      ' 2>&1 | tee "${log_path}.sudo-proof"
     PACKAGE_SOURCE_ROOT="$SOURCE_ROOT"
     printf '%s\n' "$PACKAGE_SOURCE_ROOT" >"$baseline"
   fi
