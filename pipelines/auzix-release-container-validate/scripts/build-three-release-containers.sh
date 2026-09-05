@@ -9,6 +9,11 @@ refresh_sudo=false
 inspect_netinstall=false
 prove_enlightenment=false
 prove_factory=false
+audit_dbus=false
+if [[ "$RELEASE_ID" == apk-alpha-source-audit ]]; then
+  audit_dbus=true
+  RELEASE_ID=apk-alpha-resume
+fi
 if [[ "$RELEASE_ID" == apk-alpha-prove-factory ]]; then
   prove_factory=true
   RELEASE_ID=apk-alpha-resume
@@ -83,6 +88,12 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   mkdir -p /var/lib/auzix-build/receipts
   log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}.log"
   [[ "${RELEASE_ID}" != apk-alpha-resume ]] || log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}-resume-${SOURCE_REF:0:12}.log"
+  if [[ "$audit_dbus" == true ]]; then
+    bash "$SOURCE_ROOT/scripts/audit-dbus-source.sh" \
+      "/var/lib/auzix-build/package-proof/AX-012-source-${SOURCE_REF:0:12}" \
+      2>&1 | tee "$log_path"
+    exit 0
+  fi
   if [[ "$prove_factory" == true ]]; then
     bash "$SOURCE_ROOT/scripts/prove-alpha-factory-repackage.sh" \
       "/var/lib/auzix-build/package-proof/AX-012-${SOURCE_REF:0:12}" \
