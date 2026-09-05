@@ -89,9 +89,14 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
         --build-context "auzix_repository_tls=${work}/tls" \
         -f "$SOURCE_ROOT/docker/release/one-nginx/Dockerfile" \
         -t "${image}-repo" "$SOURCE_ROOT/docker/release/one-nginx"
-      docker run -d --name "$repo_container" -p 127.0.0.1:18443:8443 "${image}-repo"
+      if docker container inspect "$repo_container" >/dev/null 2>&1; then
+        [[ "$(docker inspect --format '{{.Image}}' "$repo_container")" == "$(docker image inspect --format '{{.Id}}' "${image}-repo")" ]] || fail "review repository image changed"
+        [[ "$(docker inspect --format '{{.State.Running}}' "$repo_container")" == true ]] || docker start "$repo_container"
+      else
+        docker run -d --name "$repo_container" -p 127.0.0.1:18443:8443 "${image}-repo"
+      fi
       # Keep this bounded review's repository online for interactive APK tests.
-      curl --fail --silent --show-error --retry 6 --retry-connrefused --retry-delay 2 \
+      curl --fail --silent --show-error --retry 6 --retry-all-errors --retry-delay 2 \
         --cacert "$work/trust/ca.crt" --resolve auzix-repo.test:18443:127.0.0.1 \
         https://auzix-repo.test:18443/x86_64/APKINDEX.tar.gz -o "$SOURCE_ROOT/review-index.tar.gz"
       index_sha=$(sha256sum "$SOURCE_ROOT/review-index.tar.gz" | awk '{print $1}')
