@@ -8,6 +8,11 @@ refresh_passwd=false
 refresh_sudo=false
 inspect_netinstall=false
 prove_enlightenment=false
+intake_e_adjacent=false
+if [[ "$RELEASE_ID" == apk-alpha-intake-e-adjacent ]]; then
+  intake_e_adjacent=true
+  RELEASE_ID=apk-alpha-intake
+fi
 if [[ "$RELEASE_ID" == apk-alpha-prove-enlightenment ]]; then
   prove_enlightenment=true
   RELEASE_ID=apk-alpha-resume
@@ -80,6 +85,13 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     exit 0
   fi
   if [[ "${RELEASE_ID}" == apk-alpha-intake ]]; then
+    if [[ "$intake_e_adjacent" == true ]]; then
+      AUZIX_FACTORY_ARCHIVE_PROFILE="$SOURCE_ROOT/packaging/archive-profiles/alpha-e-adjacent.json" \
+      AUZIX_FACTORY_REPOSITORY_INDEX=/var/lib/auzix-build/pre-hdd-apk/20260905-alpha-bkc-r8/repository/x86_64/APKINDEX.tar.gz \
+      AUZIX_FACTORY_RESUME_SPOOL=/var/lib/auzix-build/factory-delta/20260904-alpha-runtime-closure-r2/spool \
+        bash "$SOURCE_ROOT/scripts/run-auzix-pre-hdd-missing-factory.sh" "$RUN_ID" 2>&1 | tee "$log_path"
+      exit 0
+    fi
     AUZIX_FACTORY_ARCHIVE_PROFILE="${SOURCE_ROOT}/packaging/archive-profiles/alpha-runtime-closure.json" \
     AUZIX_FACTORY_REPOSITORY_INDEX=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-bkc-r4/repository/x86_64/APKINDEX.tar.gz \
     AUZIX_FACTORY_RESUME_SPOOL=/var/lib/auzix-build/factory-delta/20260904-alpha-runtime-closure-r1/spool \
