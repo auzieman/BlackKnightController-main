@@ -17,7 +17,7 @@ fail() { log "FAIL: $*" >&2; exit 1; }
 [[ -d "${BARE_REPO}" ]] || fail "missing AUZiX bare repository: ${BARE_REPO}"
 # The APK alpha lane uses the current package-owned builder. Keep the older
 # frozen-release lane available for its recorded runs.
-if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake || "${RELEASE_ID}" == apk-alpha-resume ]]; then
+if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake || "${RELEASE_ID}" == apk-alpha-resume || "${RELEASE_ID}" == apk-alpha-native ]]; then
   [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] || fail "APK alpha requires a full source commit"
   [[ "${RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid alpha run ID"
   PACKAGE_SOURCE_ROOT="${SOURCE_ROOT}"
@@ -66,6 +66,10 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
       cmp /Work/proof-index.tar.gz /Repository/x86_64/APKINDEX.tar.gz
     log "NGINX PACKAGE/CONFIG/HTTPS PASS image=${image}"
     exit 0
+  fi
+  if [[ "${RELEASE_ID}" == apk-alpha-native ]]; then
+    export AUZIX_REUSE_ARCHIVE_WORK=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-bkc-r6
+    export AUZIX_REUSE_ARCHIVE_SOURCE_ROOT=/var/lib/auzix-build/container-sources/20260904-alpha-bkc-r6
   fi
   AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
   AUZIX_PACKAGE_SOURCE_ROOT="${PACKAGE_SOURCE_ROOT}" \
