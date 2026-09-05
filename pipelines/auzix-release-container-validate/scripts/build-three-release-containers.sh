@@ -117,9 +117,17 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
         "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" Passwd \
         /var/lib/auzix-build/package-proof/passwd-r8/spool 2>&1 | tee "${log_path}.package-refresh"
     fi
-    docker run --rm -v "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repository:/Repository:ro" \
-      -v "$SOURCE_ROOT/docker/release/common/runtime-entrypoint.sh:/runtime-entrypoint:ro" \
-      --entrypoint /Programs/BusyBox/current/Commands/busybox auzix/diagnostic:r8-installed sh /runtime-entrypoint sh -ec '
+    candidate="/var/lib/auzix-build/pre-hdd-apk/$RUN_ID"
+    index_sha=$(sha256sum "$candidate/receipts/APKINDEX.tar.gz" | awk '{print $1}')
+    docker build --pull=false --network host --add-host auzix-repo.test:127.0.0.1 \
+      --build-context "auzix_bootstrap=$candidate/bootstrap" \
+      --build-context "auzix_repository_trust=$candidate/trust" \
+      --build-arg AUZIX_APK_REPOSITORY=https://auzix-repo.test:18443 \
+      --build-arg "AUZIX_APK_INDEX_SHA256=$index_sha" --target apk-tooling \
+      -f "$candidate/build-context/Dockerfile" -t "auzix/diagnostic:account-tooling-$RUN_ID" "$candidate/build-context"
+    docker run --rm -v "$candidate/repository:/target/Repository:ro" \
+      "auzix/diagnostic:account-tooling-$RUN_ID" \
+      chroot /target /Programs/BusyBox/current/Commands/busybox sh -ec '
         apk add --allow-untrusted --repositories-file /dev/null /Repository/x86_64/passwd-*.apk
         test -x /usr/sbin/userdel
         adduser --system --no-create-home auzix-account-proof
