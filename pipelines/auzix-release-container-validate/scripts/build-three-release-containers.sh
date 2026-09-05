@@ -34,8 +34,8 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}.log"
   if [[ "${RELEASE_ID}" == apk-alpha-intake ]]; then
     AUZIX_FACTORY_ARCHIVE_PROFILE="${SOURCE_ROOT}/packaging/archive-profiles/alpha-runtime-closure.json" \
-    AUZIX_FACTORY_REPOSITORY_INDEX=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-bkc-r1/repository/x86_64/APKINDEX.tar.gz \
-    AUZIX_FACTORY_RESUME_SPOOL=/var/lib/auzix-build/factory-delta/trixie-reference-final-r1/spool \
+    AUZIX_FACTORY_REPOSITORY_INDEX=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-bkc-r4/repository/x86_64/APKINDEX.tar.gz \
+    AUZIX_FACTORY_RESUME_SPOOL=/var/lib/auzix-build/factory-delta/20260904-alpha-runtime-closure-r1/spool \
       bash "${SOURCE_ROOT}/scripts/run-auzix-pre-hdd-missing-factory.sh" "${RUN_ID}" 2>&1 | tee "${log_path}"
     exit 0
   fi
@@ -63,6 +63,7 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     exit 0
   fi
   AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
+  AUZIX_RUNTIME_SPOOL=/var/lib/auzix-build/factory-delta/20260904-alpha-runtime-closure-r2/spool \
   AUZIX_DELTA_SPOOL=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-complete-spool \
     bash "${SOURCE_ROOT}/scripts/build-auzix-pre-hdd-apk-image.sh" "${mode}" \
     2>&1 | tee "${log_path}"
