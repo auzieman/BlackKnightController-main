@@ -2,7 +2,7 @@
   "format": "bkc-dynamic-workflow-v1",
   "workflow": "auzix-release-container-validate",
   "supports_undeploy": false,
-  "complete_message": "AUZiX BusyBox, nginx, and pre-HDD validation containers were built and passed their staged probes.",
+  "complete_message": "Requested AUZiX validation mode completed; consult the mode-specific receipt for preflight or image-build evidence.",
   "stage_plan": [
     {
       "name": "reload-authoritative-guardrails",
@@ -18,7 +18,7 @@
       "transport": "local->ssh",
       "kind": "local-command",
       "active": "Preflighting immutable source, base providers, and recursive runtime metadata before building release images.",
-      "complete": "All three images passed their scope-specific container probes.",
+      "complete": "Requested preflight or build mode passed; its receipt records the mode and artifacts.",
       "timeout": 7200,
       "command": "bash -lc 'set -euo pipefail; release=\"${BKC_INPUT_RELEASE_ID:-trixie-consolidated-20260828-r5}\"; run=\"${BKC_INPUT_VALIDATION_ID:-three-containers-r12}\"; source_ref=\"${BKC_INPUT_SOURCE_REF:-auzix-alpha-base-runtime-repair-20260828-r2}\"; ssh -i /app/keys/bkc_id_rsa -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/app/runtime/known_hosts root@10.20.0.130 \"AUZIX_RELEASE_ID=$release AUZIX_CONTAINER_RUN_ID=$run AUZIX_SOURCE_REF=$source_ref bash -s\" < /app/runtime/pipelines/auzix-release-container-validate/scripts/build-three-release-containers.sh'"
     }
