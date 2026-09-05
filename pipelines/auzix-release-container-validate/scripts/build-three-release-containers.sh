@@ -3,6 +3,11 @@ set -euo pipefail
 
 RELEASE_ID="${AUZIX_RELEASE_ID:-trixie-consolidated-20260826-r4}"
 refresh_terminology=false
+refresh_terminal=false
+if [[ "$RELEASE_ID" == apk-alpha-repair-terminal ]]; then
+  refresh_terminal=true
+  RELEASE_ID=apk-alpha-resume
+fi
 if [[ "$RELEASE_ID" == apk-alpha-repair-terminology ]]; then
   refresh_terminology=true
   RELEASE_ID=apk-alpha-resume
@@ -80,6 +85,16 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     bash "$SOURCE_ROOT/scripts/refresh-auzix-candidate-archive.sh" \
       "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" TerminologyData \
       /var/lib/auzix-build/package-proof/terminology-r8/spool 2>&1 | tee "${log_path}.package-refresh"
+  fi
+  if [[ "$refresh_terminal" == true ]]; then
+    terminal_stage="$SOURCE_ROOT/out/terminal-package-repair"
+    bash "$SOURCE_ROOT/scripts/build-auzix-desktop-integration-package.sh" "$terminal_stage"
+    bash "$SOURCE_ROOT/scripts/refresh-auzix-candidate-archive.sh" \
+      "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" AuzixDesktopIntegration "$terminal_stage" native \
+      2>&1 | tee "${log_path}.package-refresh"
+    # This explicit package refresh advances the producer baseline; other APKs
+    # remain retained and the repair records the replaced package and index.
+    PACKAGE_SOURCE_ROOT="$SOURCE_ROOT"
   fi
   AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
   AUZIX_PACKAGE_SOURCE_ROOT="${PACKAGE_SOURCE_ROOT}" \
