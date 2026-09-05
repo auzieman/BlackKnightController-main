@@ -189,7 +189,7 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     printf '%s\n' "$PACKAGE_SOURCE_ROOT" >"$baseline"
   fi
   if [[ "$refresh_sudo" == true ]]; then
-    repair="/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repairs/Sudo"
+    repair="/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repairs/SudoLibraries"
     if [[ -s "$repair/receipt" ]]; then
       sha256sum -c "$repair/SHA256SUMS"
     else
@@ -198,7 +198,7 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     docker run --rm -v "$SOURCE_ROOT:/workspace:ro" -v "$sudo_stage:/staging" \
       auzix/builder:lab /workspace/scripts/build-auzix-sudo-package.sh /staging
     bash "$SOURCE_ROOT/scripts/refresh-auzix-candidate-archive.sh" \
-      "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" Sudo "$sudo_stage" native \
+      "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" Sudo "$sudo_stage" native SudoLibraries \
       2>&1 | tee "${log_path}.package-refresh"
     fi
     # Elevation is checked in the final running AUZiX container below, not
