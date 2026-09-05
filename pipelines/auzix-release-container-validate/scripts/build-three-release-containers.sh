@@ -2,6 +2,11 @@
 set -euo pipefail
 
 RELEASE_ID="${AUZIX_RELEASE_ID:-trixie-consolidated-20260826-r4}"
+refresh_terminology=false
+if [[ "$RELEASE_ID" == apk-alpha-repair-terminology ]]; then
+  refresh_terminology=true
+  RELEASE_ID=apk-alpha-resume
+fi
 RUN_ID="${AUZIX_CONTAINER_RUN_ID:-three-containers-$(date -u +%Y%m%dT%H%M%SZ)}"
 BARE_REPO="${AUZIX_BARE_REPO:-/srv/auzix/git-remotes/AuziX.git}"
 SOURCE_REF="${AUZIX_SOURCE_REF:?AUZIX_SOURCE_REF must name an immutable AUZiX tag or commit}"
@@ -70,6 +75,11 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   if [[ "${RELEASE_ID}" == apk-alpha-native ]]; then
     export AUZIX_REUSE_ARCHIVE_WORK=/var/lib/auzix-build/pre-hdd-apk/20260904-alpha-bkc-r6
     export AUZIX_REUSE_ARCHIVE_SOURCE_ROOT=/var/lib/auzix-build/container-sources/20260904-alpha-bkc-r6
+  fi
+  if [[ "$refresh_terminology" == true ]]; then
+    bash "$SOURCE_ROOT/scripts/refresh-auzix-candidate-archive.sh" \
+      "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" TerminologyData \
+      /var/lib/auzix-build/package-proof/terminology-r8/spool 2>&1 | tee "${log_path}.package-refresh"
   fi
   AUZIX_PRE_HDD_RUN_ID="${RUN_ID}" \
   AUZIX_PACKAGE_SOURCE_ROOT="${PACKAGE_SOURCE_ROOT}" \
