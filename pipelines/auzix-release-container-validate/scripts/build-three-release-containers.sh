@@ -189,6 +189,10 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     printf '%s\n' "$PACKAGE_SOURCE_ROOT" >"$baseline"
   fi
   if [[ "$refresh_sudo" == true ]]; then
+    repair="/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repairs/Sudo"
+    if [[ -s "$repair/receipt" ]]; then
+      sha256sum -c "$repair/SHA256SUMS"
+    else
     sudo_stage="$SOURCE_ROOT/out/sudo-package-repair"
     mkdir -p "$sudo_stage/System"
     docker run --rm -v "$SOURCE_ROOT:/workspace:ro" -v "$sudo_stage:/staging" \
@@ -196,14 +200,11 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     bash "$SOURCE_ROOT/scripts/refresh-auzix-candidate-archive.sh" \
       "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID" Sudo "$sudo_stage" native \
       2>&1 | tee "${log_path}.package-refresh"
-    docker run --rm -v "/var/lib/auzix-build/pre-hdd-apk/$RUN_ID/repository:/target/Repository:ro" \
-      "auzix/diagnostic:account-tooling-$RUN_ID" \
-      chroot /target /Programs/BusyBox/current/Commands/busybox sh -ec '
-        apk add --allow-untrusted --repositories-file /dev/null /Repository/x86_64/auzix-sudo-*.apk
-        sudo -n busybox id
-        busybox su auzix -s /System/Compatibility/bin/sh -c "sudo -n busybox id" | grep "uid=0(root)"
-        echo sudo-user-proof-pass
-      ' 2>&1 | tee "${log_path}.sudo-proof"
+    fi
+    # Elevation is checked in the final running AUZiX container below, not
+    # an external tooling chroot lacking the image's runtime environment.
+    # Preserve the interactive netinstall repository on 18443.
+    export AUZIX_REPOSITORY_PORT=18444
     PACKAGE_SOURCE_ROOT="$SOURCE_ROOT"
     printf '%s\n' "$PACKAGE_SOURCE_ROOT" >"$baseline"
   fi
