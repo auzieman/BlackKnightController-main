@@ -11,12 +11,17 @@ prove_enlightenment=false
 prove_factory=false
 audit_dbus=false
 source_netinstall=false
+source_nginx_one=false
 if [[ "$RELEASE_ID" == apk-alpha-source-audit ]]; then
   audit_dbus=true
   RELEASE_ID=apk-alpha-resume
 fi
 if [[ "$RELEASE_ID" == apk-alpha-source-netinstall ]]; then
   source_netinstall=true
+fi
+if [[ "$RELEASE_ID" == apk-alpha-source-nginx-one ]]; then
+  source_netinstall=true
+  source_nginx_one=true
 fi
 if [[ "$RELEASE_ID" == apk-alpha-prove-factory ]]; then
   prove_factory=true
@@ -66,7 +71,7 @@ fail() { log "FAIL: $*" >&2; exit 1; }
 [[ -d "${BARE_REPO}" ]] || fail "missing AUZiX bare repository: ${BARE_REPO}"
 # The APK alpha lane uses the current package-owned builder. Keep the older
 # frozen-release lane available for its recorded runs.
-if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake || "${RELEASE_ID}" == apk-alpha-resume || "${RELEASE_ID}" == apk-alpha-native || "${RELEASE_ID}" == apk-alpha-source-audit || "${RELEASE_ID}" == apk-alpha-source-netinstall || "${RELEASE_ID}" == apk-alpha-prove-factory || "${RELEASE_ID}" == apk-alpha-prove-enlightenment ]]; then
+if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake || "${RELEASE_ID}" == apk-alpha-resume || "${RELEASE_ID}" == apk-alpha-native || "${RELEASE_ID}" == apk-alpha-source-audit || "${RELEASE_ID}" == apk-alpha-source-netinstall || "${RELEASE_ID}" == apk-alpha-source-nginx-one || "${RELEASE_ID}" == apk-alpha-prove-factory || "${RELEASE_ID}" == apk-alpha-prove-enlightenment ]]; then
   [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] || fail "APK alpha requires a full source commit"
   [[ "${RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid alpha run ID"
   PACKAGE_SOURCE_ROOT="${SOURCE_ROOT}"
@@ -93,14 +98,21 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
   log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}.log"
   [[ "${RELEASE_ID}" != apk-alpha-resume ]] || log_path="/var/lib/auzix-build/receipts/apk-alpha-${RUN_ID}-resume-${SOURCE_REF:0:12}.log"
   if [[ "$source_netinstall" == true ]]; then
-    output="/var/lib/auzix-build/source-intake/netinstall-${RUN_ID}-${SOURCE_REF:0:12}"
-    [[ ! -e "$output" ]] || fail "source netinstall output already exists: $output"
+    plan_name=netinstall
+    plan_path="$SOURCE_ROOT/packages/source-intake/auzix-alpine-netinstall.json"
+    if [[ "$source_nginx_one" == true ]]; then
+      plan_name=nginx-one
+      plan_path="$SOURCE_ROOT/packages/source-intake/auzix-alpine-nginx-one.json"
+    fi
+    output="/var/lib/auzix-build/source-intake/${plan_name}-${RUN_ID}-${SOURCE_REF:0:12}"
+    [[ ! -e "$output" ]] || fail "source intake output already exists: $output"
+    AUZIX_SOURCE_INTAKE_PLAN="$plan_path" \
     AUZIX_SOURCE_INTAKE_OUTPUT="$output" \
     AUZIX_SOURCE_INTAKE_BATCH_SIZE="${AUZIX_SOURCE_INTAKE_BATCH_SIZE:-5}" \
     AUZIX_SOURCE_INTAKE_RUN_ID="$RUN_ID" \
       bash "$SOURCE_ROOT/scripts/run-auzix-source-intake-batches.sh" "${AUZIX_SOURCE_INTAKE_MODE:-preflight}" 2>&1 | tee "$log_path"
     test -s "$output/receipt.json"
-    log "SOURCE NETINSTALL BATCH PREFLIGHT output=$output receipt=$output/receipt.json"
+    log "SOURCE INTAKE BATCH PREFLIGHT plan=$plan_name output=$output receipt=$output/receipt.json"
     exit 0
   fi
   if [[ "$audit_dbus" == true ]]; then
