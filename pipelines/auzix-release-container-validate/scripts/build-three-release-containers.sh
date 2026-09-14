@@ -12,7 +12,13 @@ prove_factory=false
 audit_dbus=false
 source_netinstall=false
 source_nginx_one=false
+source_base_image=false
 source_intake_mode=preflight
+aports_efl=false
+if [[ "$RELEASE_ID" == apk-alpha-aports-efl ]]; then
+  aports_efl=true
+  RELEASE_ID=apk-alpha-aports-efl
+fi
 if [[ "$RELEASE_ID" == apk-alpha-source-audit ]]; then
   audit_dbus=true
   RELEASE_ID=apk-alpha-resume
@@ -27,6 +33,11 @@ fi
 if [[ "$RELEASE_ID" == apk-alpha-source-nginx-one-build ]]; then
   source_netinstall=true
   source_nginx_one=true
+  source_intake_mode=build
+fi
+if [[ "$RELEASE_ID" == apk-alpha-source-base-image-build ]]; then
+  source_netinstall=true
+  source_base_image=true
   source_intake_mode=build
 fi
 if [[ "$RELEASE_ID" == apk-alpha-prove-factory ]]; then
@@ -75,9 +86,14 @@ fail() { log "FAIL: $*" >&2; exit 1; }
 [[ "$(hostname -s)" == "lab-ai-worker" || "$(hostname -s)" == "r730-ai-01" ]] \
   || fail "this stage must execute on R730"
 [[ -d "${BARE_REPO}" ]] || fail "missing AUZiX bare repository: ${BARE_REPO}"
+if [[ "$aports_efl" == true ]]; then
+  bash /var/lib/auzix-build/bkc-scripts/run-alpine-aports-efl-proof.sh 2>&1 | tee "/var/lib/auzix-build/receipts/aports-efl-${RUN_ID}.log"
+  exit 0
+fi
+
 # The APK alpha lane uses the current package-owned builder. Keep the older
 # frozen-release lane available for its recorded runs.
-if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake || "${RELEASE_ID}" == apk-alpha-resume || "${RELEASE_ID}" == apk-alpha-native || "${RELEASE_ID}" == apk-alpha-source-audit || "${RELEASE_ID}" == apk-alpha-source-netinstall || "${RELEASE_ID}" == apk-alpha-source-nginx-one || "${RELEASE_ID}" == apk-alpha-source-nginx-one-build || "${RELEASE_ID}" == apk-alpha-prove-factory || "${RELEASE_ID}" == apk-alpha-prove-enlightenment ]]; then
+if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake || "${RELEASE_ID}" == apk-alpha-resume || "${RELEASE_ID}" == apk-alpha-native || "${RELEASE_ID}" == apk-alpha-source-audit || "${RELEASE_ID}" == apk-alpha-source-netinstall || "${RELEASE_ID}" == apk-alpha-source-nginx-one || "${RELEASE_ID}" == apk-alpha-source-nginx-one-build || "${RELEASE_ID}" == apk-alpha-source-base-image-build || "${RELEASE_ID}" == apk-alpha-prove-factory || "${RELEASE_ID}" == apk-alpha-prove-enlightenment ]]; then
   [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] || fail "APK alpha requires a full source commit"
   [[ "${RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid alpha run ID"
   PACKAGE_SOURCE_ROOT="${SOURCE_ROOT}"
@@ -109,6 +125,10 @@ if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || 
     if [[ "$source_nginx_one" == true ]]; then
       plan_name=nginx-one
       plan_path="$SOURCE_ROOT/packages/source-intake/auzix-alpine-nginx-one.json"
+    fi
+    if [[ "$source_base_image" == true ]]; then
+      plan_name=base-image
+      plan_path="$SOURCE_ROOT/packages/source-intake/auzix-alpine-base-image.json"
     fi
     output="/var/lib/auzix-build/source-intake/${plan_name}-${RUN_ID}-${SOURCE_REF:0:12}"
     [[ ! -e "$output" ]] || fail "source intake output already exists: $output"
