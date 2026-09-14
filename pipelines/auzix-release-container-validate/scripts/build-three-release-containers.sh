@@ -40,6 +40,11 @@ if [[ "$RELEASE_ID" == apk-alpha-source-base-image-build ]]; then
   source_base_image=true
   source_intake_mode=build
 fi
+if [[ "$RELEASE_ID" == apk-alpha-source-base-image-assemble ]]; then
+  source_netinstall=true
+  source_base_image=true
+  source_intake_mode=assemble
+fi
 if [[ "$RELEASE_ID" == apk-alpha-prove-factory ]]; then
   prove_factory=true
   RELEASE_ID=apk-alpha-resume
@@ -93,7 +98,7 @@ fi
 
 # The APK alpha lane uses the current package-owned builder. Keep the older
 # frozen-release lane available for its recorded runs.
-if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake || "${RELEASE_ID}" == apk-alpha-resume || "${RELEASE_ID}" == apk-alpha-native || "${RELEASE_ID}" == apk-alpha-source-audit || "${RELEASE_ID}" == apk-alpha-source-netinstall || "${RELEASE_ID}" == apk-alpha-source-nginx-one || "${RELEASE_ID}" == apk-alpha-source-nginx-one-build || "${RELEASE_ID}" == apk-alpha-source-base-image-build || "${RELEASE_ID}" == apk-alpha-prove-factory || "${RELEASE_ID}" == apk-alpha-prove-enlightenment ]]; then
+if [[ "${RELEASE_ID}" == apk-alpha || "${RELEASE_ID}" == apk-alpha-preflight || "${RELEASE_ID}" == apk-alpha-nginx || "${RELEASE_ID}" == apk-alpha-intake || "${RELEASE_ID}" == apk-alpha-resume || "${RELEASE_ID}" == apk-alpha-native || "${RELEASE_ID}" == apk-alpha-source-audit || "${RELEASE_ID}" == apk-alpha-source-netinstall || "${RELEASE_ID}" == apk-alpha-source-nginx-one || "${RELEASE_ID}" == apk-alpha-source-nginx-one-build || "${RELEASE_ID}" == apk-alpha-source-base-image-build || "${RELEASE_ID}" == apk-alpha-source-base-image-assemble || "${RELEASE_ID}" == apk-alpha-prove-factory || "${RELEASE_ID}" == apk-alpha-prove-enlightenment ]]; then
   [[ "${SOURCE_REF}" =~ ^[0-9a-f]{40}$ ]] || fail "APK alpha requires a full source commit"
   [[ "${RUN_ID}" =~ ^[A-Za-z0-9._-]+$ ]] || fail "invalid alpha run ID"
   PACKAGE_SOURCE_ROOT="${SOURCE_ROOT}"
