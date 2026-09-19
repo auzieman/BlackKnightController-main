@@ -1,0 +1,44 @@
+{
+  "workflow": "edge-gitea",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "deploy",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Gitea: deploy",
+      "complete": "Gitea deploy complete.",
+      "command": "python3 /app/runtime/pipelines/edge-gitea/scripts/run.py deploy",
+      "timeout": 900
+    },
+    {
+      "name": "account",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Gitea: account",
+      "complete": "Gitea account complete.",
+      "command": "python3 /app/runtime/pipelines/edge-gitea/scripts/run.py account",
+      "timeout": 900
+    },
+    {
+      "name": "publish",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Gitea: publish",
+      "complete": "Gitea publish complete.",
+      "command": "python3 /app/runtime/pipelines/edge-gitea/scripts/run.py publish",
+      "timeout": 900
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Gitea: verify",
+      "complete": "Gitea verify complete.",
+      "command": "python3 /app/runtime/pipelines/edge-gitea/scripts/run.py verify",
+      "timeout": 900
+    }
+  ],
+  "complete_message": "Gitea deployed on retained edge storage and HTTPS verified."
+}

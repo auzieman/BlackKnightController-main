@@ -1,0 +1,17 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "edge-gitea",
+  "name": "Edge \u2014 Gitea Git and APK repository",
+  "status": "ready",
+  "repo": "BlackKnightController",
+  "workflow": "edge-gitea",
+  "resource_class": "slow",
+  "summary": "Deploy rootless Gitea on existing retained edge PVCs, create the local admin, publish through existing HTTPS and verify health.",
+  "inputs": {},
+  "stages": [
+    "deploy",
+    "account",
+    "publish",
+    "verify"
+  ]
+}

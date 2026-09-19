@@ -1,0 +1,10 @@
+{
+  "control": "192.168.1.14",
+  "edge": "192.168.1.15",
+  "image": "docker.gitea.com/gitea:1.27.3-rootless",
+  "root_url": "https://lab.auzietek.com/gitea/",
+  "http_node_port": 30301,
+  "ssh_node_port": 30222,
+  "admin": "auzieman",
+  "email": "auzieman@lab.auzietek.com"
+}
