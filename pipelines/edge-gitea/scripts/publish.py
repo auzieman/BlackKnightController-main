@@ -7,7 +7,10 @@ from pathlib import Path
 base = Path(__file__).resolve().parent
 cfg = json.loads((base / 'defaults.json').read_text())
 def docker(*args, data=None):
-    return subprocess.check_output(['docker', *args], input=data)
+    p = subprocess.run(['docker', *args], input=data, capture_output=True)
+    if p.returncode:
+        raise RuntimeError(p.stderr.decode(errors='replace'))
+    return p.stdout
 
 service = json.loads(docker('service', 'inspect', 'lab-edge_nginx'))[0]
 mount = next(c for c in service['Spec']['TaskTemplate']['ContainerSpec']['Configs'] if c['File']['Name'] == '/etc/nginx/nginx.conf')
@@ -39,10 +42,12 @@ else:
     name = 'lab-edge_gitea_' + base.name
     docker('config', 'create', name, str(base / 'nginx.conf'))
     try:
-        docker('service', 'update', '--detach=false', '--config-rm', mount['ConfigID'],
+        docker('service', 'update', '--detach=false', '--config-rm', mount['ConfigName'],
                '--config-add', 'source='+name+',target=/etc/nginx/nginx.conf', 'lab-edge_nginx')
     except Exception:
-        docker('service', 'update', '--detach=false', '--config-rm', name,
-               '--config-add', 'source='+mount['ConfigName']+',target=/etc/nginx/nginx.conf', 'lab-edge_nginx')
+        current = json.loads(docker('service', 'inspect', 'lab-edge_nginx'))[0]
+        if any(c['ConfigName'] == name for c in current['Spec']['TaskTemplate']['ContainerSpec']['Configs']):
+            docker('service', 'update', '--detach=false', '--config-rm', name,
+                   '--config-add', 'source='+mount['ConfigName']+',target=/etc/nginx/nginx.conf', 'lab-edge_nginx')
         raise
     print('Gitea HTTPS proxy installed; original Swarm config retained: ' + mount['ConfigName'])
