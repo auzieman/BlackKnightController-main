@@ -1,0 +1,35 @@
+{
+  "workflow": "lab-edge-catalog",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "prepare",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Edge catalog: prepare",
+      "complete": "Edge catalog prepare receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-edge-catalog\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-edge-catalog \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" prepare",
+      "timeout": 600
+    },
+    {
+      "name": "apply",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Edge catalog: apply",
+      "complete": "Edge catalog apply receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-edge-catalog\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-edge-catalog \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" apply",
+      "timeout": 600
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Edge catalog: verify",
+      "complete": "Edge catalog verify receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-edge-catalog\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-edge-catalog \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" verify",
+      "timeout": 600
+    }
+  ],
+  "complete_message": "Edge catalog published with current native services and clearly retired ESXi destinations."
+}

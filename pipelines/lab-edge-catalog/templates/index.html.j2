@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AuziX Lab Edge</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { max-width: 1120px; margin: 6vh auto; padding: 0 24px; background: #10141c; color: #edf2f7; }
+    h1 { color: #65d9ff; }
+    p { color: #a9b6c8; }
+    h2 { margin-top: 34px; color: #d9f6ff; font-size: 1rem; letter-spacing: .08em; text-transform: uppercase; }
+    main, section.links { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-top: 16px; }
+    .fabric { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 20px; }
+    .fabric div { border: 1px solid #26384a; border-radius: 12px; background: linear-gradient(145deg, #111a27, #162336); padding: 14px; }
+    .fabric b { display: block; color: #d9f6ff; margin-bottom: 5px; }
+    .fabric span { color: #9fb0c5; font-size: .92rem; }
+    a, .retired { display: block; padding: 20px; border: 1px solid #334155; border-radius: 12px; color: #edf2f7; text-decoration: none; background: #182131; }
+    a:hover { border-color: #65d9ff; transform: translateY(-1px); }
+    strong { display: block; color: #65d9ff; margin-bottom: 6px; }
+    small { display: block; color: #8da2bc; margin-top: 8px; }
+    .warn { border-color: #8a6d2f; background: #231f18; }
+    .ok { border-color: #285c73; }
+    .retired { background: #191d23; border-color: #3b424c; color: #aeb5bf; }
+    .retired strong { color: #b8bec7; }
+    .retired small { color: #aeb5bf; }
+    .retired .status { display: inline-block; margin-top: 10px; padding: 3px 8px; border: 1px solid #626b78; border-radius: 5px; color: #c6cbd3; font-size: .8rem; }
+    .planned { border-color: #465165; }
+    footer { margin: 32px 0; color: #a9b6c8; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>AuziX Lab Edge</h1>
+  <p>One operator entry point for the BlackKnightController bare-metal lab. Use the named HTTPS routes for browsers; use raw IP HTTP ports for smoke tests and pipeline checks.</p>
+  <section class="fabric" aria-label="Lab fabric map">
+    <div><b>Spectrum / Home LAN</b><span>Operator-side network and internet edge. Mostly uncontrolled, intentionally kept boring.</span></div>
+    <div><b>pve1 / .9 Edge Utility</b><span>Low-power lab edge: ns1, IPFire, NFS, Grafana helpers, Docker edge, wake/control duties.</span></div>
+    <div><b>Edge Kubernetes</b><span>Three Trixie nodes: Gitea, Grafana, Prometheus, Loki and Tempo on persistent volumes. Seven-day telemetry retention.</span></div>
+    <div><b>ns1 + IPFire</b><span>DNS, DHCP, PXE, NFS, routing, NAT, firewall, and future VPN boundary for lab services.</span></div>
+    <div><b>Server1 / OpenStack</b><span>Primary BlackKnightController home and OpenStack-hosted Docker Swarm workloads.</span></div>
+    <div><b>Server2 / OKD</b><span>Native OKD: BlackKnight, rx-demo, image registry and virtualization. Replaces the former ESXi lab.</span></div>
+    <div><b>IONOS Cloud</b><span>Public Auzietek, BlackKnight, Linux Users, Retro Users, Kanboard, and monitoring estate.</span></div>
+  </section>
+  <h2>Named HTTPS routes</h2>
+  <main>
+    <a class="ok" href="https://lab.auzietek.com/gitea/"><strong>Gitea — Git &amp; packages</strong>Local source hosting, upstream mirrors and APK repository<small>Edge Kubernetes · persistent storage · AlpinE development</small></a>
+    <a class="ok" href="https://bkc.lab.auzietek.com/"><strong>BlackKnightController</strong>OpenStack-hosted controller, pipelines, resource graph</a>
+    <a class="ok" href="http://192.168.1.15:8090/"><strong>Micro Blog — OpenStack Swarm</strong>Canary app running on the OpenStack Docker swarm<small>Raw HTTP port through the OpenStack floating/service IP lane.</small></a>
+    <a class="ok" href="https://openstack.lab.auzietek.com/"><strong>OpenStack Horizon</strong>Server1 cloud dashboard</a>
+    <a class="ok" href="https://sft-console.lab.auzietek.com/"><strong>OKD Console</strong>Server2 projects, workloads, storage and virtual machines</a>
+    <a class="ok" href="https://proxmox.lab.auzietek.com/"><strong>Proxmox VE</strong>pve1 / .9 edge hypervisor</a>
+
+    <a class="ok" href="https://grafana.lab.auzietek.com/d/bfppoy5unfpxcf/blackknightcontroller-activity?orgId=1&amp;refresh=30s"><strong>BlackKnightController Activity</strong>Growing lab fleet overview</a>
+    <a class="ok" href="https://openwebui.lab.auzietek.com/"><strong>OpenWebUI</strong>Server1 local AI with Ollama</a>
+
+    <a class="ok" href="https://bkc-okd.lab.auzietek.com/"><strong>BlackKnight — native OKD</strong>Persistent code and state, web UI, normal and slow workers<small>Server2 · bkc-operations · existing BKC login</small></a>
+    <a class="ok" href="https://rx-okd.lab.auzietek.com/"><strong>rx-demo — native OKD</strong>Prescription workflow demo with persistent SQL, queues and read model<small>Server2 · bkc-shared-services</small></a>
+    <a class="ok" href="https://grafana.lab.auzietek.com/d/bkc-kubernetes-lab"><strong>Kubernetes monitoring overview</strong>Edge and OKD health, memory, containers and BKC project pods<small>Grafana · Prometheus · Loki · Tempo · seven-day retention</small></a>
+    <a class="ok" href="https://portainer.lab.auzietek.com/"><strong>Portainer</strong>Edge and OpenStack Swarms, edge Kubernetes and server2 OKD<small>Four active environments, with the former ESXi entry marked retired.</small></a>
+  </main>
+  <h2>Raw HTTP diagnostic ports</h2>
+  <section class="links">
+    <a href="http://192.168.1.15:8084/"><strong>8084 BKC Redirect</strong>Redirects to primary OpenStack-backed BKC at bkc.lab.auzietek.com<small>The old edge-local BKC is fallback only.</small></a>
+    <a href="http://192.168.1.15:8090/"><strong>8090 Micro Blog OS</strong>OpenStack swarm canary raw proxy</a>
+    <a href="http://192.168.1.15:8081/"><strong>8081 Proxmox</strong>Raw Proxmox edge proxy</a>
+    <a href="http://192.168.1.15:8082/"><strong>8082 Horizon</strong>Raw OpenStack Horizon proxy</a>
+    <a href="http://192.168.1.15:8083/"><strong>8083 Switch</strong>Dell N-series management UI</a>
+    <a href="http://192.168.1.15:8085/d/bfppoy5unfpxcf/blackknightcontroller-activity?orgId=1&amp;refresh=30s"><strong>8085 Grafana</strong>Lab activity dashboard</a>
+    <a href="http://192.168.1.15:8086/"><strong>8086 Portainer</strong>Raw Portainer UI</a>
+    <a class="warn" href="http://192.168.1.15:8088/"><strong>8088 OpenWebUI</strong>Raw OpenWebUI proxy<small>Upstream may be offline until Ollama/OpenWebUI is started.</small></a>
+    <a href="http://192.168.1.15:8089/vnc_auto.html"><strong>8089 noVNC</strong>OpenStack console proxy</a>
+    <a href="http://192.168.1.15:8092/"><strong>8092 OKD Console</strong>Raw diagnostic proxy; use the named HTTPS console for normal access.</a>
+
+  </section>
+  <h2>Retired destinations</h2>
+  <p>Kept here as history, with navigation disabled. The former server2 ESXi platform has been deplatformed.</p>
+  <section class="links" aria-label="Retired ESXi destinations">
+    <div class="retired" aria-disabled="true"><strong>VMware ESXi</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>Micro Blog — ESXi Swarm</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>BKC Article Review</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>This Week at Auzietek</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>8091 Micro Blog</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>8443 ESXi</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>902 ESXi VMRC</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+  </section>
+  <h2>Planned, not deployed</h2>
+  <p>SuiteCRM, possible Kanboard relocation and a sample workstation VM on OKD. Their storage and project foundations are prepared.</p>
+  <footer>Lab inventory updated September 7, 2026. Deployment and acceptance history is available in BlackKnight pipelines.</footer>
+</body>
+</html>

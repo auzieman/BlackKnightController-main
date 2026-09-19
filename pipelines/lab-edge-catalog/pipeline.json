@@ -1,0 +1,15 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "lab-edge-catalog",
+  "name": "Lab \u2014 edge service catalog and retired links",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "lab-edge-catalog",
+  "summary": "Publish the current lab service map and native application links, with retired ESXi destinations disabled.",
+  "stages": [
+    "prepare",
+    "apply",
+    "verify"
+  ]
+}
