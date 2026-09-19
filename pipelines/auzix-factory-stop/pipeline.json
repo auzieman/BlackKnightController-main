@@ -1,0 +1,12 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "auzix-factory-stop",
+  "name": "AUZiX — Stop Factory Container",
+  "repo": "BlackKnightController",
+  "workflow": "auzix-factory-stop",
+  "resource_class": "small",
+  "status": "candidate",
+  "summary": "Stop an explicitly selected factory container while retaining its inputs, artifacts and logs.",
+  "inputs": {"container": {"required": true}},
+  "stages": [{"id": "stop-factory-container", "action": "artifact.render_stage_execute", "transport": "bkc-ssh", "timeout_seconds": 90}]
+}

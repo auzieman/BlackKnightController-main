@@ -1,0 +1,24 @@
+{
+  "format": "bkc-dynamic-workflow-v1",
+  "workflow": "auzix-factory-stop",
+  "supports_undeploy": false,
+  "complete_message": "Selected factory container stopped; inputs, artifacts and logs retained.",
+  "stage_plan": [{
+    "name": "stop-factory-container",
+    "kind": "render-stage-execute",
+    "transport": "render-stage-execute",
+    "target": "auzix-r730-build",
+    "active": "Stopping the explicitly selected AUZiX factory container.",
+    "complete": "Factory container stopped; retained files unchanged.",
+    "timeout": 90,
+    "with": {
+      "template": "templates/stop-factory.sh.j2",
+      "target": "auzix-r730-build",
+      "remote_path": "/tmp/bkc-runs/${run_id}/stop-factory.sh",
+      "mode": "0755",
+      "execute": true,
+      "cleanup": true,
+      "command": "/tmp/bkc-runs/{{ run_id }}/stop-factory.sh"
+    }
+  }]
+}

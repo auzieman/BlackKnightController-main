@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+container={{ inputs.container | shquote }}
+case "$container" in
+  auzix-factory-hdd-*) ;;
+  *) echo 'Expected an AUZiX factory container name' >&2; exit 2 ;;
+esac
+docker stop --time 10 "$container"
