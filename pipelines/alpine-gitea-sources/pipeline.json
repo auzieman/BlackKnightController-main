@@ -1,0 +1,29 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-gitea-sources",
+  "name": "AlpinE \u2014 source mirrors and development forks",
+  "status": "ready",
+  "repo": "BlackKnightController",
+  "workflow": "alpine-gitea-sources",
+  "resource_class": "slow",
+  "summary": "Bootstrap AlpinE hosting, then load its committed source catalog to provision native Gitea pull mirrors and writable forks.",
+  "inputs": {
+    "action": {
+      "type": "select",
+      "options": [
+        "bootstrap",
+        "mirrors"
+      ],
+      "default": "mirrors"
+    },
+    "ref": {
+      "default": "main"
+    },
+    "laptop_public_key": {
+      "default": ""
+    }
+  },
+  "stages": [
+    "sources"
+  ]
+}

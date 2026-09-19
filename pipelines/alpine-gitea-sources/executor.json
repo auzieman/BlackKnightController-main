@@ -1,0 +1,17 @@
+{
+  "workflow": "alpine-gitea-sources",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "sources",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Provisioning AlpinE source hub",
+      "complete": "Source-hub operation completed; see receipt.",
+      "command": "python3 /app/runtime/pipelines/alpine-gitea-sources/scripts/dispatch.py",
+      "timeout": 14400
+    }
+  ],
+  "complete_message": "AlpinE source-hub operation completed."
+}
