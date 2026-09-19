@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Fetch an exact AlpinE commit; render, deliver and run its native build."""
+import base64
+import json
+import os
+import re
+import shlex
+import subprocess
+import urllib.request
+from pathlib import Path
+from jinja2 import Environment, StrictUndefined
+
+root = Path(__file__).resolve().parents[1]
+run_id = os.environ['BKC_RUN_ID']
+ref = os.environ.get('BKC_INPUT_REF', 'main')
+assert re.fullmatch('[a-f0-9-]+', run_id)
+assert re.fullmatch('[a-zA-Z0-9._/-]+', ref)
+ssh = ['ssh', '-i', os.environ.get('LAB_SSH_IDENTITY', '/app/keys/bkc_id_rsa'),
+       '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
+       '-o', 'StrictHostKeyChecking=accept-new',
+       '-o', 'UserKnownHostsFile=/tmp/bkc-edge-storage-known_hosts']
+raw = subprocess.check_output(ssh + ['root@192.168.1.14',
+    'KUBECONFIG=/etc/kubernetes/admin.conf kubectl -n gitea get secret gitea-source-automation -o json'])
+token = base64.b64decode(json.loads(raw)['data']['token']).decode()
+def get(path):
+    req = urllib.request.Request('http://192.168.1.14:30301/api/v1/repos/auzietek/AlpinE/'+path,
+                                 headers={'Authorization': 'token '+token})
+    return urllib.request.urlopen(req, timeout=60).read()
+commit = json.loads(get('git/commits/'+ref))['sha']
+assert re.fullmatch('[a-f0-9]{40}', commit)
+archive = get('archive/'+commit+'.tar.gz')
+script = Environment(undefined=StrictUndefined).from_string(
+    (root/'templates/build.sh.j2').read_text()).render(run_id=run_id, commit=commit).encode()
+host = 'root@10.20.0.130'
+path = '/var/lib/alpine-build/runs/'+run_id
+for name, data in [('source.tar.gz', archive), ('build.sh', script)]:
+    subprocess.run(ssh+[host, 'install -d -m 0700 '+path+' && cat > '+path+'/'+name+' && chmod 0600 '+path+'/'+name], input=data, check=True)
+subprocess.run(ssh+[host, 'chmod 0700 '+path+'/build.sh && '+shlex.quote(path+'/build.sh')], check=True)

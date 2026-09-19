@@ -1,0 +1,18 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-native-build",
+  "name": "AlpinE \u2014 native APK build",
+  "status": "ready",
+  "repo": "BlackKnightController",
+  "workflow": "alpine-native-build",
+  "resource_class": "slow",
+  "summary": "Build AlpinE recipes with native abuild on the pinned Alpine base, reusable compiler image, source cache and signed output.",
+  "inputs": {
+    "ref": {
+      "default": "main"
+    }
+  },
+  "stages": [
+    "build"
+  ]
+}

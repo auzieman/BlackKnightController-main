@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+base=/var/lib/alpine-build
+run_dir="$base/runs/{{ run_id }}"
+mkdir -p "$run_dir/source" "$base/distfiles" "$base/builder-home"
+exec > >(tee "$run_dir/build.log") 2>&1
+ln -sfn "$run_dir/build.log" "$base/current.log"
+tar -xzf "$run_dir/source.tar.gz" --strip-components=1 -C "$run_dir/source"
+# Reuse known source archives without modifying the AUZiX cache.
+while read -r checksum name; do
+    [[ "$name" != */* && "$name" != .* ]] || continue
+    old="/var/lib/auzix-build/cache/alpine-3.22/sources/$name"
+    if [[ -f "$old" && ! -e "$base/distfiles/$name" ]]; then
+        cp "$old" "$base/distfiles/$name"
+    fi
+done < <(grep -hE '^[0-9a-f]{128}  ' "$run_dir/source"/aports/*/APKBUILD)
+docker build --iidfile "$run_dir/compiler.id" --tag alpine-native-builder:{{ commit }} \
+    -f "$run_dir/source/build/Dockerfile" "$run_dir/source"
+image=$(cat "$run_dir/compiler.id")
+identity=${image#sha256:}
+work="$base/work/$identity"
+packages="$base/packages/$identity"
+mkdir -p "$work" "$packages"
+chown 1000:1000 "$work" "$packages" "$base/builder-home" "$base/distfiles"
+docker run --name alpine-native-{{ run_id }} --pull=never \
+    -v "$work:/work" -v "$packages:/packages" \
+    -v "$base/builder-home:/home/builder" -v "$base/distfiles:/var/cache/distfiles" \
+    "$image"
+printf 'SIGNED REPOSITORY: %s/aports\n' "$packages"
+printf 'INPUT COMMIT: {{ commit }}\n'

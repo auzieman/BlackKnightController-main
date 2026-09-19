@@ -1,0 +1,17 @@
+{
+  "workflow": "alpine-native-build",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "build",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Preparing and building native AlpinE APKs",
+      "complete": "Native APK build completed.",
+      "command": "python3 /app/runtime/pipelines/alpine-native-build/scripts/dispatch.py",
+      "timeout": 14400
+    }
+  ],
+  "complete_message": "Signed native APK build complete; desktop validation is separate."
+}
