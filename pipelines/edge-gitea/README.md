@@ -1,6 +1,6 @@
 # Edge Gitea
 
-Deploy using `bkc_cli.py trigger-pipeline edge-gitea`. Stages render/apply,
+Deploy using `bkc_cli.py trigger-pipeline --pipeline-id edge-gitea`. Stages render/apply,
 create the account, publish through the live edge HTTPS proxy, and verify.
 The manifest is Jinja-rendered from defaults.json and retained with run receipts
 under /var/lib/bkc/edge-gitea/runs on the control and proxy hosts.

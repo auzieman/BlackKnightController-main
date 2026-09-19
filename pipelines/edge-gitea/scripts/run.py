@@ -68,6 +68,6 @@ elif phase == 'publish':
     print(remote(cfg['edge'], 'python3 ' + path, timeout=600).decode(), flush=True)
 elif phase == 'verify':
     print(kube('-n', 'gitea', 'get', 'pods,svc,pvc').decode())
-    print(remote(cfg['edge'], 'curl --fail --silent --show-error ' + shlex.quote(cfg['root_url'] + 'api/healthz')).decode())
+    print(remote(cfg['edge'], 'curl --max-time 20 --resolve lab.auzietek.com:443:192.168.1.15 --fail --silent --show-error ' + shlex.quote(cfg['root_url'] + 'api/healthz')).decode())
 else:
     raise ValueError(phase)
