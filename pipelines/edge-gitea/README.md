@@ -26,3 +26,10 @@ deployment to zero. Do not delete the PVCs or create a replacement database.
 
 2026-09-19: user authorized installation. Manifest parsed locally, scripts
 compiled, image tag verified against registry. Live results recorded separately.
+
+Live acceptance: f912bae2-3efb-43a6-a4c1-8eebde9f3de0 completed all stages.
+HTTPS health, authenticated Git push/fresh clone, real zlib APK upload, signed
+index/public key and downloaded payload comparison passed. The non-admin bkc
+account owns acceptance artifacts, with credentials in gitea-bkc Secret.
+This checks the registry, not a desktop build or native APK installation.
+The laptop maps lab.auzietek.com to edge locally; public DNS was not changed.
