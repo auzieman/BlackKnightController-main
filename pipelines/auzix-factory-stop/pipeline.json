@@ -1,12 +1,23 @@
 {
   "format": "bkc-pipeline-v1",
   "id": "auzix-factory-stop",
-  "name": "AUZiX — Stop Factory Container",
+  "name": "AUZiX \u2014 Stop Selected Factory/Proof Containers",
   "repo": "BlackKnightController",
   "workflow": "auzix-factory-stop",
   "resource_class": "small",
   "status": "candidate",
-  "summary": "Stop an explicitly selected factory container while retaining its inputs, artifacts and logs.",
-  "inputs": {"container": {"required": true}},
-  "stages": [{"id": "stop-factory-container", "action": "artifact.render_stage_execute", "transport": "bkc-ssh", "timeout_seconds": 90}]
+  "summary": "Stop explicitly named factory or obsolete proof containers; retain images, inputs and logs.",
+  "inputs": {
+    "container": {
+      "required": true
+    }
+  },
+  "stages": [
+    {
+      "id": "stop-factory-container",
+      "action": "artifact.render_stage_execute",
+      "transport": "bkc-ssh",
+      "timeout_seconds": 300
+    }
+  ]
 }

@@ -1,8 +1,13 @@
 #!/bin/sh
 set -eu
-container={{ inputs.container | shquote }}
-case "$container" in
-  auzix-factory-hdd-*) ;;
-  *) echo 'Expected an AUZiX factory container name' >&2; exit 2 ;;
-esac
-docker stop --time 10 "$container"
+containers={{ inputs.container | shquote }}
+set -f
+for container in $containers; do
+  case "$container" in
+    auzix-factory-hdd-*|auzix-cli-*|auzix-targeted-desktop-restore-*|auzix-prehdd-r30-inspect|auzix-rethink-*-strict|auzix-rethink-*-ultrastrict|auzix-rethink-zero|auzix-rethink-one-nginx) ;;
+    *) echo "Not an allowed AUZiX factory/proof container: $container" >&2; exit 2 ;;
+  esac
+done
+for container in $containers; do
+  docker stop --time 10 "$container"
+done
