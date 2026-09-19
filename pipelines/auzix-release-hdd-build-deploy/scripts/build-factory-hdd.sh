@@ -107,6 +107,7 @@ build_factory_repo() {
   preflight
   [[ ! -e "$WORK" ]] || { log "FAIL run already exists: $WORK"; exit 1; }
   mkdir -p "$WORK/logs" "$(dirname "$RECEIPT")"
+  ln -sfn "$WORK/logs/factory-runner.log" "${BUILD_ROOT}/receipts/auzix-factory-current.log"
   write_receipt hdd_id="$HDD_ID" status=running source_root="$AUZIX_SOURCE_ROOT" config_list="$CONFIG_LIST" work="$WORK"
   ensure_builder
   start_container
