@@ -14,6 +14,10 @@
     "resume_run": {
       "default": "",
       "description": "Prior run to reuse only for a maintainer-comment correction to an unfinished package."
+    },
+    "assets_run": {
+      "default": "",
+      "description": "Completed native build whose compiler and signed repository receive asset-only APKs."
     }
   },
   "stages": [
