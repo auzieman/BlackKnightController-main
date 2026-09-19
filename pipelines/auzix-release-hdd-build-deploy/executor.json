@@ -2,25 +2,25 @@
   "format": "bkc-dynamic-workflow-v1",
   "workflow": "auzix-release-hdd-build-deploy",
   "supports_undeploy": false,
-  "complete_message": "The bounded AUZiX desktop profile was installed into a sparse HDD and receipted.",
+  "complete_message": "Factory run finished; factory-only runs defer HDD assembly. Consult the artifact receipt for package failures and image readiness.",
   "stage_plan": [
     {
-      "name": "resolve-profile-and-preflight-seed",
+      "name": "factory-produce-apk-repository",
       "transport": "local->ssh",
       "kind": "local-command",
-      "active": "Resolving the bounded desktop package closure and validating immutable inputs.",
-      "complete": "Package closure, archive hashes, size bounds, installer seed, and source tag passed.",
-      "timeout": 300,
-      "command": "bash -lc 'set -euo pipefail; hdd=\"${BKC_INPUT_HDD_ID:-desktop-main-20260828-r8}\"; ref=\"${BKC_INPUT_SOURCE_REF:-auzix-alpha-package-profile-hdd-20260828-r4}\"; ssh -i /app/keys/bkc_id_rsa -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/app/runtime/known_hosts root@10.20.0.130 \"AUZIX_HDD_ID=$hdd AUZIX_SOURCE_REF=$ref bash -s -- preflight\" < /app/runtime/pipelines/auzix-release-hdd-build-deploy/scripts/build-package-hdd.sh'"
+      "active": "Running the AUZiX package factory with the selected input list.",
+      "complete": "Factory run finished and repository receipt collected; package failures remain in the receipt.",
+      "timeout": 86400,
+      "command": "bash -lc 'set -euo pipefail; hdd=\"${BKC_INPUT_HDD_ID:?hdd_id required}\"; source_root=\"${BKC_INPUT_AUZIX_SOURCE_ROOT:-/home/auzieman/Projects/AuziX/auzix_rethink}\"; config=\"${BKC_INPUT_FACTORY_CONFIG_LIST:-packages/source-intake/grouped-source-build.json}\"; source_commit=\"${BKC_INPUT_SOURCE_COMMIT:-}\"; [[ -z $source_commit || $source_commit =~ ^[0-9a-f]{40}$ ]] || exit 2; [[ $hdd =~ ^[A-Za-z0-9._-]+$ && $source_root =~ ^/[A-Za-z0-9/._-]+$ && $config =~ ^[A-Za-z0-9/._-]+$ ]] || exit 2; ssh -i /app/keys/bkc_id_rsa -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/app/runtime/known_hosts root@10.20.0.130 \"AUZIX_SOURCE_COMMIT=$source_commit AUZIX_HDD_ID=$hdd AUZIX_SOURCE_ROOT=$source_root AUZIX_FACTORY_CONFIG_LIST=$config bash -s -- build\" < /app/runtime/pipelines/auzix-release-hdd-build-deploy/scripts/build-factory-hdd.sh'"
     },
     {
-      "name": "install-profile-into-sparse-hdd",
+      "name": "consume-factory-repo-into-hdd",
       "transport": "local->ssh",
       "kind": "local-command",
-      "active": "Installing the selected AUZiX package profile into a fresh sparse HDD.",
-      "complete": "Sparse HDD image, checksum, selection receipt, and build receipt were written.",
+      "active": "Passing the factory repository to the existing HDD consumer.",
+      "complete": "HDD consumer completed and its image exists.",
       "timeout": 7200,
-      "command": "bash -lc 'set -euo pipefail; hdd=\"${BKC_INPUT_HDD_ID:-desktop-main-20260828-r8}\"; ref=\"${BKC_INPUT_SOURCE_REF:-auzix-alpha-package-profile-hdd-20260828-r4}\"; vmid=\"${BKC_INPUT_TARGET_VMID:-}\"; [[ -z \"$vmid\" || \"$vmid\" =~ ^[0-9]+$ ]]; ssh -i /app/keys/bkc_id_rsa -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/app/runtime/known_hosts root@10.20.0.130 \"AUZIX_HDD_ID=$hdd AUZIX_SOURCE_REF=$ref AUZIX_ALPHA_TARGET_VMID=$vmid bash -s -- build\" < /app/runtime/pipelines/auzix-release-hdd-build-deploy/scripts/build-package-hdd.sh'"
+      "command": "bash -lc 'set -euo pipefail; if [[ ${BKC_INPUT_FACTORY_ONLY:-false} == true ]]; then echo Factory-only run: HDD assembly deferred; exit 0; fi; hdd=\"${BKC_INPUT_HDD_ID:?hdd_id required}\"; source_root=\"${BKC_INPUT_AUZIX_SOURCE_ROOT:-/home/auzieman/Projects/AuziX/auzix_rethink}\"; config=\"${BKC_INPUT_FACTORY_CONFIG_LIST:-packages/source-intake/hdd-lowtouch.configs}\"; [[ $hdd =~ ^[A-Za-z0-9._-]+$ && $source_root =~ ^/[A-Za-z0-9/._-]+$ && $config =~ ^[A-Za-z0-9/._-]+$ ]] || exit 2; ssh -i /app/keys/bkc_id_rsa -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/app/runtime/known_hosts root@10.20.0.130 \"AUZIX_HDD_ID=$hdd bash -s -- build\" < /app/runtime/pipelines/auzix-release-hdd-build-deploy/scripts/build-validated-hdd.sh; ssh -i /app/keys/bkc_id_rsa -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/app/runtime/known_hosts root@10.20.0.130 \"test -s /var/lib/auzix-build/hdd-images/$hdd/auzix-$hdd.img\"'"
     }
   ]
 }

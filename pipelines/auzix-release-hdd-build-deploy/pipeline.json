@@ -1,14 +1,21 @@
 {
   "format": "bkc-pipeline-v1",
   "id": "auzix-release-hdd-build-deploy",
-  "name": "AUZiX 33 — Validated HDD Build + PVE Deploy",
+  "name": "AUZiX 33 \u2014 Validated HDD Build + PVE Deploy",
   "repo": "BlackKnightController",
   "workflow": "auzix-release-hdd-build-deploy",
   "resource_class": "slow",
   "status": "candidate",
-  "tags": ["auzix", "r730", "hdd-image", "pve", "vm142", "release-gate"],
-  "summary": "Resolve the bounded desktop package profile, install it into a sparse HDD through the existing AUZiX package-profile installer, and emit an immutable image receipt.",
-  "operator_rule": "The full repository catalog must never become the HDD payload. Seed-runtime copying is disabled; package closure, archive size, hashes, and immutable source are mandatory gates.",
+  "tags": [
+    "auzix",
+    "r730",
+    "hdd-image",
+    "pve",
+    "vm142",
+    "release-gate"
+  ],
+  "summary": "Run the AUZiX package factory as the HDD producer, publish a local APK repository, then let the HDD image consumer install only from that factory output.",
+  "operator_rule": "Package fixes belong in package contracts or shared factory rewrite logic. The HDD stage consumes the produced APK repository; it does not patch payloads or duplicate package logic.",
   "targets": {
     "worker": "host:r730-ai-01",
     "hypervisor": "host:pve",
@@ -16,20 +23,77 @@
     "protected_reference": "node:vm:135"
   },
   "inputs": {
-    "hdd_id": {"required": true, "default": "desktop-main-20260828-r8"},
-    "source_ref": {"required": true, "default": "auzix-alpha-package-profile-hdd-20260828-r4"},
-    "target_vmid": {"required": true, "default": 142},
-    "target_ip": {"required": false, "default": "192.168.1.229"},
-    "storage": {"required": true, "default": "local-lvm"},
-    "allow_protected_vmid": {"required": false, "default": false}
+    "hdd_id": {
+      "required": true,
+      "default": "desktop-main-20260828-r8"
+    },
+    "source_ref": {
+      "required": true,
+      "default": "auzix-alpha-package-profile-hdd-20260828-r4"
+    },
+    "target_vmid": {
+      "required": true,
+      "default": 142
+    },
+    "target_ip": {
+      "required": false,
+      "default": "192.168.1.229"
+    },
+    "storage": {
+      "required": true,
+      "default": "local-lvm"
+    },
+    "allow_protected_vmid": {
+      "required": false,
+      "default": false
+    },
+    "factory_config_list": {
+      "required": false,
+      "default": "packages/source-intake/grouped-source-build.json"
+    },
+    "auzix_source_root": {
+      "required": false,
+      "default": "/home/auzieman/Projects/AuziX/auzix_rethink"
+    },
+    "source_commit": {
+      "required": false,
+      "default": ""
+    },
+    "factory_only": {
+      "required": false,
+      "default": false
+    }
   },
   "stages": [
-    {"id":"resolve-profile-and-preflight-seed","action":"auzix.release_hdd.preflight","transport":"bkc-ssh","risk":"low","timeout_seconds":300,"params":{"script":"scripts/build-validated-hdd.sh","mode":"preflight"}},
-    {"id":"install-profile-into-sparse-hdd","action":"auzix.release_hdd.build","transport":"bkc-ssh","risk":"medium","timeout_seconds":7200,"params":{"script":"scripts/build-validated-hdd.sh","mode":"build"}}
+    {
+      "id": "factory-produce-apk-repository",
+      "action": "auzix.factory_hdd.produce_repository",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "timeout_seconds": 86400,
+      "params": {
+        "script": "scripts/build-factory-hdd.sh",
+        "mode": "build"
+      }
+    },
+    {
+      "id": "consume-factory-repo-into-hdd",
+      "action": "auzix.release_hdd.consume_factory_repository",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "timeout_seconds": 7200,
+      "params": {
+        "script": "scripts/build-validated-hdd.sh",
+        "mode": "build",
+        "requires": "factory-produce-apk-repository"
+      }
+    }
   ],
   "outputs": {
     "image": "/var/lib/auzix-build/hdd-images/<hdd_id>/auzix-<hdd_id>.img",
     "receipt": "/var/lib/auzix-build/receipts/release-hdd-<hdd_id>.receipt",
-    "target": "pve:vmid142"
+    "target": "pve:vmid142",
+    "factory_repository": "/var/lib/auzix-build/hdd-runs/<hdd_id>/repository",
+    "factory_receipt": "/var/lib/auzix-build/receipts/factory-hdd-<hdd_id>.json"
   }
 }

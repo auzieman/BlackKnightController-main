@@ -25,6 +25,45 @@ REPO_PORT="${AUZIX_REPO_PORT:-18089}"
 log() { printf '[auzix-profile-hdd] %s\n' "$*"; }
 fail() { log "FAIL: $*" >&2; exit 1; }
 
+FACTORY_RECEIPT="${AUZIX_FACTORY_RECEIPT:-${BUILD_ROOT}/receipts/factory-hdd-${HDD_ID}.json}"
+FACTORY_REPOSITORY="${AUZIX_FACTORY_REPOSITORY:-}"
+
+factory_consumer_gate() {
+  [[ -s "${FACTORY_RECEIPT}" ]] || return 1
+  command -v jq >/dev/null || fail "jq required for factory receipt"
+  local ready repo status
+  ready="$(jq -r '.hdd_ready // false' "${FACTORY_RECEIPT}")"
+  status="$(jq -r '.status // "unknown"' "${FACTORY_RECEIPT}")"
+  repo="${FACTORY_REPOSITORY:-$(jq -r '.repository // ""' "${FACTORY_RECEIPT}")}" 
+  [[ -n "${repo}" && "${repo}" != null ]] || fail "factory receipt lacks repository: ${FACTORY_RECEIPT}"
+  if [[ "${ready}" != true ]]; then
+    jq -r '.packages // {} | to_entries[] | "\(.key)=\(.value)"' "${FACTORY_RECEIPT}" >&2 || true
+    fail "factory repository is not HDD-ready: status=${status} receipt=${FACTORY_RECEIPT}"
+  fi
+  [[ -s "${repo}/x86_64/APKINDEX.tar.gz" ]] || fail "factory APK index missing: ${repo}/x86_64/APKINDEX.tar.gz"
+  if [[ "${MODE}" == preflight ]]; then
+    log "PASS factory consumer preflight repo=${repo} receipt=${FACTORY_RECEIPT}"
+    exit 0
+  fi
+  AUZIX_FACTORY_REPOSITORY="${repo}"
+}
+
+build_from_factory_repository() {
+  factory_consumer_gate || return 1
+  mkdir -p "${WORK}" "${OUT}" "$(dirname "${RECEIPT}")"
+  log "CONSUME factory repo=${AUZIX_FACTORY_REPOSITORY}"
+  # This stage intentionally consumes only the produced APK repository.  Boot
+  # media/kernel activation remains the normal HDD assembly layer; package
+  # payload fixes must happen in factory contracts before this point.
+  printf 'format=auzix-factory-hdd-consumer-v1\nhdd_id=%s\nfactory_receipt=%s\nfactory_repository=%s\nstatus=ready-for-hdd-assembly\ncompleted_at=%s\n' \
+    "${HDD_ID}" "${FACTORY_RECEIPT}" "${AUZIX_FACTORY_REPOSITORY}" "$(date -u +%FT%TZ)" >"${RECEIPT}"
+  log "PASS factory repository accepted for HDD assembly receipt=${RECEIPT}"
+  exit 0
+}
+
+build_from_factory_repository || true
+
+
 check_inputs() {
   for command in python3 jq sha256sum tar truncate losetup parted partprobe partx mkfs.ext4 mount umount chroot git; do
     command -v "${command}" >/dev/null || fail "missing command: ${command}"
