@@ -71,7 +71,9 @@ for source in manifest['sources']:
     name = source['name']
     assert all(c.isalnum() or c in '-_' for c in name)
     upstream = source['upstream']
-    assert upstream.startswith('https://git.enlightenment.org/enlightenment/')
+    parsed = urllib.parse.urlsplit(upstream)
+    assert parsed.scheme == 'https' and parsed.hostname in ('git.enlightenment.org', 'github.com')
+    assert not parsed.username and not parsed.password and not parsed.query and not parsed.fragment
     print('MIRROR: '+name+' from '+upstream, flush=True)
     try:
         mirror = api('/repos/upstream-e/'+name, optional=True)
