@@ -13,6 +13,8 @@ from jinja2 import Environment, StrictUndefined
 root = Path(__file__).resolve().parents[1]
 run_id = os.environ['BKC_RUN_ID']
 ref = os.environ.get('BKC_INPUT_REF', 'main')
+resume_run = os.environ.get('BKC_INPUT_RESUME_RUN', '')
+assert not resume_run or re.fullmatch('[a-f0-9-]+', resume_run)
 assert re.fullmatch('[a-f0-9-]+', run_id)
 assert re.fullmatch('[a-zA-Z0-9._/-]+', ref)
 ssh = ['ssh', '-i', os.environ.get('LAB_SSH_IDENTITY', '/app/keys/bkc_id_rsa'),
@@ -30,9 +32,10 @@ commit = json.loads(get('git/commits/'+ref))['sha']
 assert re.fullmatch('[a-f0-9]{40}', commit)
 archive = get('archive/'+commit+'.tar.gz')
 script = Environment(undefined=StrictUndefined).from_string(
-    (root/'templates/build.sh.j2').read_text()).render(run_id=run_id, commit=commit).encode()
+    (root/'templates/build.sh.j2').read_text()).render(run_id=run_id, commit=commit, resume_run=resume_run).encode()
 host = 'root@10.20.0.130'
 path = '/var/lib/alpine-build/runs/'+run_id
-for name, data in [('source.tar.gz', archive), ('build.sh', script)]:
+for name, data in [('source.tar.gz', archive), ('build.sh', script),
+                   ('check-resume.py', (root/'scripts/check-resume.py').read_bytes())]:
     subprocess.run(ssh+[host, 'install -d -m 0700 '+path+' && cat > '+path+'/'+name+' && chmod 0600 '+path+'/'+name], input=data, check=True)
 subprocess.run(ssh+[host, 'chmod 0700 '+path+'/build.sh && '+shlex.quote(path+'/build.sh')], check=True)

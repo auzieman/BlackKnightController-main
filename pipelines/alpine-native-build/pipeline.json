@@ -10,6 +10,10 @@
   "inputs": {
     "ref": {
       "default": "main"
+    },
+    "resume_run": {
+      "default": "",
+      "description": "Prior run to reuse only for a maintainer-comment correction to an unfinished package."
     }
   },
   "stages": [
