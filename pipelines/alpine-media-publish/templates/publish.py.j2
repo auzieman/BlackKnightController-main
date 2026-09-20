@@ -1,0 +1,41 @@
+import gzip
+import hashlib
+from html import escape
+import json
+from pathlib import Path
+
+stage = Path({{ stage }})
+destination = Path({{ destination }})
+name = {{ name }}
+expected = {{ digest }}
+note = {{ note }}
+def sha256(stream):
+    result = hashlib.sha256()
+    for block in iter(lambda: stream.read(4 * 1024 * 1024), b''):
+        result.update(block)
+    return result.hexdigest()
+with gzip.open(stage/name, 'rb') as stream:
+    digest = sha256(stream)
+assert digest == expected, 'Transferred image differs from built image'
+with (stage/name).open('rb') as stream:
+    compressed = sha256(stream)
+(stage/'SHA256SUMS').write_text(compressed+'  '+name+'\n')
+(stage/'image.json').write_text(json.dumps({'image_run': {{ image_run }}, 'raw_sha256': expected,
+    'compressed_sha256': compressed, 'validation': note, 'firmware': 'BIOS',
+    'architecture': 'x86_64', 'status': 'preview'}, indent=2)+'\n')
+body = '<!doctype html><meta charset="utf-8"><title>AlpinE / E’ifyd preview</title>'
+body += '<h1>AlpinE / E’ifyd boot preview</h1><p>x86_64 · BIOS boot · raw USB image, gzip compressed.</p>'
+body += '<p>'+escape(note)+'</p><p><a href="'+name+'">Download boot image</a> · <a href="SHA256SUMS">SHA256 checksums</a> · <a href="image.json">Build receipt</a></p>'
+body += '<p>Decompress the image before writing it to a USB drive of at least 32 GB. Writing it replaces the contents of the selected drive. This BIOS image is not UEFI media.</p>'
+body += '<p>The live account is alpine with no password. A local root console is available without a password; SSH is not enabled. The installer creates a separate password-protected account.</p>'
+(stage/'index.html').write_text(body+'\n')
+for path in stage.iterdir():
+    path.chmod(0o644)
+assert not destination.exists(), 'An immutable published release already exists'
+stage.rename(destination)
+latest = destination.parent/'latest'
+temporary = destination.parent/'.latest.new'
+temporary.unlink(missing_ok=True)
+temporary.symlink_to(destination.name)
+temporary.replace(latest)
+print('Published verified preview: '+str(destination))
