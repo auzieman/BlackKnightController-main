@@ -1,0 +1,56 @@
+"""Call the installed public backend against only the EIFYDPROOF disk."""
+import json
+from pathlib import Path
+import runpy
+import secrets
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, '/usr/libexec')
+backend = runpy.run_path('/usr/libexec/eifyd-install')
+storage = backend['storage']
+phase = sys.argv[1]
+found = [d for d in storage.disks() if d.get('serial') == 'EIFYDPROOF']
+assert len(found) == 1, 'Expected exactly one tagged disposable disk'
+disk = found[0]['path']
+assert not storage.in_use(found[0]), 'Proof disk is mounted or in use'
+assert int(found[0]['size']) == 100*1024**3, 'Unexpected proof disk size'
+plan = dict(disk=disk, username='eifydtest', hostname='eifyd-proof', timezone='UTC', root_gib=48)
+if phase == 'preserve':
+    separator = 'p' if disk[-1].isdigit() else ''
+    plan.update(mode='existing', root=disk+separator+'3', home=disk+separator+'4',
+                boot_partition=disk+separator+'2', format_home=False, format_boot=True)
+    with tempfile.TemporaryDirectory() as mount:
+        subprocess.run(['mount', plan['home'], mount], check=True)
+        try:
+            (Path(mount)/'eifyd-preservation-proof.txt').write_text('keep this home filesystem\n')
+        finally:
+            subprocess.run(['umount', mount], check=True)
+receipt, token = storage.inspect(plan)
+print(storage.describe(receipt), flush=True)
+# Ephemeral test-account password: never printed or persisted outside this process.
+backend['install'](receipt['plan'], token, secrets.token_urlsafe(24))
+home = next(r['device'] for r in receipt['partitions'] if r['mount'] == '/home')
+root = next(r['device'] for r in receipt['partitions'] if r['mount'] == '/')
+with tempfile.TemporaryDirectory() as mount:
+    subprocess.run(['mount', root, mount], check=True)
+    try:
+        target = Path(mount)
+        assert 'eifydtest:x:' in (target/'etc/passwd').read_text()
+        assert 'root:!:' in (target/'etc/shadow').read_text()
+        assert not (target/'etc/sudoers.d/alpine-live').exists()
+        assert '/home' in (target/'etc/fstab').read_text()
+        assert (target/'var/lib/eifyd/installation.json').is_file()
+        assert (target/'usr/bin/enlightenment').exists()
+        print('TARGET PROOF: user, locked root, removed live sudo, home fstab, receipt and E executable verified.')
+    finally:
+        subprocess.run(['umount', mount], check=True)
+if phase == 'preserve':
+    with tempfile.TemporaryDirectory() as mount:
+        subprocess.run(['mount', '-o', 'ro,noload', home, mount], check=True)
+        try:
+            assert (Path(mount)/'eifyd-preservation-proof.txt').read_text() == 'keep this home filesystem\n'
+            print('HOME PRESERVATION PROOF: sentinel survived reinstall.')
+        finally:
+            subprocess.run(['umount', mount], check=True)
