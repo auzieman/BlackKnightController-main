@@ -23,6 +23,7 @@ assert re.fullmatch('[a-f0-9-]+', run_id)
 assert re.fullmatch('[a-zA-Z0-9._/-]+', ref)
 ssh = ['ssh', '-i', os.environ.get('LAB_SSH_IDENTITY', '/app/keys/bkc_id_rsa'),
        '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
+       '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3',
        '-o', 'StrictHostKeyChecking=accept-new',
        '-o', 'UserKnownHostsFile=/tmp/bkc-edge-storage-known_hosts']
 raw = subprocess.check_output(ssh + ['root@192.168.1.14',
@@ -77,13 +78,25 @@ if '--public-mirror' in sys.argv:
     snapshot = shelf+'/repo/releases/'+run_id
     subprocess.run(public_ssh+[destination, 'test -d /srv/auzix/site && install -d -m 0755 '+snapshot+'.staging'],
                    check=True, timeout=30)
-    producer = subprocess.Popen(ssh+[host, 'tar -czf - -C '+shlex.quote(repository)+' x86_64'], stdout=subprocess.PIPE)
+    manifest = subprocess.check_output(ssh+[host, 'cd '+shlex.quote(repository)+
+        ' && sha256sum x86_64/*.apk x86_64/APKINDEX.tar.gz'], timeout=120)
+    prepare = Environment(undefined=StrictUndefined).from_string(
+        (root/'templates/mirror-prepare.py.j2').read_text()).render(snapshot=snapshot, shelf=shelf)
+    prepare_path = snapshot+'.prepare.py'
+    subprocess.run(public_ssh+[destination, 'cat > '+prepare_path], input=prepare.encode(), check=True, timeout=30)
+    changed = subprocess.check_output(public_ssh+[destination, 'python3 '+prepare_path], input=manifest, timeout=120)
+    print('Transferring '+str(len(changed.splitlines()))+' changed repository files.', flush=True)
+    producer = subprocess.Popen(ssh+[host, 'tar -czf - -C '+shlex.quote(repository)+' -T -'],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    producer.stdin.write(changed); producer.stdin.close()
     try:
         subprocess.run(public_ssh+[destination, 'tar -xzf - -C '+snapshot+'.staging'], stdin=producer.stdout,
                        check=True, timeout=1800)
     finally:
         producer.stdout.close()
     assert producer.wait() == 0, 'Repository export failed'
+    subprocess.run(public_ssh+[destination, 'cd '+snapshot+'.staging && sha256sum -c -'],
+                   input=manifest, check=True, timeout=120)
     subprocess.run(public_ssh+[destination, 'cat > '+snapshot+'.staging/'+shlex.quote(key_name)],
                    input=public_key, check=True, timeout=30)
     remote_hash = subprocess.check_output(public_ssh+[destination,
