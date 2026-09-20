@@ -16,6 +16,20 @@ def run(*args):
 def config(vmid):
     return dict(line.split(': ', 1) for line in run('qm', 'config', str(vmid)).splitlines() if ': ' in line)
 
+def serial(timeout):
+    log = stage/'proof.log'
+    current = base/'current.log'
+    current.unlink(missing_ok=True)
+    current.symlink_to(log)
+    command = ['python3', '-u', str(stage/'serial.py'), str(stage/'guest.sh'), str(timeout)]
+    with log.open('w') as output:
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for line in process.stdout:
+            output.write(line); output.flush()
+            print(line, end='', flush=True)
+        if process.wait():
+            raise RuntimeError('Guest proof failed; retained log: '+str(log))
+
 live = config(145)
 assert live['scsi0'].startswith('local-lvm:vm-145-disk-4,'), 'Live source disk identity changed'
 if phase == 'prepare':
@@ -36,11 +50,11 @@ else:
     assert config(146)['scsi0'].split(',')[0] == data['volume']
     assert live['scsi0'] == data['live_disk']
     if phase == 'ui':
-        subprocess.run(['python3', '-u', str(stage/'serial.py'), str(stage/'guest.sh'), '60'], check=True)
+        serial(60)
     elif phase in ('install', 'preserve'):
         assert live['scsi1'].split(',')[0] == data['volume']
         assert run('qm', 'status', '146').strip() == 'status: stopped'
-        subprocess.run(['python3', '-u', str(stage/'serial.py'), str(stage/'guest.sh'), '6500'], check=True)
+        serial(6500)
         (base/(phase+'.complete')).write_text(str(stage)+'\n')
     else:
         assert (base/'install.complete').exists(), 'Installation phase not completed'
