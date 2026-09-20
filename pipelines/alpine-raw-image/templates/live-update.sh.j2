@@ -11,7 +11,6 @@ if apk info -e eifyd-installer >/dev/null 2>&1; then
 fi
 {% if desktop_check %}
 for app in ephoto ecrire evisum; do
-    "$app" --help >"/tmp/alpine-$app-help.log" 2>&1
     ldd "/usr/bin/$app"
 done
 find /usr/share/elementary/themes -maxdepth 1 -name '*.edj' -type f
@@ -19,6 +18,12 @@ su -s /bin/sh alpine -c '
     export DISPLAY=:0 XAUTHORITY=/home/alpine/.Xauthority
     export ELM_ENGINE=software_x11 ECORE_EVAS_ENGINE=software_x11 ELM_ACCEL=none
     mkdir -p "$HOME/.local/state/eifyd"
+    for app in ephoto evisum; do
+        "$app" --help >"$HOME/.local/state/eifyd/$app-help.log" 2>&1 || exit 1
+    done
+    # Ecrire has no --help option. Prove its empty editor stays alive instead.
+    timeout -k 2 5 ecrire >"$HOME/.local/state/eifyd/ecrire.log" 2>&1
+    test "$?" -eq 124 || exit 1
     nohup /usr/bin/eifyd-installer >"$HOME/.local/state/eifyd/gui.log" 2>&1 &
     echo $! >"$HOME/.local/state/eifyd/gui.pid"
 '
