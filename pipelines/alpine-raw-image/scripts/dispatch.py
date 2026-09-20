@@ -85,6 +85,7 @@ if '--public-mirror' in sys.argv:
     prepare_path = snapshot+'.prepare.py'
     subprocess.run(public_ssh+[destination, 'cat > '+prepare_path], input=prepare.encode(), check=True, timeout=30)
     changed = subprocess.check_output(public_ssh+[destination, 'python3 '+prepare_path], input=manifest, timeout=120)
+    subprocess.run(public_ssh+[destination, 'rm -- '+prepare_path], check=True, timeout=30)
     print('Transferring '+str(len(changed.splitlines()))+' changed repository files.', flush=True)
     producer = subprocess.Popen(ssh+[host, 'tar -czf - -C '+shlex.quote(repository)+' -T -'],
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE)
