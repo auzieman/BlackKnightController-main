@@ -1,8 +1,14 @@
 #!/bin/sh
 set -eu
 printf '[workstation] Source {{ commit }}\n'
-apk add flatpak xdg-desktop-portal xdg-desktop-portal-gtk gnome-software nodejs npm git
+apk add cloud-utils-growpart e2fsprogs-extra
+test "$(awk '$2 == "/" { print $1 }' /proc/mounts)" = /dev/sda1
+growpart /dev/sda 1 || test "$?" -eq 1
+resize2fs /dev/sda1
+df -h /
 install -d /etc/alpine-spin /usr/local/lib/alpine-spin /etc/xdg/xdg-desktop-portal
+printf '%s' '{{ native }}' | base64 -d > /etc/alpine-spin/image-packages
+apk add $(cat /etc/alpine-spin/image-packages)
 printf '%s' '{{ apps }}' | base64 -d > /etc/alpine-spin/workstation-flatpaks
 printf '%s' '{{ setup }}' | base64 -d > /usr/local/lib/alpine-spin/workstation-setup.sh
 printf '[preferred]\ndefault=gtk\n' > /etc/xdg/xdg-desktop-portal/portals.conf

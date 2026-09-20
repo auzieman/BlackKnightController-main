@@ -6,6 +6,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 import urllib.request
 from pathlib import Path
 from jinja2 import Environment, StrictUndefined
@@ -65,6 +66,18 @@ subprocess.run(ssh+[ns1, 'test ! -e '+publication+' && mv '+publication+'.stagin
 repository_url = 'http://192.168.1.10/netboot/alpine/v3.24/'+run_id
 assert urllib.request.urlopen(repository_url+'/x86_64/APKINDEX.tar.gz', timeout=30).status == 200
 print('SIGNED FEED: '+repository_url, flush=True)
+if '--live-update' in sys.argv:
+    packages = os.environ.get('BKC_INPUT_PACKAGES', 'alpine-spin-themes').split()
+    assert packages and all(re.fullmatch('[a-z0-9][a-z0-9+_.-]*', p) for p in packages)
+    script = Environment(undefined=StrictUndefined).from_string(
+        (root/'templates/live-update.sh.j2').read_text()).render(
+            repository_url=repository_url, packages=' '.join(packages)).encode()
+    serial = (root.parent/'alpine-session-check/scripts/serial.py').read_bytes()
+    stage = '/var/lib/bkc/alpine-live-update/'+run_id
+    for name, data in [('serial.py', serial), ('update.sh', script)]:
+        subprocess.run(ssh+['root@192.168.1.9', 'install -d -m 0700 '+stage+' && cat > '+stage+'/'+name], input=data, check=True)
+    subprocess.run(ssh+['root@192.168.1.9', 'python3 -u '+stage+'/serial.py '+stage+'/update.sh'], check=True)
+    sys.exit(0)
 script = Environment(undefined=StrictUndefined).from_string(
     (root/'templates/build.sh.j2').read_text()).render(run_id=run_id, commit=commit,
         key_name=key_name, repository_url=repository_url, boot_mode=boot_mode).encode()

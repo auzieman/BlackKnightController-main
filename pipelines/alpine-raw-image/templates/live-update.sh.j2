@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+grep -qxF '{{ repository_url }}' /etc/apk/repositories || printf '%s\n' '{{ repository_url }}' >> /etc/apk/repositories
+apk update
+apk add --upgrade {{ packages }}
+apk info -L {{ packages }}

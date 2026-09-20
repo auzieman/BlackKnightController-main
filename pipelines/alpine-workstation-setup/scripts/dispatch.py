@@ -34,9 +34,10 @@ def source(name):
     return base64.b64encode(archive.extractfile(members[0]).read()).decode()
 script = Environment(undefined=StrictUndefined).from_string(
     (root/'templates/setup.sh.j2').read_text()).render(
-        commit=commit, apps=source('workstation-flatpaks'), setup=source('workstation-setup.sh')).encode()
+        commit=commit, native=source('packages'), apps=source('workstation-flatpaks'), setup=source('workstation-setup.sh')).encode()
 serial = (root.parent/'alpine-session-check/scripts/serial.py').read_bytes()
 path = '/var/lib/bkc/alpine-workstation-setup/'+run
-for name, data in [('serial.py', serial), ('setup.sh', script)]:
+for name, data in [('serial.py', serial), ('setup.sh', script), ('grow-disk.py', (root/'scripts/grow-disk.py').read_bytes())]:
     subprocess.run(ssh+['root@192.168.1.9', 'install -d -m 0700 '+path+' && cat > '+path+'/'+name], input=data, check=True)
+subprocess.run(ssh+['root@192.168.1.9', 'python3 '+path+'/grow-disk.py'], check=True)
 subprocess.run(ssh+['root@192.168.1.9', 'python3 -u '+path+'/serial.py '+path+'/setup.sh 7000'], check=True)
