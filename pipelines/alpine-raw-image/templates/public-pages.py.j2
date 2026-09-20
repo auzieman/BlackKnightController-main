@@ -45,4 +45,13 @@ page(shelf / 'index.html', 'AlpinE / E’ifyd',
      '<li><a href="https://github.com/chrisripp/Themes">Chris Ripp’s themes</a></li>'
      '<li><a href="https://github.com/1wErt3r/eslide">eslide</a></li>'
      '<li><a href="https://github.com/alpinelinux/alpine-make-vm-image">Alpine image tooling</a></li></ul>')
-print('Published landing page, repository pages and package listing.')
+home_source = Path(__file__).with_name('auzix-home.html')
+if home_source.is_file():
+    home = shelf.parent / 'index.html'
+    if home.exists():
+        Path(__file__).with_name('auzix-home-before.html').write_bytes(home.read_bytes())
+    staged = home.with_suffix('.html.tmp')
+    staged.write_bytes(home_source.read_bytes())
+    staged.chmod(0o644)
+    staged.replace(home)
+print('Published AUZiX home, AlpinE landing page, repository pages and package listing.')

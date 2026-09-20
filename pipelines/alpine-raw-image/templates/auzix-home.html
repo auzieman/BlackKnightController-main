@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AUZiX — AlpinE / E’ifyd bridge release</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #071019; color: #f3fbff; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 20% 0%, #183a5b 0, transparent 38%), #071019; }
+    main { max-width: 920px; margin: 0 auto; padding: 8vh 24px; }
+    h1 { font-size: clamp(2.4rem, 7vw, 5.5rem); margin: 0 0 .25em; letter-spacing: .03em; }
+    .tag { color: #7be7ff; text-transform: uppercase; letter-spacing: .22em; font-weight: 700; }
+    nav { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0; }
+    nav a { border: 1px solid #24506d; border-radius: 999px; padding: 8px 13px; background: rgba(10, 35, 52, .7); text-decoration: none; }
+    .card { border: 1px solid #24506d; background: rgba(4, 12, 20, .72); border-radius: 18px; padding: 22px; margin: 20px 0; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+    .showcase { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .9fr); gap: 20px; align-items: center; }
+    .showcase img { width: 100%; border-radius: 16px; border: 1px solid rgba(123,231,255,.26); box-shadow: 0 22px 70px rgba(0,0,0,.45); }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .pill-row a { border: 1px solid #24506d; border-radius: 999px; padding: 9px 14px; background: rgba(10, 35, 52, .72); font-weight: 750; text-decoration: none; }
+    a { color: #88e8ff; }
+    code { background: #0b2233; padding: .15em .35em; border-radius: 6px; }
+    ul { line-height: 1.7; }
+    @media (max-width: 760px) { .showcase { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="tag">Auzietek Labs</p>
+    <h1>AUZiX</h1>
+    <p>A personal Linux workstation with Enlightenment, a small core and room to make it your own.
+    AUZiX explores a readable filesystem layout through its package factory.
+    AlpinE / E’ifyd brings that workstation experience to native Alpine Linux today.</p>
+    <nav aria-label="AUZiX links">
+      <a href="/">AUZiX Home</a>
+      <a href="/alpine/">AlpinE / E’ifyd</a>
+      <a href="/alpine/repo/v3.24/">Signed APK Repository</a>
+      <a href="repo/">AUZiX Archive</a>
+      <a href="isos/">ISOs</a>
+      <a href="receipts/">Receipts</a>
+      <a href="https://auzietek.com/" target="_blank" rel="noopener noreferrer">Auzietek</a>
+      <a href="https://linux-users.auzietek.com/blog" target="_blank" rel="noopener noreferrer">Linux Users</a>
+      <a href="https://retro-users.auzietek.com/blog" target="_blank" rel="noopener noreferrer">Retro Users</a>
+      <a href="https://www.blackknightcontroller.com/" target="_blank" rel="noopener noreferrer">BlackKnightController</a>
+      <a href="https://discord.gg/zZh9XuDt9" target="_blank" rel="noopener noreferrer">Community</a>
+      <a href="https://www.linkedin.com/in/auzieman" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    </nav>
+    <section class="card">
+      <p class="tag">Bridge release · September 2026</p>
+      <h2>Meet AlpinE / E’ifyd</h2>
+      <p>An Enlightenment workstation using Alpine’s standard paths, native APK packages
+      and repositories. E applications, themes and wallpapers sit alongside familiar
+      workstation software, Flatpak and Podman.</p>
+      <p>This is a precursor to AUZiX and an alternate Alpine-native edition in its own right.
+      The AUZiX factory’s future path transformations should preserve this desktop experience.</p>
+      <div class="pill-row">
+        <a href="/alpine/">Explore AlpinE / E’ifyd</a>
+        <a href="/alpine/repo/v3.24/">Browse signed packages</a>
+      </div>
+      <p>The signed repository is live. Updated boot media is still being validated;
+      no new installation image is available here yet.</p>
+    </section>
+    <section class="card showcase">
+      <div>
+        <h2>Earlier AUZiX lab proof · August 2026</h2>
+        <p>This earlier field note shows the AUZiX installer, Enlightenment desktop,
+        AUZiX path work, Midori rendering Auzietek, and the package-driven
+        workstation direction coming together in one screen.</p>
+        <div class="pill-row">
+          <a href="https://www.youtube.com/watch?v=vkrk-H5vc_U&t=303s" target="_blank" rel="noopener noreferrer">Watch the field note</a>
+          <a href="assets/auzix-installer-desktop-20260816.png" target="_blank" rel="noopener noreferrer">Open screenshot</a>
+        </div>
+      </div>
+      <a href="assets/auzix-installer-desktop-20260816.png" target="_blank" rel="noopener noreferrer">
+        <img src="assets/auzix-installer-desktop-20260816.png" alt="AUZiX installer and desktop running with Midori on the Auzietek site">
+      </a>
+    </section>
+    <section class="card">
+      <h2>Packages and earlier artifacts</h2>
+      <ul>
+        <li><a href="/alpine/repo/v3.24/">Current AlpinE signed APK repository — Alpine 3.24</a></li>
+        <li><a href="repo/index.json">Package repository index</a> (historical AUZiX shelf)</li>
+        <li><a href="isos/">ISO candidates</a> (historical shelf; no new AlpinE media)</li>
+        <li><a href="receipts/">Build receipts and validation notes</a> (historical shelf; no new AlpinE media)</li>
+        <li><a href="manifest.json">Publication manifest</a></li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>Development status</h2>
+      <p>AlpinE / E’ifyd is the current Alpine-native workstation preview.
+      AUZiX retains its alternate filesystem goal; its factory work remains separate.
+      Package publication is not a claim that installation and reboot validation are complete.</p>
+      <p>Page refreshed September 20, 2026. The screenshot and field note above are
+      retained AUZiX history from August 16, 2026.</p>
+    </section>
+    <section class="card">
+      <h2>Community</h2>
+      <p>Start at <a href="https://auzietek.com/" target="_blank" rel="noopener noreferrer">Auzietek</a> or the
+      <a href="https://linux-users.auzietek.com/blog" target="_blank" rel="noopener noreferrer">Linux Users field notes</a>.
+      Join the <a href="https://discord.gg/zZh9XuDt9" target="_blank" rel="noopener noreferrer">Auzietek community</a>,
+      or use <a href="https://discord.com/channels/1537817201380302952/1537821223222780006" target="_blank" rel="noopener noreferrer">the Discord channel</a>
+      if you are already inside. Professional contact is on
+      <a href="https://www.linkedin.com/in/auzieman" target="_blank" rel="noopener noreferrer">LinkedIn</a>.</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -63,6 +63,8 @@ if '--public-mirror' in sys.argv:
         stage = '/var/lib/bkc/alpine-public-pages/'+run_id
         subprocess.run(public_ssh+[destination, 'install -d -m 0700 '+stage+' && cat > '+stage+'/pages.py'],
                        input=script, check=True, timeout=30)
+        subprocess.run(public_ssh+[destination, 'cat > '+stage+'/auzix-home.html'],
+                       input=(root/'templates/auzix-home.html').read_bytes(), check=True, timeout=30)
         subprocess.run(public_ssh+[destination, 'python3 '+stage+'/pages.py'], check=True, timeout=30)
         for suffix in ('/alpine/', '/alpine/repo/', '/alpine/repo/v3.24/', '/alpine/repo/v3.24/x86_64/'):
             assert urllib.request.urlopen('https://auzix.auzietek.com'+suffix, timeout=30).status == 200
