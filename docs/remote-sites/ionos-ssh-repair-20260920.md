@@ -20,3 +20,9 @@ Applied at 18:17:22 UTC. Script validated sshd config and effective values,
 reloaded SSH successfully, and retained receipt at
 /var/lib/bkc/ionos-ssh-repair/20260920T181722Z. A fresh, non-multiplexed
 workstation-key login succeeded and confirmed key-only authentication.
+
+BKC fresh-key login also succeeded at 18:19:08 UTC using the pipeline’s
+/app/keys/bkc_id_rsa and /tmp/bkc-edge-storage-known_hosts settings.
+The initial ad-hoc verification used the wrong known-hosts location; no
+server authorized-key changes were needed. Both operator and BKC access
+are now confirmed after the SSH reload.
