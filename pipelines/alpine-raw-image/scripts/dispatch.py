@@ -57,6 +57,9 @@ finally:
     producer.stdout.close()
 assert producer.wait() == 0, 'Repository export failed'
 subprocess.run(ssh+[ns1, 'cat > '+publication+'.staging/'+shlex.quote(key_name)], input=public_key, check=True)
+subprocess.run(ssh+[ns1,
+    "semanage fcontext -a -t httpd_sys_content_t '/srv/netboot/alpine(/.*)?' || "
+    "semanage fcontext -m -t httpd_sys_content_t '/srv/netboot/alpine(/.*)?'"], check=True)
 subprocess.run(ssh+[ns1, 'test ! -e '+publication+' && mv '+publication+'.staging '+publication+
                        ' && restorecon -R '+publication], check=True)
 repository_url = 'http://192.168.1.10/netboot/alpine/v3.24/'+run_id
