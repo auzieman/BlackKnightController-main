@@ -57,6 +57,18 @@ if '--public-mirror' in sys.argv:
                         '-o', 'KexAlgorithms=curve25519-sha256']
     destination = 'root@74.208.45.165'
     shelf = '/srv/auzix/site/alpine'
+    def publish_pages():
+        script = Environment(undefined=StrictUndefined).from_string(
+            (root/'templates/public-pages.py.j2').read_text()).render().encode()
+        stage = '/var/lib/bkc/alpine-public-pages/'+run_id
+        subprocess.run(public_ssh+[destination, 'install -d -m 0700 '+stage+' && cat > '+stage+'/pages.py'],
+                       input=script, check=True, timeout=30)
+        subprocess.run(public_ssh+[destination, 'python3 '+stage+'/pages.py'], check=True, timeout=30)
+        for suffix in ('/alpine/', '/alpine/repo/', '/alpine/repo/v3.24/', '/alpine/repo/v3.24/x86_64/'):
+            assert urllib.request.urlopen('https://auzix.auzietek.com'+suffix, timeout=30).status == 200
+    if os.environ.get('BKC_INPUT_PAGES_ONLY', 'false').lower() == 'true':
+        publish_pages()
+        sys.exit(0)
     snapshot = shelf+'/repo/releases/'+run_id
     subprocess.run(public_ssh+[destination, 'test -d /srv/auzix/site && install -d -m 0755 '+snapshot+'.staging'],
                    check=True, timeout=30)
@@ -79,6 +91,7 @@ if '--public-mirror' in sys.argv:
     subprocess.run(public_ssh+[destination, 'sh '+snapshot+'.staging/activate.sh'], check=True, timeout=30)
     assert hashlib.sha256(urllib.request.urlopen(public_url+'/x86_64/APKINDEX.tar.gz', timeout=30).read()).hexdigest() == index_hash
     assert urllib.request.urlopen(public_url+'/'+key_name, timeout=30).read() == public_key
+    publish_pages()
     print('PUBLIC SIGNED FEED: '+public_url, flush=True)
     sys.exit(0)
 # Preserve the native signed index and APK bytes, including split packages.

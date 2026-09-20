@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Render browseable pages without enabling nginx directory listing."""
+from pathlib import Path
+from html import escape
+from urllib.parse import quote
+
+shelf = Path('/srv/auzix/site/alpine')
+repo = shelf / 'repo/v3.24'
+assert (repo / 'x86_64/APKINDEX.tar.gz').is_file()
+
+def page(path, title, body):
+    text = '''<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>''' + escape(title) + '''</title><style>
+body{background:#101923;color:#e6edf3;font:17px/1.6 system-ui;margin:3rem auto;padding:0 1.5rem;max-width:900px}
+a{color:#72dce9}h1{line-height:1.2}code{overflow-wrap:anywhere}li{margin:.5rem 0}
+</style><header><a href="/alpine/">AlpinE / E’ifyd · Auzietek</a></header><main><h1>''' + escape(title) + '</h1>' + body + '</main></html>\n'
+    temp = path.with_suffix('.html.tmp')
+    temp.write_text(text)
+    temp.chmod(0o644)
+    temp.replace(path)
+
+keys = sorted(repo.glob('*.rsa.pub'))
+assert keys, 'Public signing key missing'
+links = ''.join('<li><a href="' + quote(p.name) + '">' + escape(p.name) + '</a></li>' for p in keys)
+page(repo / 'index.html', 'Signed APK repository · Alpine 3.24',
+     '<p>Repository URL for APK:</p><code>https://auzix.auzietek.com/alpine/repo/v3.24</code>'
+     '<p>Use alongside Alpine 3.24 main and community. Trust the public signing key before installing; do not disable signature verification.</p>'
+     '<h2>Public signing key</h2><ul>' + links + '</ul><h2>Packages</h2>'
+     '<p><a href="x86_64/">Browse x86_64 packages and signed index</a></p>')
+files = sorted(p for p in (repo / 'x86_64').iterdir()
+               if p.is_file() and (p.suffix == '.apk' or p.name == 'APKINDEX.tar.gz'))
+page(repo / 'x86_64/index.html', 'x86_64 packages', '<p><a href="../">Repository and signing key</a></p><ul>' +
+     ''.join('<li><a href="' + quote(p.name) + '">' + escape(p.name) + '</a> (' +
+             format(p.stat().st_size / 1024**2, '.2f') + ' MiB)</li>' for p in files) + '</ul>')
+page(shelf / 'repo/index.html', 'AlpinE repositories', '<p><a href="v3.24/">Alpine 3.24 · signed x86_64 repository</a></p>')
+page(shelf / 'index.html', 'AlpinE / E’ifyd',
+     '<p>An Enlightenment workstation on Alpine Linux: a bridge toward AUZiX and an Alpine-native alternate edition.</p>'
+     '<p><a href="repo/v3.24/">Browse our signed package repository</a></p>'
+     '<h2>Preview status</h2><p>The package feed is available. New boot media is not published here yet; installation and reboot validation remain in progress.</p>'
+     '<h2>Upstream projects</h2><ul>'
+     '<li><a href="https://alpinelinux.org/">Alpine Linux</a> and <a href="https://gitlab.alpinelinux.org/alpine/aports">aports</a></li>'
+     '<li><a href="https://www.enlightenment.org/">Enlightenment and EFL</a></li>'
+     '<li><a href="https://github.com/simotek/Enlightenment-Themes">Simotek’s Enlightenment themes</a></li>'
+     '<li><a href="https://github.com/chrisripp/Themes">Chris Ripp’s themes</a></li>'
+     '<li><a href="https://github.com/1wErt3r/eslide">eslide</a></li>'
+     '<li><a href="https://github.com/alpinelinux/alpine-make-vm-image">Alpine image tooling</a></li></ul>')
+print('Published landing page, repository pages and package listing.')

@@ -4,6 +4,6 @@
   "workflow": "alpine-public-mirror", "status": "ready", "resource_class": "small",
   "summary": "Mirror native signed APKs and the public key into the isolated AUZiX alpine subtree; retain previous snapshots.",
   "inputs": {"ref":{"default":"main"}, "package_run":{"required":true},
-    "repository_url":{"default":"https://auzix.auzietek.com/alpine/repo/v3.24"}},
+    "repository_url":{"default":"https://auzix.auzietek.com/alpine/repo/v3.24"}, "pages_only":{"default":"false"}},
   "stages":["mirror"]
 }
