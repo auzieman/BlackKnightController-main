@@ -23,8 +23,12 @@ su -s /bin/sh alpine -c '
         "$app" --help >"$HOME/.local/state/eifyd/$app-help.log" 2>&1 || exit 1
     done
     # Ecrire has no --help option. Prove its empty editor stays alive instead.
-    timeout -k 2 5 ecrire >"$HOME/.local/state/eifyd/ecrire.log" 2>&1
-    test "$?" -eq 124 || exit 1
+    ecrire >"$HOME/.local/state/eifyd/ecrire.log" 2>&1 &
+    editor=$!
+    sleep 5
+    kill -0 "$editor" || exit 1
+    kill "$editor"
+    wait "$editor" || :
     nohup /usr/bin/eifyd-installer >"$HOME/.local/state/eifyd/gui.log" 2>&1 &
     echo $! >"$HOME/.local/state/eifyd/gui.pid"
 '
