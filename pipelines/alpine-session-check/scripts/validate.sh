@@ -21,7 +21,7 @@ printf '\n=== INSTALLER AND ASSETS ===\n'
 /usr/libexec/eifyd-install --help
 /usr/libexec/eifyd-install inventory
 apk info -e e-theme-dark e-theme-transient e-theme-transient-color alpine-spin-wallpapers
-find /usr/share/enlightenment/data/themes -name '*.edj'
+find /usr/share/elementary/themes -name '*.edj'
 printf '\n=== WORKSTATION APPS ===\n'
 flatpak list --system --app --columns=application,version
 while IFS= read -r app; do
