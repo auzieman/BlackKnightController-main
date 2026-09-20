@@ -33,7 +33,6 @@ def get(path):
     return urllib.request.urlopen(req, timeout=60).read()
 commit = json.loads(get('git/commits/'+ref))['sha']
 assert re.fullmatch('[a-f0-9]{40}', commit)
-archive = get('archive/'+commit+'.tar.gz')
 host = 'root@10.20.0.130'
 prior = '/var/lib/alpine-build/runs/'+package_run
 log = subprocess.check_output(ssh+[host, 'cat '+prior+'/build.log']).decode()
@@ -83,6 +82,7 @@ if '--live-update' in sys.argv:
         subprocess.run(ssh+['root@192.168.1.9', 'cat > '+stage+'/snapshot.py'], input=snapshot, check=True)
         subprocess.run(ssh+['root@192.168.1.9', 'python3 '+stage+'/snapshot.py '+stage+'/desktop.ppm'], check=True)
     sys.exit(0)
+archive = get('archive/'+commit+'.tar.gz')
 script = Environment(undefined=StrictUndefined).from_string(
     (root/'templates/build.sh.j2').read_text()).render(run_id=run_id, commit=commit,
         key_name=key_name, repository_url=repository_url, boot_mode=boot_mode).encode()
