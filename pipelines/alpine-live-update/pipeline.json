@@ -1,1 +1,31 @@
-{"format":"bkc-pipeline-v1","id":"alpine-live-update","name":"AlpinE — publish and install native packages","status":"ready","repo":"BlackKnightController","workflow":"alpine-live-update","resource_class":"small","summary":"Publish a completed signed native package feed and install selected packages into VM145; no disk image build or reboot.","inputs":{"package_run":{"required":true},"packages":{"default":"alpine-spin-themes"},"desktop_check":{"default":"false"},"ref":{"default":"main"}},"stages":["packages"]}
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-live-update",
+  "name": "AlpinE \u2014 publish and install native packages",
+  "status": "ready",
+  "repo": "BlackKnightController",
+  "workflow": "alpine-live-update",
+  "resource_class": "small",
+  "summary": "Publish a completed signed native package feed and install selected packages into VM145; no disk image build or reboot.",
+  "inputs": {
+    "package_run": {
+      "required": true
+    },
+    "packages": {
+      "default": "alpine-spin-themes"
+    },
+    "desktop_check": {
+      "default": "false"
+    },
+    "ref": {
+      "default": "main"
+    },
+    "repository_url": {
+      "default": "",
+      "description": "Optional verified public mirror URL; replaces prior lab feed entries."
+    }
+  },
+  "stages": [
+    "packages"
+  ]
+}

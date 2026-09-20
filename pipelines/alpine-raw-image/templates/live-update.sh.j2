@@ -1,5 +1,9 @@
 #!/bin/sh
 set -eu
+{% if use_public %}
+cp -p /etc/apk/repositories /etc/apk/repositories.before-public
+sed -i '\|^http://192\.168\.1\.10/netboot/alpine/|d' /etc/apk/repositories
+{% endif %}
 grep -qxF '{{ repository_url }}' /etc/apk/repositories || printf '%s\n' '{{ repository_url }}' >> /etc/apk/repositories
 apk update
 apk add --upgrade {{ packages }}

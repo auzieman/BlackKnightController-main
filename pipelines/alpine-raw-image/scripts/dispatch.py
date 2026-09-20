@@ -119,11 +119,16 @@ repository_url = 'http://192.168.1.10/netboot/alpine/v3.24/'+run_id
 assert urllib.request.urlopen(repository_url+'/x86_64/APKINDEX.tar.gz', timeout=30).status == 200
 print('SIGNED FEED: '+repository_url, flush=True)
 if '--live-update' in sys.argv:
+    use_public = bool(os.environ.get('BKC_INPUT_REPOSITORY_URL'))
+    if use_public:
+        repository_url = public_url
+        assert hashlib.sha256(urllib.request.urlopen(repository_url+'/x86_64/APKINDEX.tar.gz', timeout=30).read()).hexdigest() == index_hash
+        assert urllib.request.urlopen(repository_url+'/'+key_name, timeout=30).read() == public_key
     packages = os.environ.get('BKC_INPUT_PACKAGES', 'alpine-spin-themes').split()
     assert packages and all(re.fullmatch('[a-z0-9][a-z0-9+_.-]*', p) for p in packages)
     script = Environment(undefined=StrictUndefined).from_string(
         (root/'templates/live-update.sh.j2').read_text()).render(
-            repository_url=repository_url, packages=' '.join(packages),
+            repository_url=repository_url, packages=' '.join(packages), use_public=use_public,
             desktop_check=os.environ.get('BKC_INPUT_DESKTOP_CHECK', 'false').lower() == 'true').encode()
     serial = (root.parent/'alpine-session-check/scripts/serial.py').read_bytes()
     stage = '/var/lib/bkc/alpine-live-update/'+run_id
