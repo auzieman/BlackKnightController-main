@@ -113,25 +113,27 @@ if '--public-mirror' in sys.argv:
     publish_pages()
     print('PUBLIC SIGNED FEED: '+public_url, flush=True)
     sys.exit(0)
-# Preserve the native signed index and APK bytes, including split packages.
-publication = '/srv/netboot/alpine/v3.24/'+run_id
-ns1 = 'root@192.168.1.10'
-producer = subprocess.Popen(ssh+[host, 'tar -czf - -C '+shlex.quote(repository)+' x86_64'], stdout=subprocess.PIPE)
-try:
-    subprocess.run(ssh+[ns1, 'install -d -m 0755 '+publication+'.staging && tar -xzf - -C '+publication+'.staging'],
-                   stdin=producer.stdout, check=True)
-finally:
-    producer.stdout.close()
-assert producer.wait() == 0, 'Repository export failed'
-subprocess.run(ssh+[ns1, 'cat > '+publication+'.staging/'+shlex.quote(key_name)], input=public_key, check=True)
-subprocess.run(ssh+[ns1,
-    "semanage fcontext -a -t httpd_sys_content_t '/srv/netboot/alpine(/.*)?' || "
-    "semanage fcontext -m -t httpd_sys_content_t '/srv/netboot/alpine(/.*)?'"], check=True)
-subprocess.run(ssh+[ns1, 'test ! -e '+publication+' && mv '+publication+'.staging '+publication+
-                       ' && restorecon -R '+publication], check=True)
-repository_url = 'http://192.168.1.10/netboot/alpine/v3.24/'+run_id
-assert urllib.request.urlopen(repository_url+'/x86_64/APKINDEX.tar.gz', timeout=30).status == 200
-print('SIGNED FEED: '+repository_url, flush=True)
+repository_url = public_url
+if '--live-update' in sys.argv and not os.environ.get('BKC_INPUT_REPOSITORY_URL'):
+    # Preserve the native signed index and APK bytes, including split packages.
+    publication = '/srv/netboot/alpine/v3.24/'+run_id
+    ns1 = 'root@192.168.1.10'
+    producer = subprocess.Popen(ssh+[host, 'tar -czf - -C '+shlex.quote(repository)+' x86_64'], stdout=subprocess.PIPE)
+    try:
+        subprocess.run(ssh+[ns1, 'install -d -m 0755 '+publication+'.staging && tar -xzf - -C '+publication+'.staging'],
+                       stdin=producer.stdout, check=True)
+    finally:
+        producer.stdout.close()
+    assert producer.wait() == 0, 'Repository export failed'
+    subprocess.run(ssh+[ns1, 'cat > '+publication+'.staging/'+shlex.quote(key_name)], input=public_key, check=True)
+    subprocess.run(ssh+[ns1,
+        "semanage fcontext -a -t httpd_sys_content_t '/srv/netboot/alpine(/.*)?' || "
+        "semanage fcontext -m -t httpd_sys_content_t '/srv/netboot/alpine(/.*)?'"], check=True)
+    subprocess.run(ssh+[ns1, 'test ! -e '+publication+' && mv '+publication+'.staging '+publication+
+                           ' && restorecon -R '+publication], check=True)
+    repository_url = 'http://192.168.1.10/netboot/alpine/v3.24/'+run_id
+    assert urllib.request.urlopen(repository_url+'/x86_64/APKINDEX.tar.gz', timeout=30).status == 200
+    print('SIGNED FEED: '+repository_url, flush=True)
 if '--live-update' in sys.argv:
     use_public = bool(os.environ.get('BKC_INPUT_REPOSITORY_URL'))
     if use_public:
