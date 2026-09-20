@@ -11,7 +11,11 @@ sys.path.insert(0, '/usr/libexec')
 backend = runpy.run_path('/usr/libexec/eifyd-install')
 storage = backend['storage']
 phase = sys.argv[1]
-found = [d for d in storage.disks() if d.get('serial') == 'EIFYDPROOF']
+inventory = storage.disks()
+print('PROOF DISK INVENTORY: ' + json.dumps(inventory), flush=True)
+proof_links = list(Path('/dev/disk/by-id').glob('*EIFYDPROOF'))
+proof_paths = {str(p.resolve()) for p in proof_links}
+found = [d for d in inventory if d.get('serial') == 'EIFYDPROOF' or d['path'] in proof_paths]
 assert len(found) == 1, 'Expected exactly one tagged disposable disk'
 disk = found[0]['path']
 assert not storage.in_use(found[0]), 'Proof disk is mounted or in use'
