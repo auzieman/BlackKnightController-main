@@ -30,7 +30,10 @@ name = 'alpine-eifyd-x86_64-bios-' + image_run + '.img.gz'
 stage = '/srv/auzix/site/alpine/downloads/.' + run_id + '.staging'
 destination = '/srv/auzix/site/alpine/downloads/' + image_run
 subprocess.run(public + ['install -d -m 0755 '+stage], check=True)
-producer = subprocess.Popen(ssh + [builder, 'gzip -1 -c '+source+'/output/alpine-BIOS.img'], stdout=subprocess.PIPE)
+prepare = (root.parent/'alpine-raw-image/scripts/prepare-transfer.sh').read_bytes()
+subprocess.run(ssh + [builder, 'cat > '+source+'/prepare-transfer.sh'], input=prepare, check=True)
+subprocess.run(ssh + [builder, 'sh '+source+'/prepare-transfer.sh'], check=True)
+producer = subprocess.Popen(ssh + [builder, 'pigz -1 -c '+source+'/output/alpine-BIOS.img'], stdout=subprocess.PIPE)
 try:
     subprocess.run(public + ['cat > '+stage+'/'+name], stdin=producer.stdout, check=True)
 finally:

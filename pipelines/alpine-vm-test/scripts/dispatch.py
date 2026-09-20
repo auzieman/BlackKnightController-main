@@ -22,8 +22,11 @@ assert re.fullmatch('[a-f0-9]{64}',checksum)
 stage='/dev/shm/alpine-'+run_id
 receipt='/var/lib/bkc/alpine-vm-test/'+run_id
 subprocess.run(ssh+[pve,'install -d -m 0700 '+stage+' '+receipt],check=True)
-# GNU tar preserves holes, so RAM stores allocated data rather than 12GiB of zeros.
-producer=subprocess.Popen(ssh+[builder,'tar -Sczf - -C '+source+'/output alpine-BIOS.img'],stdout=subprocess.PIPE)
+# GNU tar preserves holes; parallel gzip avoids saturating a single core.
+prepare = (root.parent/'alpine-raw-image/scripts/prepare-transfer.sh').read_bytes()
+subprocess.run(ssh+[builder,'cat > '+source+'/prepare-transfer.sh'],input=prepare,check=True)
+subprocess.run(ssh+[builder,'sh '+source+'/prepare-transfer.sh'],check=True)
+producer=subprocess.Popen(ssh+[builder,"tar -I 'pigz -1' -Scf - -C "+source+'/output alpine-BIOS.img'],stdout=subprocess.PIPE)
 try:
     subprocess.run(ssh+[pve,'tar -Sxzf - -C '+stage],stdin=producer.stdout,check=True)
 finally:
