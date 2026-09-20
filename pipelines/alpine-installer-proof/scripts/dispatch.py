@@ -10,11 +10,11 @@ root = Path(__file__).resolve().parents[1]
 run_id = os.environ['BKC_RUN_ID']
 phase = os.environ.get('BKC_INPUT_PHASE', 'prepare')
 assert re.fullmatch('[a-f0-9-]+', run_id)
-assert phase in ('prepare', 'install', 'preserve', 'boot')
+assert phase in ('prepare', 'install', 'preserve', 'boot', 'ui')
 env = Environment(undefined=StrictUndefined)
 env.filters['shellquote'] = shlex.quote
 guest = env.from_string((root/'templates/guest.sh.j2').read_text()).render(
-    phase=phase, code=(root/'scripts/guest-proof.py').read_text()).encode()
+    phase=phase, code=(root/'scripts'/('guest-ui.py' if phase == 'ui' else 'guest-proof.py')).read_text()).encode()
 ssh = ['ssh', '-i', '/app/keys/bkc_id_rsa', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
        '-o', 'StrictHostKeyChecking=accept-new', '-o', 'UserKnownHostsFile=/tmp/bkc-edge-storage-known_hosts',
        'root@192.168.1.9']

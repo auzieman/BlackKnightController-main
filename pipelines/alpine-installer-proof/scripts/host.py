@@ -35,7 +35,9 @@ else:
     data = json.loads(marker.read_text())
     assert config(146)['scsi0'].split(',')[0] == data['volume']
     assert live['scsi0'] == data['live_disk']
-    if phase in ('install', 'preserve'):
+    if phase == 'ui':
+        subprocess.run(['python3', '-u', str(stage/'serial.py'), str(stage/'guest.sh'), '60'], check=True)
+    elif phase in ('install', 'preserve'):
         assert live['scsi1'].split(',')[0] == data['volume']
         assert run('qm', 'status', '146').strip() == 'status: stopped'
         subprocess.run(['python3', '-u', str(stage/'serial.py'), str(stage/'guest.sh'), '6500'], check=True)
