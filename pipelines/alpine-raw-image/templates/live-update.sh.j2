@@ -9,3 +9,20 @@ if apk info -e eifyd-installer >/dev/null 2>&1; then
     chown alpine:alpine /home/alpine/Desktop/alpine-install.desktop
     /usr/libexec/eifyd-install --help
 fi
+{% if desktop_check %}
+for app in ephoto ecrire evisum; do
+    "$app" --help >"/tmp/alpine-$app-help.log" 2>&1
+    ldd "/usr/bin/$app"
+done
+find /usr/share/elementary/themes -maxdepth 1 -name '*.edj' -type f
+su -s /bin/sh alpine -c '
+    export DISPLAY=:0 XAUTHORITY=/home/alpine/.Xauthority
+    export ELM_ENGINE=software_x11 ECORE_EVAS_ENGINE=software_x11 ELM_ACCEL=none
+    mkdir -p "$HOME/.local/state/eifyd"
+    nohup /usr/bin/eifyd-installer >"$HOME/.local/state/eifyd/gui.log" 2>&1 &
+    echo $! >"$HOME/.local/state/eifyd/gui.pid"
+'
+sleep 5
+kill -0 "$(cat /home/alpine/.local/state/eifyd/gui.pid)"
+printf '%s\n' 'Eifyd is running in the live desktop; no installation was requested.'
+{% endif %}

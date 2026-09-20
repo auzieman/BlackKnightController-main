@@ -71,7 +71,8 @@ if '--live-update' in sys.argv:
     assert packages and all(re.fullmatch('[a-z0-9][a-z0-9+_.-]*', p) for p in packages)
     script = Environment(undefined=StrictUndefined).from_string(
         (root/'templates/live-update.sh.j2').read_text()).render(
-            repository_url=repository_url, packages=' '.join(packages)).encode()
+            repository_url=repository_url, packages=' '.join(packages),
+            desktop_check=os.environ.get('BKC_INPUT_DESKTOP_CHECK', 'false') == 'true').encode()
     serial = (root.parent/'alpine-session-check/scripts/serial.py').read_bytes()
     stage = '/var/lib/bkc/alpine-live-update/'+run_id
     for name, data in [('serial.py', serial), ('update.sh', script)]:
