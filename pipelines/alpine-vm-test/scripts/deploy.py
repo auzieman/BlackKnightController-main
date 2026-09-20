@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import fcntl
+import socket
+import time
 
 run = Path(sys.argv[1])
 expected = sys.argv[2]
@@ -14,25 +17,66 @@ def command(*args):
     return subprocess.check_output(args, text=True).strip()
 def config():
     return dict(line.split(': ', 1) for line in command('qm','config',vmid).splitlines() if ': ' in line)
+def console_poweroff():
+    with open('/var/lock/bkc-vm145-console.lock', 'w') as lock, socket.socket(socket.AF_UNIX) as console:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        console.settimeout(3)
+        console.connect('/var/run/qemu-server/145.serial0')
+        def exchange(data):
+            console.sendall(data)
+            output = b''
+            try:
+                while True:
+                    block = console.recv(65536)
+                    if not block: break
+                    output += block
+            except socket.timeout:
+                pass
+            return output.decode(errors='replace')
+        prompt = exchange(b'\n')
+        if 'login:' in prompt:
+            prompt = exchange(b'root\n')
+        assert 'alpine-live:' in prompt and '#' in prompt, 'Expected live root console before poweroff'
+        console.sendall(b'poweroff\n')
+    for _ in range(60):
+        if 'stopped' in command('qm', 'status', vmid): return
+        time.sleep(2)
+    raise RuntimeError('Guest poweroff did not complete; no forced stop performed')
 image = run/'alpine-BIOS.img'
-with image.open('rb') as stream:
-    digest = hashlib.sha256()
-    for block in iter(lambda: stream.read(4 * 1024 * 1024), b''):
-        digest.update(block)
-    assert digest.hexdigest() == expected, 'Image transfer checksum mismatch'
-before = config()
-(run/'before.json').write_text(json.dumps(before,indent=2)+'\n')
-assert before.get('bios','seabios') == 'seabios'
-old = {k:v for k,v in before.items() if k.startswith(('scsi','sata','ide','virtio')) and ':' in v and 'media=cdrom' not in v}
-assert old, 'Expected a reference disk'
-command('qm','disk','import',vmid,str(image),'local-lvm')
-imported = config()
-new = {k:v for k,v in imported.items() if k.startswith('unused') and k not in before}
-assert len(new)==1, 'Cannot identify imported disk unambiguously'
-volume = next(iter(new.values()))
-(run/'imported.json').write_text(json.dumps({'volume':volume,'old_disks':old},indent=2)+'\n')
+resuming = (run/'imported.json').is_file()
+if resuming:
+    # This receipt is written only after the transfer hash and import succeed.
+    imported = json.loads((run/'imported.json').read_text())
+    volume, old = imported['volume'], imported['old_disks']
+    current = config()
+    assert all(current.get(k) == v for k,v in old.items()), 'Original disk assignment changed'
+    assert any(k.startswith('unused') and v == volume for k,v in current.items()), 'Imported volume is not available'
+    print('RESUMING VERIFIED IMPORT: '+volume, flush=True)
+else:
+    with image.open('rb') as stream:
+        digest = hashlib.sha256()
+        for block in iter(lambda: stream.read(4 * 1024 * 1024), b''):
+            digest.update(block)
+        assert digest.hexdigest() == expected, 'Image transfer checksum mismatch'
+    before = config()
+    (run/'before.json').write_text(json.dumps(before,indent=2)+'\n')
+    assert before.get('bios','seabios') == 'seabios'
+    old = {k:v for k,v in before.items() if k.startswith(('scsi','sata','ide','virtio')) and ':' in v and 'media=cdrom' not in v}
+    assert old, 'Expected a reference disk'
+    subprocess.run(['qm','disk','import',vmid,str(image),'local-lvm'],check=True)
+    imported = config()
+    new = {k:v for k,v in imported.items() if k.startswith('unused') and k not in before}
+    assert len(new)==1, 'Cannot identify imported disk unambiguously'
+    volume = next(iter(new.values()))
+    (run/'imported.json').write_text(json.dumps({'volume':volume,'old_disks':old,'sha256':expected},indent=2)+'\n')
 if 'running' in command('qm','status',vmid):
-    command('qm','shutdown',vmid,'--timeout','120')
+    if resuming:
+        console_poweroff()
+    else:
+        try:
+            command('qm','shutdown',vmid,'--timeout','120')
+        except subprocess.CalledProcessError:
+            console_poweroff()
 assert 'stopped' in command('qm','status',vmid), 'Clean shutdown required'
 for slot in old:
     command('qm','set',vmid,'--delete',slot)
