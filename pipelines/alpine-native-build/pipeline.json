@@ -18,6 +18,10 @@
     "assets_run": {
       "default": "",
       "description": "Completed native build whose compiler and signed repository receive asset-only APKs."
+    },
+    "addons_run": {
+      "default": "",
+      "description": "Completed native feed to extend using build/addons-order and native dependency preparation; existing E packages are reused."
     }
   },
   "stages": [

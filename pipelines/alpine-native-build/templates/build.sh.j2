@@ -14,7 +14,10 @@ while read -r checksum name; do
         cp "$old" "$base/distfiles/$name"
     fi
 done < <(grep -hE '^[0-9a-f]{128}  ' "$run_dir/source"/aports/*/APKBUILD)
-{% if assets_run %}
+{% if addons_run %}
+grep -q '^SIGNED REPOSITORY:' "$base/runs/{{ addons_run }}/build.log"
+cp "$base/runs/{{ addons_run }}/compiler.id" "$run_dir/compiler.id"
+{% elif assets_run %}
 # Asset-only APKs need no new compiler dependencies. Retain the completed feed.
 grep -q '^SIGNED REPOSITORY:' "$base/runs/{{ assets_run }}/build.log"
 cp "$base/runs/{{ assets_run }}/compiler.id" "$run_dir/compiler.id"
@@ -26,7 +29,7 @@ docker build --iidfile "$run_dir/compiler.id" --tag alpine-native-builder:{{ com
 {% endif %}
 image=$(cat "$run_dir/compiler.id")
 identity=${image#sha256:}
-{% if assets_run %}
+{% if assets_run or addons_run %}
 work="$run_dir/asset-work"
 {% else %}
 work="$base/work/$identity"
@@ -41,6 +44,11 @@ docker run --name alpine-native-{{ run_id }} --pull=never \
     -v "$base/builder-home:/home/builder" -v "$base/distfiles:/var/cache/distfiles" \
     -v "$run_dir/source/aports:/recipes:ro" \
     {{ '-v "$run_dir/source/build/assets-order:/build-order:ro"' if assets_run else '' }} \
-    "$image"
+    {% if addons_run %}
+    -v "$run_dir/source/build/addons-order:/build-order:ro" \
+    -v "$run_dir/source/build/build-addons.sh:/build-addons.sh:ro" \
+    --user root --entrypoint sh \
+    {% endif %}
+    "$image" {{ '/build-addons.sh' if addons_run else '' }}
 printf 'SIGNED REPOSITORY: %s/aports\n' "$packages"
 printf 'INPUT COMMIT: {{ commit }}\n'
