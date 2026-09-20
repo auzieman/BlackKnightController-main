@@ -39,16 +39,18 @@ mkdir -p "$work" "$packages"
 exec 9>"$packages.build.lock"
 flock -n 9
 chown 1000:1000 "$work" "$packages" "$base/builder-home" "$base/distfiles"
-docker run --name alpine-native-{{ run_id }} --pull=never \
-    -v "$work:/work" -v "$packages:/packages" \
-    -v "$base/builder-home:/home/builder" -v "$base/distfiles:/var/cache/distfiles" \
-    -v "$run_dir/source/aports:/recipes:ro" \
-    {{ '-v "$run_dir/source/build/assets-order:/build-order:ro"' if assets_run else '' }} \
-    {% if addons_run %}
-    -v "$run_dir/source/build/addons-order:/build-order:ro" \
-    -v "$run_dir/source/build/build-addons.sh:/build-addons.sh:ro" \
-    --user root --entrypoint sh \
-    {% endif %}
-    "$image" {{ '/build-addons.sh' if addons_run else '' }}
+args=(--name alpine-native-{{ run_id }} --pull=never
+    -v "$work:/work" -v "$packages:/packages"
+    -v "$base/builder-home:/home/builder" -v "$base/distfiles:/var/cache/distfiles"
+    -v "$run_dir/source/aports:/recipes:ro")
+{% if assets_run %}
+args+=(-v "$run_dir/source/build/assets-order:/build-order:ro")
+{% endif %}
+{% if addons_run %}
+args+=(-v "$run_dir/source/build/addons-order:/build-order:ro"
+    -v "$run_dir/source/build/build-addons.sh:/build-addons.sh:ro"
+    --user root --entrypoint sh)
+{% endif %}
+docker run "${args[@]}" "$image" {{ '/build-addons.sh' if addons_run else '' }}
 printf 'SIGNED REPOSITORY: %s/aports\n' "$packages"
 printf 'INPUT COMMIT: {{ commit }}\n'

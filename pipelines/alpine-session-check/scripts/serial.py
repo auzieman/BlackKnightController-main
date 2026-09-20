@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Execute the staged, logged repair through VM145's local serial console."""
 import base64
+import fcntl
 from pathlib import Path
 import select
 import socket
@@ -8,6 +9,8 @@ import sys
 import time
 
 script=Path(sys.argv[1]).read_bytes()
+console_lock=open('/var/lock/bkc-vm145-console.lock','w')
+fcntl.flock(console_lock, fcntl.LOCK_EX)
 s=socket.socket(socket.AF_UNIX)
 s.connect('/var/run/qemu-server/145.serial0')
 s.setblocking(False)
