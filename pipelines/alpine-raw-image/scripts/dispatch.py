@@ -71,13 +71,13 @@ if '--live-update' in sys.argv:
     script = Environment(undefined=StrictUndefined).from_string(
         (root/'templates/live-update.sh.j2').read_text()).render(
             repository_url=repository_url, packages=' '.join(packages),
-            desktop_check=os.environ.get('BKC_INPUT_DESKTOP_CHECK', 'false') == 'true').encode()
+            desktop_check=os.environ.get('BKC_INPUT_DESKTOP_CHECK', 'false').lower() == 'true').encode()
     serial = (root.parent/'alpine-session-check/scripts/serial.py').read_bytes()
     stage = '/var/lib/bkc/alpine-live-update/'+run_id
     for name, data in [('serial.py', serial), ('update.sh', script)]:
         subprocess.run(ssh+['root@192.168.1.9', 'install -d -m 0700 '+stage+' && cat > '+stage+'/'+name], input=data, check=True)
     subprocess.run(ssh+['root@192.168.1.9', 'python3 -u '+stage+'/serial.py '+stage+'/update.sh'], check=True)
-    if os.environ.get('BKC_INPUT_DESKTOP_CHECK', 'false') == 'true':
+    if os.environ.get('BKC_INPUT_DESKTOP_CHECK', 'false').lower() == 'true':
         snapshot = (root.parent/'alpine-live-update/scripts/snapshot.py').read_bytes()
         subprocess.run(ssh+['root@192.168.1.9', 'cat > '+stage+'/snapshot.py'], input=snapshot, check=True)
         subprocess.run(ssh+['root@192.168.1.9', 'python3 '+stage+'/snapshot.py '+stage+'/desktop.ppm'], check=True)
