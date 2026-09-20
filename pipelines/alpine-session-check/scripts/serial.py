@@ -28,10 +28,14 @@ if 'login:' in prompt:
     prompt=read(2)
 assert 'alpine-live:' in prompt and '#' in prompt, 'Expected root console prompt'
 payload=base64.b64encode(script).decode()
-command="printf %s '"+payload+"' | base64 -d > /tmp/alpine-session-check.sh; sh /tmp/alpine-session-check.sh; result=$?; printf '\\nBKC_SESSION_RESULT=%s\\n' \"$result\"\n"
-s.sendall(command.encode())
+s.sendall(b': > /tmp/alpine-session-check.b64\n')
+read(1)
+for start in range(0,len(payload),1800):
+    s.sendall(("printf %s '"+payload[start:start+1800]+"' >> /tmp/alpine-session-check.b64\n").encode())
+    read(1)
+s.sendall(b"base64 -d /tmp/alpine-session-check.b64 > /tmp/alpine-session-check.sh; sh /tmp/alpine-session-check.sh; result=$?; printf '\\nBKC_SESSION_RESULT=%s\\n' \"$result\"\n")
 output=''
-deadline=time.monotonic()+180
+deadline=time.monotonic()+900
 while time.monotonic()<deadline:
     output+=read(1)
     if '\nBKC_SESSION_RESULT=0\r' in output or '\nBKC_SESSION_RESULT=0\n' in output:
