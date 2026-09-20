@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+base=/var/lib/alpine-build
+run="$base/image-runs/{{ run_id }}"
+exec > >(tee "$run/build.log") 2>&1
+ln -sfn "$run/build.log" "$base/image-current.log"
+mkdir -p "$run/source" "$run/output" "$base/image-apk-cache"
+tar -xzf "$run/source.tar.gz" --strip-components=1 -C "$run/source"
+# Alpine's tool owns partitions/filesystems/bootloader. Host only supplies NBD.
+modprobe nbd max_part=16
+exec 9>"$base/raw-image.lock"
+flock -n 9
+docker build --iidfile "$run/builder.id" -t alpine-image-builder:{{ commit }} \
+    -f "$run/source/image/Dockerfile" "$run/source"
+docker run --name alpine-image-{{ run_id }} --pull=never --privileged \
+    -v /dev:/dev -v "$run/output:/output" \
+    -v "$run/repository-key.pub:/keys/{{ key_name }}:ro" \
+    -v "$base/image-apk-cache:/var/cache/alpine-image-apk" \
+    -e OUTDIR=/output -e BOOT_MODE={{ boot_mode }} \
+    -e ALPINE_REPOSITORY_URL={{ repository_url }} \
+    -e ALPINE_REPOSITORY_KEY=/keys/{{ key_name }} \
+    "$(cat "$run/builder.id")"
+printf 'IMAGE OUTPUT: %s/output\n' "$run"

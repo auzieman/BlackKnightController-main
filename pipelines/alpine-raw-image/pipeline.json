@@ -1,0 +1,16 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-raw-image",
+  "name": "AlpinE — native raw USB image",
+  "status": "ready",
+  "repo": "BlackKnightController",
+  "workflow": "alpine-raw-image",
+  "resource_class": "slow",
+  "summary": "Publish the existing signed feed to ns1 and invoke Alpine's raw disk image builder.",
+  "inputs": {
+    "ref": {"default": "main"},
+    "package_run": {"default": "289a9238-3e71-4934-a882-de36a64c3481"},
+    "boot_mode": {"default": "BIOS"}
+  },
+  "stages": ["image"]
+}

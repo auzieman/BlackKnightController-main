@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Fetch an exact AlpinE commit; render, deliver and run its native build."""
+import base64
+import json
+import os
+import re
+import shlex
+import subprocess
+import urllib.request
+from pathlib import Path
+from jinja2 import Environment, StrictUndefined
+
+root = Path(__file__).resolve().parents[1]
+run_id = os.environ['BKC_RUN_ID']
+ref = os.environ.get('BKC_INPUT_REF', 'main')
+package_run = os.environ.get("BKC_INPUT_PACKAGE_RUN", "289a9238-3e71-4934-a882-de36a64c3481")
+boot_mode = os.environ.get("BKC_INPUT_BOOT_MODE", "BIOS")
+assert re.fullmatch("[a-f0-9-]+", package_run)
+assert boot_mode in ("BIOS", "UEFI")
+assert re.fullmatch('[a-f0-9-]+', run_id)
+assert re.fullmatch('[a-zA-Z0-9._/-]+', ref)
+ssh = ['ssh', '-i', os.environ.get('LAB_SSH_IDENTITY', '/app/keys/bkc_id_rsa'),
+       '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
+       '-o', 'StrictHostKeyChecking=accept-new',
+       '-o', 'UserKnownHostsFile=/tmp/bkc-edge-storage-known_hosts']
+raw = subprocess.check_output(ssh + ['root@192.168.1.14',
+    'KUBECONFIG=/etc/kubernetes/admin.conf kubectl -n gitea get secret gitea-source-automation -o json'])
+token = base64.b64decode(json.loads(raw)['data']['token']).decode()
+def get(path):
+    req = urllib.request.Request('http://192.168.1.14:30301/api/v1/repos/auzietek/AlpinE/'+path,
+                                 headers={'Authorization': 'token '+token})
+    return urllib.request.urlopen(req, timeout=60).read()
+commit = json.loads(get('git/commits/'+ref))['sha']
+assert re.fullmatch('[a-f0-9]{40}', commit)
+archive = get('archive/'+commit+'.tar.gz')
+host = 'root@10.20.0.130'
+prior = '/var/lib/alpine-build/runs/'+package_run
+log = subprocess.check_output(ssh+[host, 'cat '+prior+'/build.log']).decode()
+assert 'COMPLETE: signed native APKs' in log, 'Package run is incomplete'
+repository = next(line.split(': ', 1)[1] for line in log.splitlines() if line.startswith('SIGNED REPOSITORY: '))
+assert re.fullmatch(r'/var/lib/alpine-build/packages/[a-f0-9]{64}/aports', repository)
+key_paths = subprocess.check_output(ssh+[host,
+    'find /var/lib/alpine-build/builder-home/.abuild -maxdepth 1 -name "*.rsa.pub" -type f']).decode().splitlines()
+assert len(key_paths) == 1, 'Select the repository public key explicitly if keys rotate'
+key_name = Path(key_paths[0]).name
+assert re.fullmatch(r'[A-Za-z0-9_.-]+\.rsa\.pub', key_name)
+public_key = subprocess.check_output(ssh+[host, 'cat -- '+shlex.quote(key_paths[0])])
+assert b'PRIVATE KEY' not in public_key
+# Preserve the native signed index and APK bytes, including split packages.
+publication = '/srv/netboot/alpine/v3.24/'+run_id
+ns1 = 'root@192.168.1.10'
+producer = subprocess.Popen(ssh+[host, 'tar -czf - -C '+shlex.quote(repository)+' x86_64'], stdout=subprocess.PIPE)
+try:
+    subprocess.run(ssh+[ns1, 'install -d -m 0755 '+publication+'.staging && tar -xzf - -C '+publication+'.staging'],
+                   stdin=producer.stdout, check=True)
+finally:
+    producer.stdout.close()
+assert producer.wait() == 0, 'Repository export failed'
+subprocess.run(ssh+[ns1, 'cat > '+publication+'.staging/'+shlex.quote(key_name)], input=public_key, check=True)
+subprocess.run(ssh+[ns1, 'test ! -e '+publication+' && mv '+publication+'.staging '+publication+
+                       ' && restorecon -R '+publication], check=True)
+repository_url = 'http://192.168.1.10/netboot/alpine/v3.24/'+run_id
+assert urllib.request.urlopen(repository_url+'/x86_64/APKINDEX.tar.gz', timeout=30).status == 200
+print('SIGNED FEED: '+repository_url, flush=True)
+script = Environment(undefined=StrictUndefined).from_string(
+    (root/'templates/build.sh.j2').read_text()).render(run_id=run_id, commit=commit,
+        key_name=key_name, repository_url=repository_url, boot_mode=boot_mode).encode()
+path = '/var/lib/alpine-build/image-runs/'+run_id
+for name, data in [('source.tar.gz', archive), ('build.sh', script), ('repository-key.pub', public_key)]:
+    subprocess.run(ssh+[host, 'install -d -m 0700 '+path+' && cat > '+path+'/'+name+' && chmod 0600 '+path+'/'+name],
+                   input=data, check=True)
+subprocess.run(ssh+[host, 'chmod 0700 '+path+'/build.sh && '+path+'/build.sh'], check=True)

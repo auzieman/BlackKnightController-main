@@ -1,0 +1,13 @@
+{
+  "workflow": "alpine-raw-image",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [{
+    "name": "image", "kind": "local-command", "transport": "render-stage-execute",
+    "active": "Publishing signed packages and composing a native raw USB image",
+    "complete": "Raw disk image built; VM boot validation is separate.",
+    "command": "python3 /app/runtime/pipelines/alpine-raw-image/scripts/dispatch.py",
+    "timeout": 14400
+  }],
+  "complete_message": "Native raw image prepared; VM145 has not been modified."
+}
