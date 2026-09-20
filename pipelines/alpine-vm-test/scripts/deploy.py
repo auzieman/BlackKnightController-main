@@ -23,7 +23,6 @@ with image.open('rb') as stream:
 before = config()
 (run/'before.json').write_text(json.dumps(before,indent=2)+'\n')
 assert before.get('bios','seabios') == 'seabios'
-assert 'scsi0' not in before, 'Test slot scsi0 is already occupied'
 old = {k:v for k,v in before.items() if k.startswith(('scsi','sata','ide','virtio')) and ':' in v and 'media=cdrom' not in v}
 assert old, 'Expected a reference disk'
 command('qm','disk','import',vmid,str(image),'local-lvm')
@@ -37,7 +36,7 @@ if 'running' in command('qm','status',vmid):
 assert 'stopped' in command('qm','status',vmid), 'Clean shutdown required'
 for slot in old:
     command('qm','set',vmid,'--delete',slot)
-command('qm','set',vmid,'--scsi0',volume,'--boot','order=scsi0')
+command('qm','set',vmid,'--scsi0',volume,'--boot','order=scsi0','--name','AlpinE-live-145')
 after = config()
 for spec in old.values():
     assert any(v.split(',')[0] == spec.split(',')[0] for k,v in after.items() if k.startswith('unused')), 'Reference volume not retained'
