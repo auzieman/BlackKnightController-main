@@ -51,6 +51,7 @@ args+=(-v "$run_dir/source/build/assets-order:/build-order:ro")
 {% if addons_run %}
 test -f "$run_dir/source/build/{{ addons_order }}"
 args+=(-v "$run_dir/source/build/{{ addons_order }}:/build-order:ro"
+    -v "$run_dir/source/build/prepare-dependencies.sh:/usr/local/bin/prepare-dependencies:ro"
     -v "$run_dir/source/build/build-addons.sh:/build-addons.sh:ro"
     --user root --entrypoint sh)
 {% endif %}
