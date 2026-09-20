@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+test ! -e '{{ snapshot }}'
+test -s '{{ snapshot }}.staging/x86_64/APKINDEX.tar.gz'
+# Preserve old snapshots; never overwrite an existing real directory.
+test ! -e '{{ shelf }}/repo/v3.24' || test -L '{{ shelf }}/repo/v3.24'
+rm '{{ snapshot }}.staging/activate.sh'
+mv '{{ snapshot }}.staging' '{{ snapshot }}'
+ln -s 'releases/{{ run_id }}' '{{ shelf }}/repo/.v3.24-{{ run_id }}'
+mv -Tf '{{ shelf }}/repo/.v3.24-{{ run_id }}' '{{ shelf }}/repo/v3.24'

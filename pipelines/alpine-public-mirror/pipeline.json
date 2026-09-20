@@ -1,0 +1,9 @@
+{
+  "format": "bkc-pipeline-v1", "id": "alpine-public-mirror",
+  "name": "AlpinE — public signed APK mirror", "repo": "BlackKnightController",
+  "workflow": "alpine-public-mirror", "status": "ready", "resource_class": "small",
+  "summary": "Mirror native signed APKs and the public key into the isolated AUZiX alpine subtree; retain previous snapshots.",
+  "inputs": {"ref":{"default":"main"}, "package_run":{"required":true},
+    "repository_url":{"default":"https://auzix.auzietek.com/alpine/repo/v3.24"}},
+  "stages":["mirror"]
+}

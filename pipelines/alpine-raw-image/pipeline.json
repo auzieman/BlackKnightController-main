@@ -10,7 +10,8 @@
   "inputs": {
     "ref": {"default": "main"},
     "package_run": {"default": "289a9238-3e71-4934-a882-de36a64c3481"},
-    "boot_mode": {"default": "BIOS"}
+    "boot_mode": {"default": "BIOS"},
+    "repository_url": {"default": "https://auzix.auzietek.com/alpine/repo/v3.24"}
   },
   "stages": ["image"]
 }

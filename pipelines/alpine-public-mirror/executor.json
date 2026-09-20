@@ -1,0 +1,7 @@
+{
+  "workflow":"alpine-public-mirror", "settings_optional":true, "supports_undeploy":false,
+  "stage_plan":[{"name":"mirror", "kind":"local-command", "transport":"render-stage-execute",
+    "active":"Publishing signed APKs and public key", "complete":"Public index and key match the build",
+    "command":"python3 /app/runtime/pipelines/alpine-raw-image/scripts/dispatch.py --public-mirror", "timeout":2400}],
+  "complete_message":"Public signed repository verified over HTTP."
+}

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fetch an exact AlpinE commit; render, deliver and run its native build."""
 import base64
+import hashlib
 import json
 import os
 import re
@@ -46,6 +47,38 @@ key_name = Path(key_paths[0]).name
 assert re.fullmatch(r'[A-Za-z0-9_.-]+\.rsa\.pub', key_name)
 public_key = subprocess.check_output(ssh+[host, 'cat -- '+shlex.quote(key_paths[0])])
 assert b'PRIVATE KEY' not in public_key
+public_url = os.environ.get('BKC_INPUT_REPOSITORY_URL',
+    'https://auzix.auzietek.com/alpine/repo/v3.24').rstrip('/')
+assert re.fullmatch(r'https?://[A-Za-z0-9./:_-]+', public_url), 'Invalid repository URL'
+index_hash = subprocess.check_output(ssh+[host,
+    'sha256sum '+shlex.quote(repository+'/x86_64/APKINDEX.tar.gz')]).decode().split()[0]
+if '--public-mirror' in sys.argv:
+    destination = 'root@74.208.45.165'
+    shelf = '/srv/auzix/site/alpine'
+    snapshot = shelf+'/repo/releases/'+run_id
+    subprocess.run(ssh+[destination, 'test -d /srv/auzix/site && install -d -m 0755 '+snapshot+'.staging'],
+                   check=True, timeout=30)
+    producer = subprocess.Popen(ssh+[host, 'tar -czf - -C '+shlex.quote(repository)+' x86_64'], stdout=subprocess.PIPE)
+    try:
+        subprocess.run(ssh+[destination, 'tar -xzf - -C '+snapshot+'.staging'], stdin=producer.stdout,
+                       check=True, timeout=1800)
+    finally:
+        producer.stdout.close()
+    assert producer.wait() == 0, 'Repository export failed'
+    subprocess.run(ssh+[destination, 'cat > '+snapshot+'.staging/'+shlex.quote(key_name)],
+                   input=public_key, check=True, timeout=30)
+    remote_hash = subprocess.check_output(ssh+[destination,
+        'sha256sum '+snapshot+'.staging/x86_64/APKINDEX.tar.gz'], timeout=30).decode().split()[0]
+    assert remote_hash == index_hash, 'Mirror index differs from producer'
+    script = Environment(undefined=StrictUndefined).from_string(
+        (root/'templates/publish.sh.j2').read_text()).render(snapshot=snapshot, shelf=shelf, run_id=run_id)
+    subprocess.run(ssh+[destination, 'cat > '+snapshot+'.staging/activate.sh'],
+                   input=script.encode(), check=True, timeout=30)
+    subprocess.run(ssh+[destination, 'sh '+snapshot+'.staging/activate.sh'], check=True, timeout=30)
+    assert hashlib.sha256(urllib.request.urlopen(public_url+'/x86_64/APKINDEX.tar.gz', timeout=30).read()).hexdigest() == index_hash
+    assert urllib.request.urlopen(public_url+'/'+key_name, timeout=30).read() == public_key
+    print('PUBLIC SIGNED FEED: '+public_url, flush=True)
+    sys.exit(0)
 # Preserve the native signed index and APK bytes, including split packages.
 publication = '/srv/netboot/alpine/v3.24/'+run_id
 ns1 = 'root@192.168.1.10'
@@ -83,6 +116,9 @@ if '--live-update' in sys.argv:
         subprocess.run(ssh+['root@192.168.1.9', 'python3 '+stage+'/snapshot.py '+stage+'/desktop.ppm'], check=True)
     sys.exit(0)
 archive = get('archive/'+commit+'.tar.gz')
+repository_url = public_url
+assert hashlib.sha256(urllib.request.urlopen(repository_url+'/x86_64/APKINDEX.tar.gz', timeout=30).read()).hexdigest() == index_hash, 'Publish the selected package repository before building public media'
+assert urllib.request.urlopen(repository_url+'/'+key_name, timeout=30).read() == public_key, 'Public signing key differs'
 script = Environment(undefined=StrictUndefined).from_string(
     (root/'templates/build.sh.j2').read_text()).render(run_id=run_id, commit=commit,
         key_name=key_name, repository_url=repository_url, boot_mode=boot_mode).encode()
