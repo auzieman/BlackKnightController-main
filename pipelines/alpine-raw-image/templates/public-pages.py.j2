@@ -7,6 +7,22 @@ from urllib.parse import quote
 shelf = Path('/srv/auzix/site/alpine')
 repo = shelf / 'repo/v3.24'
 assert (repo / 'x86_64/APKINDEX.tar.gz').is_file()
+assets = shelf / 'assets'
+assets.mkdir(exist_ok=True)
+for source in Path(__file__).parent.glob('eifyd-*.jpg'):
+    temporary = assets / (source.name + '.tmp')
+    temporary.write_bytes(source.read_bytes())
+    temporary.chmod(0o644)
+    temporary.replace(assets / source.name)
+shots = [('welcome', 'Welcome to E’ifyd — the Enlightenment installer front end.'),
+         ('storage', 'Storage controls: guided root/home layout, manual assignment and GParted access.'),
+         ('software', 'Software selection with package groups and individual APK and Flatpak choices.'),
+         ('applications', 'Enlightenment’s application menu with development tools and desktop applications.')]
+gallery = '<section><h2>From the workstation · September 20, 2026</h2><p>Actual desktop screenshots from the preview. These show the interface, not a completed installation test.</p>'
+for name, caption in shots:
+    url = '/alpine/assets/eifyd-' + name + '.jpg'
+    gallery += '<figure style="margin:1.5rem 0"><a href="' + url + '"><img style="width:100%;height:auto;border-radius:12px" loading="lazy" src="' + url + '" alt="' + escape(caption) + '"></a><figcaption>' + escape(caption) + '</figcaption></figure>'
+gallery += '</section>'
 
 def page(path, title, body):
     text = '''<!doctype html><html lang="en"><meta charset="utf-8">
@@ -37,6 +53,7 @@ page(shelf / 'repo/index.html', 'AlpinE repositories', '<p><a href="v3.24/">Alpi
 page(shelf / 'index.html', 'AlpinE / E’ifyd',
      '<p>An Enlightenment workstation on Alpine Linux: a bridge toward AUZiX and an Alpine-native alternate edition.</p>'
      '<p><a href="repo/v3.24/">Browse our signed package repository</a></p>'
+     + gallery +
      '<h2>Preview status</h2><p>The package feed is available. New boot media is not published here yet; installation and reboot validation remain in progress.</p>'
      '<h2>Upstream projects</h2><ul>'
      '<li><a href="https://alpinelinux.org/">Alpine Linux</a> and <a href="https://gitlab.alpinelinux.org/alpine/aports">aports</a></li>'
@@ -51,7 +68,7 @@ if home_source.is_file():
     if home.exists():
         Path(__file__).with_name('auzix-home-before.html').write_bytes(home.read_bytes())
     staged = home.with_suffix('.html.tmp')
-    staged.write_bytes(home_source.read_bytes())
+    staged.write_text(home_source.read_text().replace('<!-- EIFYD_SCREENSHOTS -->', gallery))
     staged.chmod(0o644)
     staged.replace(home)
 print('Published AUZiX home, AlpinE landing page, repository pages and package listing.')

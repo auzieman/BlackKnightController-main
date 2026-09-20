@@ -65,6 +65,9 @@ if '--public-mirror' in sys.argv:
                        input=script, check=True, timeout=30)
         subprocess.run(public_ssh+[destination, 'cat > '+stage+'/auzix-home.html'],
                        input=(root/'templates/auzix-home.html').read_bytes(), check=True, timeout=30)
+        for asset in sorted((root/'assets').glob('eifyd-*.jpg')):
+            subprocess.run(public_ssh+[destination, 'cat > '+stage+'/'+asset.name],
+                           input=asset.read_bytes(), check=True, timeout=60)
         subprocess.run(public_ssh+[destination, 'python3 '+stage+'/pages.py'], check=True, timeout=30)
         for suffix in ('/alpine/', '/alpine/repo/', '/alpine/repo/v3.24/', '/alpine/repo/v3.24/x86_64/'):
             assert urllib.request.urlopen('https://auzix.auzietek.com'+suffix, timeout=30).status == 200
