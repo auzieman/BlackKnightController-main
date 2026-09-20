@@ -1,0 +1,1 @@
+{"format":"bkc-pipeline-v1","id":"alpine-vm-test","name":"AlpinE — VM145 boot test","status":"ready","repo":"BlackKnightController","workflow":"alpine-vm-test","resource_class":"slow","summary":"Verify and import native raw media; retain reference disks and boot VM145.","inputs":{"image_run":{"default":"14917583-e289-4ed0-aa7e-26c2461beb55"}},"stages":["deploy"]}
