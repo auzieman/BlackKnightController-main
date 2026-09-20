@@ -1,1 +1,19 @@
-{"format":"bkc-pipeline-v1","id":"alpine-session-check","name":"AlpinE \u2014 session bus repair and assets","status":"ready","repo":"BlackKnightController","workflow":"alpine-session-check","resource_class":"slow","summary":"Install missing native session dependencies on VM145, restart LightDM and inspect E/assets.","inputs":{"check_only":{"default":"false","description":"Validate the booted image without repairing packages or restarting the desktop"}},"stages":["session"]}
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-session-check",
+  "name": "AlpinE \u2014 desktop validation and startup repair",
+  "status": "ready",
+  "repo": "BlackKnightController",
+  "workflow": "alpine-session-check",
+  "resource_class": "slow",
+  "summary": "Validate the native live desktop; optional repair removes the redundant GNOME authentication agent and restarts E.",
+  "inputs": {
+    "check_only": {
+      "default": "true",
+      "description": "Validate the booted image without repairing packages or restarting the desktop"
+    }
+  },
+  "stages": [
+    "session"
+  ]
+}

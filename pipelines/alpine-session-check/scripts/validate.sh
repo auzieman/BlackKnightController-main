@@ -8,12 +8,13 @@ cat /etc/apk/repositories
 grep -qxF https://auzix.auzietek.com/alpine/repo/v3.24 /etc/apk/repositories
 if grep -q '192.168.1.10/netboot' /etc/apk/repositories; then exit 1; fi
 apk update
-apk info -v eifyd-installer enlightenment terminology sudo firefox libreoffice
+apk info -e eifyd-installer enlightenment terminology sudo firefox libreoffice
 printf '\n=== SESSION ===\n'
-pgrep -x enlightenment
-pgrep -x pipewire
-pgrep -x wireplumber
-pgrep -x nm-applet
+pidof enlightenment
+pidof pipewire
+pidof wireplumber
+pidof nm-applet
+pidof polkitd
 rc-service networkmanager status
 su alpine -c 'sudo -n true'
 printf '\n=== INSTALLER AND ASSETS ===\n'
@@ -27,4 +28,7 @@ while IFS= read -r app; do
     flatpak info --system "$app" >/dev/null
 done < /etc/alpine-spin/workstation-flatpaks
 codex --version
+printf '\n=== SPACE ===\n'
+df -h /
+du -sh /root/.npm /var/cache/apk /var/lib/flatpak/repo/tmp 2>/dev/null || true
 printf '\nLIVE IMAGE CHECK COMPLETE\n'

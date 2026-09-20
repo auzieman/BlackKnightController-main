@@ -10,6 +10,7 @@ root=Path(__file__).resolve().parents[1]
 run_id=os.environ['BKC_RUN_ID']
 image_run=os.environ.get('BKC_INPUT_IMAGE_RUN','14917583-e289-4ed0-aa7e-26c2461beb55')
 resume_run=os.environ.get('BKC_INPUT_RESUME_RUN','')
+hard_stop=os.environ.get('BKC_INPUT_HARD_STOP','false').lower() == 'true'
 assert re.fullmatch('[a-f0-9-]+',run_id) and re.fullmatch('[a-f0-9-]+',image_run)
 assert not resume_run or re.fullmatch('[a-f0-9-]+',resume_run)
 ssh=['ssh','-i','/app/keys/bkc_id_rsa','-o','BatchMode=yes','-o','ConnectTimeout=10',
@@ -41,7 +42,7 @@ else:
         producer.stdout.close()
     assert producer.wait()==0
 files={'deploy.py':(root/'scripts/deploy.py').read_bytes(),
-       'deploy.sh':Environment(undefined=StrictUndefined).from_string((root/'templates/deploy.sh.j2').read_text()).render(stage=stage,receipt=receipt,checksum=checksum).encode()}
+       'deploy.sh':Environment(undefined=StrictUndefined).from_string((root/'templates/deploy.sh.j2').read_text()).render(stage=stage,receipt=receipt,checksum=checksum,hard_stop=hard_stop).encode()}
 for name,data in files.items():
     subprocess.run(ssh+[pve,'cat > '+receipt+'/'+name],input=data,check=True)
 subprocess.run(ssh+[pve,'bash '+receipt+'/deploy.sh'],check=True)

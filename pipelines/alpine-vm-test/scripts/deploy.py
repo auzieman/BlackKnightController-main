@@ -70,14 +70,16 @@ else:
     volume = next(iter(new.values()))
     (run/'imported.json').write_text(json.dumps({'volume':volume,'old_disks':old,'sha256':expected},indent=2)+'\n')
 if 'running' in command('qm','status',vmid):
-    if resuming:
+    if '--hard-stop' in sys.argv[3:]:
+        command('qm','stop',vmid)
+    elif resuming:
         console_poweroff()
     else:
         try:
             command('qm','shutdown',vmid,'--timeout','120')
         except subprocess.CalledProcessError:
             console_poweroff()
-assert 'stopped' in command('qm','status',vmid), 'Clean shutdown required'
+assert 'stopped' in command('qm','status',vmid), 'VM must be stopped before switching disks'
 for slot in old:
     command('qm','set',vmid,'--delete',slot)
 command('qm','set',vmid,'--scsi0',volume,'--boot','order=scsi0','--name','AlpinE-live-145')
