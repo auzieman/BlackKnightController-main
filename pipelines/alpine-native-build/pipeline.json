@@ -19,6 +19,10 @@
       "default": "",
       "description": "Completed native build whose compiler and signed repository receive asset-only APKs."
     },
+    "addons_order": {
+      "default": "addons-order",
+      "description": "Tracked list filename under build/ for this additive native build."
+    },
     "addons_run": {
       "default": "",
       "description": "Completed native feed to extend using build/addons-order and native dependency preparation; existing E packages are reused."

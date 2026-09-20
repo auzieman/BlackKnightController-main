@@ -47,7 +47,8 @@ args=(--name alpine-native-{{ run_id }} --pull=never
 args+=(-v "$run_dir/source/build/assets-order:/build-order:ro")
 {% endif %}
 {% if addons_run %}
-args+=(-v "$run_dir/source/build/addons-order:/build-order:ro"
+test -f "$run_dir/source/build/{{ addons_order }}"
+args+=(-v "$run_dir/source/build/{{ addons_order }}:/build-order:ro"
     -v "$run_dir/source/build/build-addons.sh:/build-addons.sh:ro"
     --user root --entrypoint sh)
 {% endif %}
