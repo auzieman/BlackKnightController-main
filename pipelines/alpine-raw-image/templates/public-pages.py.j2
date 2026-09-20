@@ -23,6 +23,11 @@ for name, caption in shots:
     url = '/alpine/assets/eifyd-' + name + '.jpg'
     gallery += '<figure style="margin:1.5rem 0"><a href="' + url + '"><img style="width:100%;height:auto;border-radius:12px" loading="lazy" src="' + url + '" alt="' + escape(caption) + '"></a><figcaption>' + escape(caption) + '</figcaption></figure>'
 gallery += '</section>'
+media = shelf / 'downloads/latest/image.json'
+preview = ('<h2>Preview status</h2><p>The package feed is available. New boot media is not published here yet; installation and reboot validation remain in progress.</p>')
+if media.is_file():
+    preview = ('<h2>Boot preview</h2><p><a href="/alpine/downloads/latest/">Download the BIOS x86_64 USB image, checksums and validation receipt</a>.</p>'
+               '<p>This is preview media. See the linked receipt for the checks performed and supported boot mode.</p>')
 
 def page(path, title, body):
     text = '''<!doctype html><html lang="en"><meta charset="utf-8">
@@ -54,7 +59,7 @@ page(shelf / 'index.html', 'AlpinE / E’ifyd',
      '<p>An Enlightenment workstation on Alpine Linux: a bridge toward AUZiX and an Alpine-native alternate edition.</p>'
      '<p><a href="repo/v3.24/">Browse our signed package repository</a></p>'
      + gallery +
-     '<h2>Preview status</h2><p>The package feed is available. New boot media is not published here yet; installation and reboot validation remain in progress.</p>'
+     preview +
      '<h2>Upstream projects</h2><ul>'
      '<li><a href="https://alpinelinux.org/">Alpine Linux</a> and <a href="https://gitlab.alpinelinux.org/alpine/aports">aports</a></li>'
      '<li><a href="https://www.enlightenment.org/">Enlightenment and EFL</a></li>'
@@ -68,7 +73,7 @@ if home_source.is_file():
     if home.exists():
         Path(__file__).with_name('auzix-home-before.html').write_bytes(home.read_bytes())
     staged = home.with_suffix('.html.tmp')
-    staged.write_text(home_source.read_text().replace('<!-- EIFYD_SCREENSHOTS -->', gallery))
+    staged.write_text(home_source.read_text().replace('<!-- EIFYD_SCREENSHOTS -->', gallery + (preview if media.is_file() else '')))
     staged.chmod(0o644)
     staged.replace(home)
 print('Published AUZiX home, AlpinE landing page, repository pages and package listing.')
