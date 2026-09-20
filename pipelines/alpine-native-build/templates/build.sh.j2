@@ -39,7 +39,9 @@ mkdir -p "$work" "$packages"
 exec 9>"$packages.build.lock"
 flock -n 9
 chown 1000:1000 "$work" "$packages" "$base/builder-home" "$base/distfiles"
-args=(--name alpine-native-{{ run_id }} --pull=never
+# faked closes every possible descriptor at startup (Debian #920913). The host
+# inherits a billion-entry limit; retain ample headroom without that linear walk.
+args=(--name alpine-native-{{ run_id }} --pull=never --ulimit nofile=1048576:1048576
     -v "$work:/work" -v "$packages:/packages"
     -v "$base/builder-home:/home/builder" -v "$base/distfiles:/var/cache/distfiles"
     -v "$run_dir/source/aports:/recipes:ro")
