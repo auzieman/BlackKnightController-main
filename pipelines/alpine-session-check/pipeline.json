@@ -1,0 +1,1 @@
+{"format":"bkc-pipeline-v1","id":"alpine-session-check","name":"AlpinE — session bus repair and assets","status":"ready","repo":"BlackKnightController","workflow":"alpine-session-check","resource_class":"slow","summary":"Install missing native session dependencies on VM145, restart LightDM and inspect E/assets.","inputs":{},"stages":["session"]}
