@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[1]
 run_id = os.environ['BKC_RUN_ID']
 phase = os.environ.get('BKC_INPUT_PHASE', 'prepare')
 assert re.fullmatch('[a-f0-9-]+', run_id)
-assert phase in ('prepare', 'install', 'preserve', 'boot', 'ui')
+assert phase in ('prepare', 'install', 'preserve', 'boot', 'ui', 'flatpak-check')
 env = Environment(undefined=StrictUndefined)
 env.filters['shellquote'] = shlex.quote
 guest = env.from_string((root/'templates/guest.sh.j2').read_text()).render(

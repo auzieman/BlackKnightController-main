@@ -51,11 +51,12 @@ else:
     assert live['scsi0'] == data['live_disk']
     if phase == 'ui':
         serial(60)
-    elif phase in ('install', 'preserve'):
+    elif phase in ('install', 'preserve', 'flatpak-check'):
         assert live['scsi1'].split(',')[0] == data['volume']
         assert run('qm', 'status', '146').strip() == 'status: stopped'
         serial(6500)
-        (base/(phase+'.complete')).write_text(str(stage)+'\n')
+        if phase != 'flatpak-check':
+            (base/(phase+'.complete')).write_text(str(stage)+'\n')
     else:
         assert (base/'install.complete').exists(), 'Installation phase not completed'
         if 'scsi1' in live:

@@ -1,5 +1,6 @@
 """Call the installed public backend against only the EIFYDPROOF disk."""
 import json
+import os
 from pathlib import Path
 import runpy
 import secrets
@@ -20,6 +21,27 @@ assert len(found) == 1, 'Expected exactly one tagged disposable disk'
 disk = found[0]['path']
 assert not storage.in_use(found[0]), 'Proof disk is mounted or in use'
 assert int(found[0]['size']) == 100*1024**3, 'Unexpected proof disk size'
+if phase == 'flatpak-check':
+    separator = 'p' if disk[-1].isdigit() else ''
+    with backend['workspace']() as work:
+        mount = work/'target'
+        mount.mkdir()
+        subprocess.run(['mount', disk+separator+'3', str(mount)], check=True)
+        try:
+            args = ['list', '--system', '--app', '--columns=application']
+            result = subprocess.run(['chroot', str(mount), 'flatpak', *args], text=True, capture_output=True)
+            print('ORIGINAL CHROOT EXIT:', result.returncode, flush=True)
+            print('ORIGINAL CHROOT STDERR:', result.stderr, flush=True)
+            env = os.environ.copy()
+            env['FLATPAK_SYSTEM_DIR'] = str(mount/'var/lib/flatpak')
+            result = subprocess.run(['flatpak', *args], env=env, text=True, capture_output=True)
+            print('NATIVE TARGET EXIT:', result.returncode, flush=True)
+            print('NATIVE TARGET STDERR:', result.stderr, flush=True)
+            print('NATIVE TARGET APPS:', result.stdout, flush=True)
+            result.check_returncode()
+        finally:
+            subprocess.run(['umount', str(mount)], check=True)
+    sys.exit(0)
 plan = dict(disk=disk, username='eifydtest', hostname='eifyd-proof', timezone='UTC', root_gib=48)
 if phase == 'preserve':
     separator = 'p' if disk[-1].isdigit() else ''
