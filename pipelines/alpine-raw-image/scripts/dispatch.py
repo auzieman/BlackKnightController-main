@@ -53,28 +53,30 @@ assert re.fullmatch(r'https?://[A-Za-z0-9./:_-]+', public_url), 'Invalid reposit
 index_hash = subprocess.check_output(ssh+[host,
     'sha256sum '+shlex.quote(repository+'/x86_64/APKINDEX.tar.gz')]).decode().split()[0]
 if '--public-mirror' in sys.argv:
+    public_ssh = ssh + ['-F', '/dev/null', '-o', 'IdentitiesOnly=yes',
+                        '-o', 'KexAlgorithms=curve25519-sha256']
     destination = 'root@74.208.45.165'
     shelf = '/srv/auzix/site/alpine'
     snapshot = shelf+'/repo/releases/'+run_id
-    subprocess.run(ssh+[destination, 'test -d /srv/auzix/site && install -d -m 0755 '+snapshot+'.staging'],
+    subprocess.run(public_ssh+[destination, 'test -d /srv/auzix/site && install -d -m 0755 '+snapshot+'.staging'],
                    check=True, timeout=30)
     producer = subprocess.Popen(ssh+[host, 'tar -czf - -C '+shlex.quote(repository)+' x86_64'], stdout=subprocess.PIPE)
     try:
-        subprocess.run(ssh+[destination, 'tar -xzf - -C '+snapshot+'.staging'], stdin=producer.stdout,
+        subprocess.run(public_ssh+[destination, 'tar -xzf - -C '+snapshot+'.staging'], stdin=producer.stdout,
                        check=True, timeout=1800)
     finally:
         producer.stdout.close()
     assert producer.wait() == 0, 'Repository export failed'
-    subprocess.run(ssh+[destination, 'cat > '+snapshot+'.staging/'+shlex.quote(key_name)],
+    subprocess.run(public_ssh+[destination, 'cat > '+snapshot+'.staging/'+shlex.quote(key_name)],
                    input=public_key, check=True, timeout=30)
-    remote_hash = subprocess.check_output(ssh+[destination,
+    remote_hash = subprocess.check_output(public_ssh+[destination,
         'sha256sum '+snapshot+'.staging/x86_64/APKINDEX.tar.gz'], timeout=30).decode().split()[0]
     assert remote_hash == index_hash, 'Mirror index differs from producer'
     script = Environment(undefined=StrictUndefined).from_string(
         (root/'templates/publish.sh.j2').read_text()).render(snapshot=snapshot, shelf=shelf, run_id=run_id)
-    subprocess.run(ssh+[destination, 'cat > '+snapshot+'.staging/activate.sh'],
+    subprocess.run(public_ssh+[destination, 'cat > '+snapshot+'.staging/activate.sh'],
                    input=script.encode(), check=True, timeout=30)
-    subprocess.run(ssh+[destination, 'sh '+snapshot+'.staging/activate.sh'], check=True, timeout=30)
+    subprocess.run(public_ssh+[destination, 'sh '+snapshot+'.staging/activate.sh'], check=True, timeout=30)
     assert hashlib.sha256(urllib.request.urlopen(public_url+'/x86_64/APKINDEX.tar.gz', timeout=30).read()).hexdigest() == index_hash
     assert urllib.request.urlopen(public_url+'/'+key_name, timeout=30).read() == public_key
     print('PUBLIC SIGNED FEED: '+public_url, flush=True)

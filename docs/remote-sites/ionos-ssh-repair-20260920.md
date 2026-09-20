@@ -38,3 +38,9 @@ Follow-up applied 18:26:13 UTC; archived cloud-init SSH drop-in under
 operator login passed; effective password authentication remains no. For full
 rollback also restore the archived 50-cloud-init.conf. Public mirror retry:
 fb9044f6-3f7d-4b05-87ce-342fde2a8ed6.
+
+Mirror retry timed out before transfer. A bounded client comparison showed
+BKC login timing out with inherited configuration/hybrid KEX, while explicit
+-F /dev/null and curve25519-sha256 succeeded (18:28:36 UTC). Public mirror
+transport now uses that verified client profile only for IONOS. No global
+server cipher/KEX policy changed; underlying network cause remains unproven.
