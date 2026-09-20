@@ -4,3 +4,8 @@ grep -qxF '{{ repository_url }}' /etc/apk/repositories || printf '%s\n' '{{ repo
 apk update
 apk add --upgrade {{ packages }}
 apk info -L {{ packages }}
+if apk info -e eifyd-installer >/dev/null 2>&1; then
+    install -m 0755 /usr/share/applications/alpine-install.desktop /home/alpine/Desktop/alpine-install.desktop
+    chown alpine:alpine /home/alpine/Desktop/alpine-install.desktop
+    /usr/libexec/eifyd-install --help
+fi
