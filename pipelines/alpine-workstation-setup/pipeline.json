@@ -1,0 +1,1 @@
+{"format":"bkc-pipeline-v1","id":"alpine-workstation-setup","name":"AlpinE — workstation applications","status":"ready","repo":"BlackKnightController","workflow":"alpine-workstation-setup","resource_class":"slow","summary":"Apply the committed AlpinE workstation selection to VM145 using native APK, Flatpak and npm.","inputs":{"ref":{"default":"main"}},"stages":["applications"]}

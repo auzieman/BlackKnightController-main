@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+printf '[workstation] Source {{ commit }}\n'
+apk add flatpak xdg-desktop-portal xdg-desktop-portal-gtk gnome-software nodejs npm git
+install -d /etc/alpine-spin /usr/local/lib/alpine-spin /etc/xdg/xdg-desktop-portal
+printf '%s' '{{ apps }}' | base64 -d > /etc/alpine-spin/workstation-flatpaks
+printf '%s' '{{ setup }}' | base64 -d > /usr/local/lib/alpine-spin/workstation-setup.sh
+printf '[preferred]\ndefault=gtk\n' > /etc/xdg/xdg-desktop-portal/portals.conf
+printf '[Desktop Entry]\nType=Application\nName=Codex Terminal\nExec=terminology -e codex\nIcon=utilities-terminal\nCategories=Development;\nTerminal=false\n' > /usr/share/applications/alpine-codex.desktop
+sh /usr/local/lib/alpine-spin/workstation-setup.sh > /var/log/alpine-workstation-setup.log 2>&1 &
+pid=$!
+tail -f /var/log/alpine-workstation-setup.log &
+tail_pid=$!
+result=0
+wait "$pid" || result=$?
+kill "$tail_pid" || true
+exit "$result"

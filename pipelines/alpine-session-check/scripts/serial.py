@@ -35,7 +35,7 @@ for start in range(0,len(payload),1800):
     read(1)
 s.sendall(b"base64 -d /tmp/alpine-session-check.b64 > /tmp/alpine-session-check.sh; sh /tmp/alpine-session-check.sh; result=$?; printf '\\nBKC_SESSION_RESULT=%s\\n' \"$result\"\n")
 output=''
-deadline=time.monotonic()+900
+deadline=time.monotonic()+(int(sys.argv[2]) if len(sys.argv)>2 else 900)
 while time.monotonic()<deadline:
     output+=read(1)
     if '\nBKC_SESSION_RESULT=0\r' in output or '\nBKC_SESSION_RESULT=0\n' in output:
