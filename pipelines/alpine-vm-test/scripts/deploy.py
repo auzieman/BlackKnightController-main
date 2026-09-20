@@ -16,7 +16,10 @@ def config():
     return dict(line.split(': ', 1) for line in command('qm','config',vmid).splitlines() if ': ' in line)
 image = run/'alpine-BIOS.img'
 with image.open('rb') as stream:
-    assert hashlib.file_digest(stream,'sha256').hexdigest() == expected, 'Image transfer checksum mismatch'
+    digest = hashlib.sha256()
+    for block in iter(lambda: stream.read(4 * 1024 * 1024), b''):
+        digest.update(block)
+    assert digest.hexdigest() == expected, 'Image transfer checksum mismatch'
 before = config()
 (run/'before.json').write_text(json.dumps(before,indent=2)+'\n')
 assert before.get('bios','seabios') == 'seabios'
