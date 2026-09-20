@@ -73,7 +73,8 @@ if home_source.is_file():
     if home.exists():
         Path(__file__).with_name('auzix-home-before.html').write_bytes(home.read_bytes())
     staged = home.with_suffix('.html.tmp')
-    staged.write_text(home_source.read_text().replace('<!-- EIFYD_SCREENSHOTS -->', gallery + (preview if media.is_file() else '')))
+    staged.write_text(home_source.read_text().replace('<!-- EIFYD_SCREENSHOTS -->', gallery)
+                      .replace('<!-- ALPINE_MEDIA_STATUS -->', preview))
     staged.chmod(0o644)
     staged.replace(home)
 print('Published AUZiX home, AlpinE landing page, repository pages and package listing.')
