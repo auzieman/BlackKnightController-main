@@ -28,6 +28,12 @@ while IFS= read -r app; do
     flatpak info --system "$app" >/dev/null
 done < /etc/alpine-spin/workstation-flatpaks
 codex --version
+if apk info -e geany >/dev/null 2>&1; then
+    printf '\n=== NATIVE PRODUCTIVITY ===\n'
+    apk info -e geany galculator mupdf xarchiver
+    for app in geany galculator mupdf xarchiver; do command -v "$app"; done
+    geany --version
+fi
 printf '\n=== SPACE ===\n'
 df -h /
 du -sh /root/.npm /var/cache/apk /var/lib/flatpak/repo/tmp 2>/dev/null || true
