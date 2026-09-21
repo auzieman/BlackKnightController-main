@@ -12,6 +12,11 @@ sys.path.insert(0, '/usr/libexec')
 backend = runpy.run_path('/usr/libexec/eifyd-install')
 storage = backend['storage']
 phase = sys.argv[1]
+if phase == 'install':
+    subprocess.run(['apk', '--no-cache', 'add', 'tree'], check=True)
+    subprocess.run(['apk', '--no-cache', 'fix', '--reinstall', 'e-theme-transient-color'], check=True)
+    subprocess.run(['tree', '--version'], check=True)
+    print('PUBLIC REPOSITORY PROOF: native install and signed theme reinstall passed.', flush=True)
 inventory = storage.disks()
 print('PROOF DISK INVENTORY: ' + json.dumps(inventory), flush=True)
 proof_links = list(Path('/dev/disk/by-id').glob('*EIFYDPROOF'))

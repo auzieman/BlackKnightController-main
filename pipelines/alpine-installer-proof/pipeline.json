@@ -1,1 +1,27 @@
-{"format":"bkc-pipeline-v1","id":"alpine-installer-proof","name":"AlpinE — disposable installer proof","status":"ready","repo":"BlackKnightController","workflow":"alpine-installer-proof","resource_class":"slow","summary":"Exercise E'ifyd from VM145 onto a fresh local-lvm disk owned by isolated VM146; retain installation and boot evidence.","inputs":{"phase":{"default":"prepare","description":"prepare, install, preserve or boot"}},"stages":["proof"]}
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-installer-proof",
+  "name": "AlpinE \u2014 disposable installer proof",
+  "status": "ready",
+  "repo": "BlackKnightController",
+  "workflow": "alpine-installer-proof",
+  "resource_class": "slow",
+  "summary": "Exercise Eifyd from the selected live VM onto a fresh VM146 proof disk, retaining prior disks and receipts.",
+  "inputs": {
+    "phase": {
+      "default": "prepare",
+      "description": "prepare, install, preserve or boot"
+    },
+    "live_vmid": {
+      "default": "145",
+      "description": "Live source VM: 135 or 145"
+    },
+    "live_disk": {
+      "default": "local-lvm:vm-145-disk-4",
+      "description": "Exact live source volume to verify before testing"
+    }
+  },
+  "stages": [
+    "proof"
+  ]
+}
