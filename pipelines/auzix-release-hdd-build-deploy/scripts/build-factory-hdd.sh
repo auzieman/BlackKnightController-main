@@ -96,6 +96,13 @@ run_factory_list() {
   docker exec "$CONTAINER" python3 -u /auzix-kit/scripts/factory-runner.py run-list     "$container_config_list" --work /auzix-plan/factory     >"$WORK/logs/factory-runner.log" 2>&1
 }
 
+compose_strict_root() {
+  [[ "$HDD_ID" == netinstall-strict-* ]] || return 0
+  python3 "$AUZIX_SOURCE_ROOT/scripts/compose-strict-root.py" \
+    "$REPO" "$WORK/strict-root" "$IMAGE_TAG" "$AUZIX_SOURCE_ROOT" \
+    >"$WORK/logs/strict-root.log" 2>&1
+}
+
 publish_repository() {
   if [[ -d "$PLAN/plan/factory/repository" ]]; then
     mkdir -p "$REPO"
@@ -113,6 +120,9 @@ build_factory_repo() {
   start_container
   run_factory_list || true
   publish_repository
+  if [[ -f "$PLAN/plan/factory/repository-receipt.json" && ! -f "$PLAN/plan/factory/factory-receipt.json" ]]; then
+    cp "$PLAN/plan/factory/repository-receipt.json" "$PLAN/plan/factory/factory-receipt.json"
+  fi
   python3 - "$PLAN/plan/factory/factory-receipt.json" "$REPO" "$RECEIPT" <<'PY'
 import json, pathlib, sys, time
 source, repo, receipt = map(pathlib.Path, sys.argv[1:4])
@@ -123,6 +133,7 @@ print(json.dumps(data, indent=2))
 PY
   log "REPO $REPO"
   log "RECEIPT $RECEIPT"
+  compose_strict_root || log "strict-root deferred or failed; see $WORK/logs/strict-root.log"
 }
 
 case "$MODE" in
