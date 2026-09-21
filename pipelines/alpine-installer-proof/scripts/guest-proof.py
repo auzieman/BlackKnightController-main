@@ -47,7 +47,8 @@ if phase == 'flatpak-check':
         finally:
             subprocess.run(['umount', str(mount)], check=True)
     sys.exit(0)
-plan = dict(disk=disk, username='eifydtest', hostname='eifyd-proof', timezone='UTC', root_gib=48)
+plan = dict(disk=disk, username='eifydtest', hostname='eifyd-proof', timezone='UTC', root_gib=48,
+            flatpak=['com.github.tchx84.Flatseal'])
 if phase == 'preserve':
     separator = 'p' if disk[-1].isdigit() else ''
     plan.update(mode='existing', root=disk+separator+'3', home=disk+separator+'4',
