@@ -9,10 +9,12 @@ import sys
 import time
 
 script=Path(sys.argv[1]).read_bytes()
-console_lock=open('/var/lock/bkc-vm145-console.lock','w')
+vmid=sys.argv[3] if len(sys.argv)>3 else "145"
+assert vmid in ("135", "145")
+console_lock=open(f'/var/lock/bkc-vm{vmid}-console.lock','w')
 fcntl.flock(console_lock, fcntl.LOCK_EX)
 s=socket.socket(socket.AF_UNIX)
-s.connect('/var/run/qemu-server/145.serial0')
+s.connect(f'/var/run/qemu-server/{vmid}.serial0')
 s.setblocking(False)
 def read(seconds):
     end=time.monotonic()+seconds

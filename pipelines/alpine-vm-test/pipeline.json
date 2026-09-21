@@ -1,12 +1,12 @@
 {
   "format": "bkc-pipeline-v1",
   "id": "alpine-vm-test",
-  "name": "AlpinE \u2014 VM145 boot test",
+  "name": "AlpinE \u2014 test VM boot",
   "status": "ready",
   "repo": "BlackKnightController",
   "workflow": "alpine-vm-test",
   "resource_class": "slow",
-  "summary": "Verify and import native raw media; retain reference disks and boot VM145.",
+  "summary": "Verify and import raw media; preserve reference disks and boot the selected test VM.",
   "inputs": {
     "image_run": {
       "default": "14917583-e289-4ed0-aa7e-26c2461beb55"
@@ -17,7 +17,11 @@
     },
     "hard_stop": {
       "default": "false",
-      "description": "Explicitly power off disposable VM145 before switching disks"
+      "description": "Explicitly power off the selected test VM before switching disks"
+    },
+    "vmid": {
+      "default": "145",
+      "description": "AlpinE test VM: 135 or 145"
     }
   },
   "stages": [

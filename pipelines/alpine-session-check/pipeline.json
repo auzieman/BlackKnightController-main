@@ -11,6 +11,10 @@
     "check_only": {
       "default": "true",
       "description": "Validate the booted image without repairing packages or restarting the desktop"
+    },
+    "vmid": {
+      "default": "145",
+      "description": "AlpinE test VM: 135 or 145"
     }
   },
   "stages": [

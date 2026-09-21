@@ -1,10 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 exec > >(tee {{ receipt }}/deploy.log) 2>&1
-exec 9>/var/lock/alpine-vm145.lock
+exec 9>/var/lock/alpine-vm{{ vmid }}.lock
 flock -n 9
 trap 'cp {{ stage }}/*.json {{ receipt }}/ 2>/dev/null || true' EXIT
-python3 {{ receipt }}/deploy.py {{ stage }} {{ checksum }}{% if hard_stop %} --hard-stop{% endif %}
+python3 {{ receipt }}/deploy.py {{ stage }} {{ checksum }} --vmid {{ vmid }}{% if hard_stop %} --hard-stop{% endif %}
 cp {{ stage }}/*.json {{ receipt }}/
 # Remove only this verified transfer copy after successful import and boot start.
 rm -- {{ stage }}/alpine-BIOS.img

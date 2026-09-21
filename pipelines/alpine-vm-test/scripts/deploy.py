@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import a verified image and boot VM145 without deleting reference volumes."""
+"""Import a verified image and boot a selected test VM without deleting reference volumes."""
 import hashlib
 import json
 from pathlib import Path
@@ -11,17 +11,18 @@ import time
 
 run = Path(sys.argv[1])
 expected = sys.argv[2]
-vmid = '145'
+vmid = sys.argv[sys.argv.index("--vmid")+1] if "--vmid" in sys.argv else "145"
+assert vmid in ("135", "145")
 def command(*args):
     print('+', *args, flush=True)
     return subprocess.check_output(args, text=True).strip()
 def config():
     return dict(line.split(': ', 1) for line in command('qm','config',vmid).splitlines() if ': ' in line)
 def console_poweroff():
-    with open('/var/lock/bkc-vm145-console.lock', 'w') as lock, socket.socket(socket.AF_UNIX) as console:
+    with open(f'/var/lock/bkc-vm{vmid}-console.lock', 'w') as lock, socket.socket(socket.AF_UNIX) as console:
         fcntl.flock(lock, fcntl.LOCK_EX)
         console.settimeout(3)
-        console.connect('/var/run/qemu-server/145.serial0')
+        console.connect(f'/var/run/qemu-server/{vmid}.serial0')
         def exchange(data):
             console.sendall(data)
             output = b''
@@ -82,11 +83,11 @@ if 'running' in command('qm','status',vmid):
 assert 'stopped' in command('qm','status',vmid), 'VM must be stopped before switching disks'
 for slot in old:
     command('qm','set',vmid,'--delete',slot)
-command('qm','set',vmid,'--scsi0',volume,'--boot','order=scsi0','--name','AlpinE-live-145')
+command('qm','set',vmid,'--scsi0',volume,'--boot','order=scsi0','--name',f'AlpinE-live-{vmid}')
 after = config()
 for spec in old.values():
     assert any(v.split(',')[0] == spec.split(',')[0] for k,v in after.items() if k.startswith('unused')), 'Reference volume not retained'
 (run/'after.json').write_text(json.dumps(after,indent=2)+'\n')
 command('qm','start',vmid)
 print(command('qm','status',vmid),flush=True)
-print('BOOT STARTED: VM145; desktop acceptance remains to be checked.',flush=True)
+print(f'BOOT STARTED: VM{vmid}; desktop acceptance remains to be checked.',flush=True)
