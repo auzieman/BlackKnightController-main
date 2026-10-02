@@ -1,0 +1,8 @@
+#!ipxe
+# BKC Server2 one-shot Trixie. Same shape as the proven OpenStack lane.
+# No console= overrides. UEFI disk boot is the goal.
+set base-url http://10.20.0.10/netboot/debian/trixie/amd64
+set preseed-url http://10.20.0.10/pxe/preseed/server2-trixie.cfg
+initrd --name initrd.gz ${base-url}/initrd.gz
+kernel ${base-url}/linux initrd=initrd.gz auto=true priority=critical debconf/priority=critical preseed/url=${preseed-url} url=${preseed-url} hostname=r630-openshift-01 domain=lab.auzietek.com interface=auto netcfg/choose_interface=auto netcfg/dhcp_timeout=60 ---
+boot

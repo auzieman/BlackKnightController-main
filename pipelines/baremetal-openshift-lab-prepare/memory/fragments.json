@@ -1,0 +1,99 @@
+{
+  "fragments": [
+    {
+      "id": "compose.clone-now-pxe-later",
+      "status": "operator-locked-2026-09-06",
+      "applies_to": [
+        "pipelines/trixie-openshift-package-smoke",
+        "pipelines/trixie-openshift-host-prepare",
+        "pipelines/baremetal-openshift-lab-prepare"
+      ],
+      "contract": "Clone smoke first. Same host-prep scripts after Trixie enrollment. Server2 PXE is the later path, not a VMware converter.",
+      "why_it_matters": "147/148/149 prove packages and kube1/2/3 FQDNs before wiping ESXi."
+    },
+    {
+      "id": "address.server2-114-is-esxi",
+      "status": "required-gate",
+      "contract": "10.20.0.114 is server2 ESXi. PXE lease is 10.20.0.241. Refuse to arm if 147 still holds .114 on ens18.",
+      "why_it_matters": "The smoke VM DHCP'd the physical host's documented OS IP. Overlap will confuse PXE, certSANs, and later cutover."
+    },
+    {
+      "id": "compose.invoke-do-not-copy-pxe",
+      "status": "candidate",
+      "date": "2026-09-06",
+      "contract": "This lane should invoke the proven Trixie one-shot shape (ns1-trixie-pxe-smoke / baremetal-openstack-lab-prepare) with the server2 MAC and 10.20.0.241 lease. Host-prep stays a second invoke. Do not grow a third copy of preseed just to rename the hostname.",
+      "why_it_matters": "Office foobar-reference invokes PXE/personalize lanes. The first OpenShift PXE folder copied templates instead of composing them.",
+      "do_not_repeat": "Do not treat a rewritten server2-trixie.cfg as a new proven installer."
+    },
+    {
+      "id": "identity.server2-lom",
+      "status": "known-good",
+      "contract": "Server2 LOM is 20:04:0f:e9:70:40, iDRAC 192.168.1.122 / BMC 10.20.0.102, serial CN747516B80013.",
+      "do_not_repeat": "Do not reuse server1 MAC 80:18:44:de:fd:38 on this lane."
+    },
+    {
+      "id": "ui.console-virtualization",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "contract": "The VM UI on server2 is OpenShift Console → Virtualization (KubeVirt/CNV). Host-prep only provides /dev/kvm. Do not enable libvirtd, Cockpit, or virt-manager as the product. kube1 dashboard is not this UI. Kube inside those VMs is guest usage.",
+      "why_it_matters": "Commercial OpenShift covers KVM instances in Console. A Trixie libvirt stand-in is the R730 mechanic, not the metal product.",
+      "do_not_repeat": "Do not treat virsh or virt-manager as the OpenShift VM UI."
+    },
+    {
+      "id": "show.okd-horizon-span",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "contract": "The demo is OKD on server2: one Console from bare metal through Virtualization and container services, the same span Horizon covers for OpenStack. Default cluster_provider is okd. OCP is the paid fork and needs a pull-secret.",
+      "why_it_matters": "kube1 dashboard and libvirt are not that show.",
+      "do_not_repeat": "Do not demo OpenShift as kubectl-only on the PVE smoke."
+    },
+    {
+      "id": "next.sft-kube-then-apps",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "contract": "After OKD Console exists, the guest kube cluster is sft-kube1/2/3.lab.auzietek.com (VirtualMachines + kube inside, context bkc-sft-k8s). Then rx-demo-k3s-deploy and SuiteCRM pods. Never claim kube1/2/3 IPs. 137 is not V2V.",
+      "why_it_matters": "That is the kube1/2/3 shape on virt without eating the PVE smoke.",
+      "do_not_repeat": "Do not name the virt kube nodes kube1/2/3. Do not apply rx-demo on 147."
+    },
+    {
+      "id": "dns.openshift01-sft-console",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "contract": "lab.auzietek.com names live in ops/lab-certs/lab-auzietek-map.json and apply through lab-auzietek-dns-cert-prepare or this lane's dns action. Canonical metal is openshift01.lab.auzietek.com (same family as openstack01). Operator Console is https://sft-console.lab.auzietek.com on the existing *.lab.auzietek.com Let's Encrypt wildcard. sft-oauth is the login twin. Do not publish apps.auzietek.com. Do not write ns1 dnsmasq scraps.",
+      "why_it_matters": "Browsers and services stay on one documented map and one lab cert.",
+      "do_not_repeat": "Do not invent a third DNS map or a chat-made dnsmasq fragment."
+    },
+    {
+      "id": "compose.okd-standup-stages",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "contract": "Queue Run standup is one pipeline with stages apply-lab-dns, build-okd-agent-iso, boot-okd-metal. virt and console are the next run after the API answers, not a fifth dropdown for the same metal boot. Trixie reset/prove stay recovery actions.",
+      "why_it_matters": "The operator heard a multi-stage pipeline, not five separate Queue Runs.",
+      "do_not_repeat": "Do not make standup a single action switch that hides the recipe."
+    },
+    {
+      "id": "compose.bkc-injects-json-into-scripts",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "contract": "BKC injects JSON into shell scripts with tokens like #forbidden_ips=\"{% forbidden_ips %}\" and an example default on the next line (kube1/2/3 + .114). Defaults live in pipeline JSON. Do not grow Jinja. This OKD work is an example.",
+      "why_it_matters": "Codex and chat keep baking 10.20.0.241 and FQDNs into bash. That is throwaway until injection exists.",
+      "do_not_repeat": "Do not invent a third templating language. Do not hardcode lab IPs as if they were the contract."
+    },
+    {
+      "id": "dns.okd-morgans-lan-not-ionos",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "contract": "OKD installer names stay on local morgans.lan via ns1 unit bkc-morgans-lan-dns.service. Do not publish OKD names to IONOS or lab.auzietek.com. Public map is edge/certs only. Defaults.json is the example value set; scripts keep {% token %} markers plus a runnable default line.",
+      "why_it_matters": "IONOS PATCH on lab.auzietek.com is 401 and must stay that way for OKD. House DNS is not a public apps zone.",
+      "do_not_repeat": "Do not apply ops/lab-certs/lab-auzietek-map.json as the OKD standup DNS stage."
+    },
+    {
+      "id": "dns.morgans-lan-not-mdns-not-cluster-local",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "contract": "House OKD zone is morgans.lan on one ns1 dnsmasq unit. No BIND slave/rndc in this standup. Do not use .local (mDNS). Do not publish cluster.local on ns1; that is in-cluster CoreDNS after install. BIND master+slave is a later house skill. lab.morgans.home.arpa stays the documented preferred suffix if that skill grows.",
+      "why_it_matters": "Guides look like they forgot kube DNS. They did not. External baseDomain and cluster.local are different planes.",
+      "do_not_repeat": "Do not rename the OKD baseDomain to .local to look like kube."
+    }
+  ]
+}

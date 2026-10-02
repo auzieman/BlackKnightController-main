@@ -1,7 +1,7 @@
 {
   "format": "bkc-pipeline-v1",
   "id": "micro-blog-lab-content-canary",
-  "name": "MICRO BLOG LAB — Content Canary",
+  "name": "MICROBLOG 20 — Publish Content to Lab",
   "status": "candidate",
   "workflow": "micro-blog-lab-content-canary",
   "resource_class": "small",

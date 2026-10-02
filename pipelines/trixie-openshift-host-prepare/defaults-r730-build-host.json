@@ -1,0 +1,23 @@
+{
+  "tenant_slug": "lab",
+  "cluster_role": "build-host",
+  "target_hosts": [
+    "r730-ai-01"
+  ],
+  "fqdn": "r730-ai-01",
+  "node_ip": "10.20.0.130",
+  "smoke_mode": true,
+  "enable_package_install": true,
+  "enable_swapoff": false,
+  "enable_root_login": false,
+  "enable_claim_slot": false,
+  "enable_release_member_ips": false,
+  "enable_k8s_standup": false,
+  "enable_k8s_join": false,
+  "enable_k8s_validate": false,
+  "enable_oc_clients": false,
+  "claim_member_ips": false,
+  "reuse_existing_docker": true,
+  "never_decrm": true,
+  "note": "Non-destructive overlay on the live Trixie build host before any server2 wipe. Packages and sysctl only. Do not steal kube1/2/3 names or IPs."
+}

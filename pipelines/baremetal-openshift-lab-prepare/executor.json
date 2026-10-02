@@ -1,0 +1,98 @@
+{
+  "workflow": "baremetal-openshift-lab-prepare",
+  "supports_undeploy": false,
+  "settings_optional": true,
+  "stage_plan": [
+    {
+      "name": "dispatch",
+      "kind": "local-command",
+      "transport": "local->ssh+ipmi+pxe",
+      "active": "Standup continues. Recovery actions (status/reset/prove/dns/virt/console) stop here.",
+      "complete": "Dispatch chose standup or finished a recovery action.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" || exit; fi; bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" dispatch",
+      "timeout": 1800
+    },
+    {
+      "name": "apply-lab-dns",
+      "kind": "local-command",
+      "transport": "local->ssh+dns",
+      "active": "Publishing local morgans.lan on ns1. Not IONOS.",
+      "complete": "Stage finished; command output records execution or recovery skip.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" || exit; fi; bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" apply-lab-dns",
+      "timeout": 300
+    },
+    {
+      "name": "build-okd-agent-iso",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Fetching OKD tools on R730 and building the agent ISO.",
+      "complete": "Stage finished; command output records execution or recovery skip.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" || exit; fi; bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" build-okd-agent-iso",
+      "timeout": 3600
+    },
+    {
+      "name": "boot-okd-metal",
+      "kind": "local-command",
+      "transport": "local->ssh+ipmi+pxe",
+      "active": "Publishing agent PXE assets and booting server2 with its verified firmware mode.",
+      "complete": "Stage finished; command output records execution or recovery skip.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" || exit; fi; bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" boot-okd-metal",
+      "timeout": 1800
+    },
+    {
+      "name": "configure-service-network",
+      "kind": "local-command",
+      "transport": "local->ssh+nmcli+dhcp",
+      "active": "Configuring separate service and management subnets.",
+      "complete": "Stage finished; command output records execution or recovery skip.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" || exit; fi; bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" configure-service-network",
+      "timeout": 300
+    },
+    {
+      "name": "wait-okd-install",
+      "kind": "local-command",
+      "transport": "local->ssh+oc",
+      "active": "Waiting for agent bootstrap and cluster installation.",
+      "complete": "Stage finished; command output records execution or recovery skip.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" || exit; fi; bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" wait-okd-install",
+      "timeout": 7200
+    },
+    {
+      "name": "enable-okd-virt",
+      "kind": "local-command",
+      "transport": "local->ssh+oc",
+      "active": "Installing the community Virtualization operator.",
+      "complete": "Stage finished; command output records execution or recovery skip.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" || exit; fi; bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" enable-okd-virt",
+      "timeout": 3600
+    },
+    {
+      "name": "configure-okd-storage",
+      "kind": "local-command",
+      "transport": "local->ssh+oc+csi",
+      "active": "Provisioning local SNO storage and proving PVC persistence.",
+      "complete": "Stage finished; command output records execution or recovery skip.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" || exit; fi; bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" configure-okd-storage",
+      "timeout": 1800
+    },
+    {
+      "name": "verify-okd-console",
+      "kind": "local-command",
+      "transport": "local->ssh+oc",
+      "active": "Verifying console route and Virtualization plugin.",
+      "complete": "Stage finished; command output records execution or recovery skip.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" || exit; fi; bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" verify-okd-console",
+      "timeout": 300
+    },
+    {
+      "name": "publish-okd-edge",
+      "kind": "local-command",
+      "transport": "local->ssh+ipfire+nginx+dns+oc",
+      "active": "Publishing and checking the lab Console/OAuth path.",
+      "complete": "Edge stage finished; receipt records publication or recovery skip.",
+      "command": "set -e; if [ -f \"/tmp/bkc-okd-run-${BKC_RUN_ID}.skip-standup\" ]; then echo \"skip edge; recovery action already ran\"; exit 0; fi; snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-lab-edge-publish\"; mkdir -p \"${snapshot%/*}\"; cp -a /app/runtime/pipelines/okd-lab-edge-publish \"$snapshot\"; chmod 0755 \"$snapshot/scripts/publish.py\"; for step in route dns nginx components verify; do BKC_INPUT_ACTION=publish \"$snapshot/scripts/publish.py\" \"$step\"; done",
+      "timeout": 2400
+    }
+  ],
+  "complete_message": "Requested OKD pipeline stages finished; inspect stage receipts for deployment evidence."
+}

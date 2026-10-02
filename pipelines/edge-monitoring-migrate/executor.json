@@ -1,0 +1,53 @@
+{
+  "workflow": "edge-monitoring-migrate",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "prepare",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Monitoring: prepare",
+      "complete": "Monitoring prepare receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-monitoring-migrate\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-monitoring-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" prepare",
+      "timeout": 7200
+    },
+    {
+      "name": "migrate",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Monitoring: migrate",
+      "complete": "Monitoring migrate receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-monitoring-migrate\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-monitoring-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" migrate",
+      "timeout": 7200
+    },
+    {
+      "name": "collectors",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Monitoring: collectors",
+      "complete": "Monitoring collectors receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-monitoring-migrate\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-monitoring-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" collectors",
+      "timeout": 7200
+    },
+    {
+      "name": "publish",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Monitoring: publish",
+      "complete": "Monitoring publish receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-monitoring-migrate\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-monitoring-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" publish",
+      "timeout": 7200
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Monitoring: verify",
+      "complete": "Monitoring verify receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-monitoring-migrate\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-monitoring-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" verify",
+      "timeout": 7200
+    }
+  ],
+  "complete_message": "Persistent edge monitoring and new cluster collectors accepted; old data retained."
+}

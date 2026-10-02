@@ -7,6 +7,8 @@ Fabric==2.6.0
 cryptography==42.0.8
 paramiko==2.12.0
 proxmoxer==2.0.1
+pyvmomi==9.0.0.0
+openstacksdk==4.17.0
 requests==2.31.0
 redis==5.0.1
 rq==1.16.2

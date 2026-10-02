@@ -54,6 +54,15 @@ See `docs/pipeline-folder-layout.md` for the contract.
   discovery scaffold for switch identity, VLAN/port intent, LLDP/MAC-table
   observations, and PXE-to-node evidence. The folder name is legacy from the
   first visual assumption.
+- `trixie-openshift-host-prepare/`: shared post-enrollment Trixie prep and
+  gated kube1/2/3.lab.auzietek.com standup/join. Used by both clone smoke and
+  the later server2 PXE cut.
+- `trixie-openshift-package-smoke/`: today path. PVE clones from 137 into
+  147/148/149. Never touch 145. Old kube VMs 118/124/120 stay off.
+- `baremetal-openshift-lab-prepare/`: later path. Exact-MAC Trixie PXE on
+  server2 (`20:04:0f:e9:70:40`, lease `10.20.0.241`), then the same host-prep.
+  Destructive install stays false until 147 drops `10.20.0.114`. Not a VMware
+  migrator.
 - `baremetal-vmware-trial-prepare/`: delivery-day VMware evaluation track
   scaffold for operator-supplied installer media, ESXi-style boot intent, first
   boot validation, and optional vCenter registration.
@@ -134,3 +143,17 @@ absolute paths unless the path is intentionally part of the product contract.
 Mounted dictionary pipelines may copy or override these recipes for a live lab,
 but the main repository examples should remain portable enough for tests,
 documentation, and demos.
+
+## September 2026 native lab services
+
+- [okd-native-apps](okd-native-apps/README.md): BKC/rx-demo deployment, topology grouping, routes and functional acceptance.
+- [edge-monitoring-migrate](edge-monitoring-migrate/README.md): retained Grafana settings, seven-day telemetry, edge collectors and OKD federation.
+- [lab-portainer-reconcile](lab-portainer-reconcile/README.md): Kubernetes agents, repaired Swarm connectivity, environment tags and API inventory checks.
+
+- [lab-edge-catalog](lab-edge-catalog/README.md): current service links and disabled Deplatformed ESXi cards.
+
+- `bkc-theme-refresh` — preview, deploy and verify BlackKnight/Auzietek themes across primary OpenStack, edge fallback and native OKD; persistent presentation files and per-instance graph hooks.
+
+- `lab-kubernetes-inventory/`: read-only server2 OKD and edge Kubernetes inventory,
+  atomic tenant snapshot, resource ownership/placement/route/storage relationships,
+  and primary BKC graph adapter acceptance.

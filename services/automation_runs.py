@@ -65,8 +65,20 @@ def save_runs(runs: list[dict]) -> None:
 
 
 def default_stages(workflow: str, extra: dict | None = None) -> list[str]:
-    normalized = (workflow or "auzix-test-loop").strip().lower()
+    normalized = (workflow or "unwired-workflow").strip().lower()
     action_mode = str((extra or {}).get("action_mode", "")).strip().lower()
+    try:
+        from services.pipeline_executor import workflow_stage_definitions
+
+        wired_stages = workflow_stage_definitions(normalized, action_mode=action_mode or "deploy")
+    except Exception:
+        wired_stages = []
+    if wired_stages:
+        return [
+            str(stage.get("name", "")).strip()
+            for stage in wired_stages
+            if str(stage.get("name", "")).strip()
+        ]
     if normalized == "tabor-build":
         return ["repo-sync", "builder-prepare", "image-build", "artifact-publish"]
     if normalized == "auzix-vm130-deploy":
@@ -610,12 +622,9 @@ def default_stages(workflow: str, extra: dict | None = None) -> list[str]:
             "dashboard-link",
         ]
     return [
-        "repo-sync",
-        "tabor-build",
-        "auzix-image",
-        "ansible-post",
-        "proxmox-boot-test",
-        "summary-publish",
+        "resolve-workflow-definition",
+        "block-unwired-workflow",
+        "record-operator-note",
     ]
 
 
@@ -647,7 +656,7 @@ def create_run(
         "requested_by": requested_by.strip(),
         "trigger_source": trigger_source.strip() or "api",
         "repo": repo.strip(),
-        "workflow": workflow.strip() or "auzix-test-loop",
+        "workflow": workflow.strip() or "unwired-workflow",
         "ref": ref.strip(),
         "commit": commit.strip(),
         "notes": notes.strip(),
@@ -661,7 +670,7 @@ def create_run(
                 "at": now,
                 "level": "info",
                 "stage": "pipeline",
-                "message": f"Run created for {repo.strip()} using {workflow.strip() or 'auzix-test-loop'}.",
+                "message": f"Run created for {repo.strip()} using {workflow.strip() or 'unwired-workflow'}.",
             }
         ],
         "extra": deepcopy(extra or {}),

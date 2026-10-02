@@ -1,0 +1,26 @@
+{
+  "targets": {
+    "primary": {
+      "host": "10.20.0.232",
+      "user": "admin-deploy",
+      "service": "bkc-alt_bkc",
+      "url": "https://bkc.lab.auzietek.com",
+      "platform": "swarm"
+    },
+    "edge": {
+      "host": "192.168.1.15",
+      "user": "root",
+      "service": "blackknight_bkc",
+      "url": "http://192.168.1.15:5000",
+      "platform": "swarm"
+    },
+    "okd": {
+      "host": "10.20.0.130",
+      "user": "root",
+      "namespace": "bkc-operations",
+      "deployment": "bkc-web",
+      "url": "https://bkc-okd.lab.auzietek.com",
+      "platform": "okd"
+    }
+  }
+}

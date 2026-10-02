@@ -1,0 +1,35 @@
+{
+  "workflow": "okd-project-zones",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "prepare",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Project zones: prepare",
+      "complete": "Project zones prepare receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-project-zones\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-project-zones \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" prepare",
+      "timeout": 600
+    },
+    {
+      "name": "apply",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Project zones: apply",
+      "complete": "Project zones apply receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-project-zones\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-project-zones \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" apply",
+      "timeout": 600
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Project zones: verify",
+      "complete": "Project zones verify receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-project-zones\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-project-zones \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" verify",
+      "timeout": 600
+    }
+  ],
+  "complete_message": "Project quotas applied and admission verified; application placement remains separate deployment work."
+}

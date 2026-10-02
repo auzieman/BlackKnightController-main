@@ -115,3 +115,53 @@ evidence existed.
 The correction must remain narrow, be tested as a candidate, and must not be
 labeled proven until Server1 boots from disk and passes the complete first-boot
 receipt twice without direct repair.
+
+### Firmware-mode regression discovered
+
+The live SOL trace later proved Server1 was booting PXE with a Legacy override.
+This followed firmware changes made while investigating the ESXi lane. The
+earlier Server1 intent was UEFI, but subsequent Debian debugging incorrectly
+treated the changed firmware mode as a partitioning/GRUB implementation defect.
+
+Before changing a previously working installer, compare and record the target's
+current firmware mode against the last working run. A firmware-mode change is a
+hardware configuration regression and must be corrected at that boundary; do
+not compensate by inventing a second partitioning recipe unless Legacy BIOS is
+an explicit supported target.
+
+## Build provenance: sync yo self
+
+Do not build application images from a partial or stale build-server checkout.
+The build server is the right place to compile and push images, but only after
+the source tree has been synchronized to the intended repo state.
+
+Before building BKC, micro-blog, or another app image:
+
+1. record the source path, branch, commit, and dirty status;
+2. synchronize the complete intended tree to the build host;
+3. verify the build host sees the same commit or an explicit staged snapshot;
+4. tag the image with a meaningful source/run label;
+5. record the image digest in the pipeline receipt.
+
+Partial `rsync` hotfixes are acceptable for temporary diagnosis, but they must
+not become the source for a “current” application image. A partial source tree
+can produce a valid container that is still the wrong truth.
+
+## BKC cockpit muscle memory
+
+For lab work, use the declared BKC paths before improvising:
+
+1. Prefer the existing Docker context for swarm inspection and service changes:
+   `docker --context bkc-openstack-swarm ...`.
+2. Trigger BKC-visible pipeline runs through BKC's own CLI/runtime, not a
+   detached shell loop that leaves no run receipt.
+3. Treat the IPFire tunnel as the operator visibility path for BKC UI/API,
+   especially when the public route is not the active working surface.
+4. Do not hot-patch read-only BKC containers. Build, push, and roll a new image
+   unless the change is explicitly diagnostic and throwaway.
+5. When lab-build is unreachable, record that as a routing/inventory issue and
+   use the active swarm manager only as a practical fallback, not as the new
+   source of truth.
+
+The practical mantra: context first, BKC run second, Docker service third,
+manual shell last.

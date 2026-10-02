@@ -1,24 +1,25 @@
 {
   "format": "bkc-pipeline-v1",
   "id": "vmware-k3s-lab-prepare",
-  "name": "VMware k3s Lab Prepare",
-  "status": "draft",
+  "name": "55 VIDEO — ESXi k3s Lab Prepare",
+  "status": "candidate",
   "owner": "bkc",
   "repo": "BlackKnightController",
-  "summary": "Compose VMware capacity with the existing k3s deployment lane so BKC can reuse Kubernetes deployment logic inside the ESXi lab instead of forking it.",
+  "summary": "Build a three-node k3s lab on ESXi using the known-good bkc-trixie-base VM pattern, export a stable bkc-esxi-k3s context, and then reuse the existing Kubernetes deployment lane.",
   "tags": [
+    "55-video",
     "bkc",
     "vmware",
     "esxi",
     "k3s",
     "kubernetes",
-    "reuse",
-    "draft"
+    "context",
+    "candidate"
   ],
   "targets": {
     "tenant": "tenant:lab",
     "source_platform": "platform:vmware",
-    "k3s_cluster": "node:cluster:k3s-on-vmware-lab"
+    "k3s_cluster": "node:cluster:k3s-on-esxi-lab"
   },
   "inputs": {
     "tenant_slug": {
@@ -29,35 +30,47 @@
       "required": false,
       "default": false
     },
-    "enable_k3s_invoke": {
+    "enable_k3s_bootstrap": {
+      "required": false,
+      "default": false
+    },
+    "enable_k3s_deploy_invoke": {
+      "required": false,
+      "default": false
+    },
+    "enable_legacy_proxmox_kube_cleanup": {
       "required": false,
       "default": false
     }
   },
   "gates": [
     {
-      "id": "requires-vmware-host-prep",
+      "id": "requires-esxi-base-contract",
       "kind": "pipeline.dependency",
       "with": {
         "pipeline_id": "${dictionary.requires_pipeline}",
         "required_events": [
-          "vmware_host.baseline_validated"
-        ]
+          "esxi_base_contract.validated",
+          "esxi_docker_swarm.seed_validated"
+        ],
+        "note": "The k3s lane reuses the ESXi bkc-trixie-base clone pattern from the Docker Swarm seed work."
       }
     },
     {
-      "id": "vm-create-and-k3s-invoke-disabled-by-default",
+      "id": "vm-create-bootstrap-and-deploy-gated",
       "kind": "manual.approval",
       "with": {
         "enable_vm_create": "${inputs.enable_vm_create}",
-        "enable_k3s_invoke": "${inputs.enable_k3s_invoke}",
+        "enable_k3s_bootstrap": "${inputs.enable_k3s_bootstrap}",
+        "enable_k3s_deploy_invoke": "${inputs.enable_k3s_deploy_invoke}",
+        "enable_legacy_proxmox_kube_cleanup": "${inputs.enable_legacy_proxmox_kube_cleanup}",
         "requires_explicit_true": true
       }
     }
   ],
   "stages": [
     {
-      "id": "load-vmware-k3s-intent",
+      "id": "load-esxi-k3s-intent",
       "action": "recipe.intent.load",
       "transport": "internal",
       "risk": "low",
@@ -66,48 +79,121 @@
         "defaults": "defaults.json"
       },
       "produces": [
-        "event:vmware_k3s.intent_loaded",
-        "fact:k3s_nodes"
+        "event:esxi_k3s.intent_loaded",
+        "fact:k3s_nodes",
+        "fact:kubernetes_context"
       ],
       "timeout_seconds": 15
     },
     {
-      "id": "resolve-vmware-capacity",
-      "action": "node.capacity.resolve",
-      "transport": "internal",
+      "id": "validate-esxi-base-and-capacity",
+      "action": "vmware.esxi.capacity_and_template.validate",
+      "transport": "bkc-ssh+esxi-shell",
       "risk": "low",
       "with": {
-        "platform": "${dictionary.source_platform}",
-        "cluster": "${dictionary.vmware_cluster_node_id}",
-        "networks": [
-          "${dictionary.management_network_node_id}",
-          "${dictionary.services_network_node_id}"
-        ]
+        "esxi_host": "${dictionary.esxi_management_host}",
+        "datastore": "${dictionary.esxi_datastore}",
+        "template": "${dictionary.esxi_template_name}",
+        "nodes": "${dictionary.k3s_nodes}"
       },
       "produces": [
-        "fact:vmware_capacity",
-        "relationship:hosts"
+        "fact:esxi_capacity",
+        "fact:known_good_base_contract"
       ],
-      "timeout_seconds": 30
+      "timeout_seconds": 180
     },
     {
-      "id": "plan-k3s-vm-nodes",
-      "action": "node.vm.plan",
-      "transport": "internal",
+      "id": "stage-k3s-cloud-init-seeds",
+      "action": "vmware.esxi.k3s.seed.stage",
+      "transport": "bkc-ssh+template",
       "risk": "medium",
       "with": {
         "nodes": "${dictionary.k3s_nodes}",
-        "platform": "${dictionary.source_platform}",
+        "guest_admin_user": "${dictionary.guest_admin_user}",
+        "registry_host": "${dictionary.registry_host}",
         "enabled": "${inputs.enable_vm_create}"
       },
       "produces": [
-        "node:vm:k3s",
-        "relationship:member_of"
+        "artifact:k3s-cloud-init-seeds",
+        "event:k3s_seed_stage_planned"
       ],
-      "timeout_seconds": 30
+      "timeout_seconds": 300
     },
     {
-      "id": "bind-reused-k3s-pipeline",
+      "id": "clone-and-start-k3s-vms",
+      "action": "vmware.esxi.vm.clone_from_trixie_base",
+      "transport": "bkc-ssh+esxi-shell",
+      "risk": "high",
+      "with": {
+        "enabled": "${inputs.enable_vm_create}",
+        "esxi_host": "${dictionary.esxi_management_host}",
+        "template": "${dictionary.esxi_template_name}",
+        "datastore": "${dictionary.esxi_datastore}",
+        "network": "${dictionary.esxi_network}",
+        "nodes": "${dictionary.k3s_nodes}",
+        "script": "scripts/create-esxi-k3s-vms.sh"
+      },
+      "produces": [
+        "node:vm:kube1-esx",
+        "node:vm:kube2-esx",
+        "node:vm:kube3-esx",
+        "event:esxi_k3s_vms.powered_on"
+      ],
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "wait-for-k3s-node-ssh",
+      "action": "ssh.wait",
+      "transport": "bkc-ssh",
+      "risk": "low",
+      "with": {
+        "nodes": "${dictionary.k3s_nodes}",
+        "user": "${dictionary.guest_admin_user}",
+        "jump": "lab-ns1"
+      },
+      "produces": [
+        "fact:k3s_node_ssh_ready"
+      ],
+      "timeout_seconds": 900
+    },
+    {
+      "id": "bootstrap-k3s-server-and-agents",
+      "action": "k3s.cluster.bootstrap",
+      "transport": "bkc-ssh+k3s",
+      "risk": "high",
+      "with": {
+        "enabled": "${inputs.enable_k3s_bootstrap}",
+        "server": "kube1-esx.lab.auzietek.com",
+        "agents": [
+          "kube2-esx.lab.auzietek.com",
+          "kube3-esx.lab.auzietek.com"
+        ],
+        "registry_host": "${dictionary.registry_host}"
+      },
+      "produces": [
+        "fact:k3s_token",
+        "fact:k3s_nodes_ready"
+      ],
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "export-bkc-esxi-k3s-context",
+      "action": "kubernetes.kubeconfig.export_context",
+      "transport": "bkc-ssh+kubectl",
+      "risk": "medium",
+      "with": {
+        "context": "${dictionary.kubernetes_context}",
+        "server": "kube1-esx.lab.auzietek.com",
+        "target_path": "${dictionary.kubeconfig_target_path}"
+      },
+      "produces": [
+        "artifact:kubeconfig",
+        "context:bkc-esxi-k3s"
+      ],
+      "timeout_seconds": 300
+    },
+    {
+      "id": "bind-reused-rx-demo-k3s-pipeline",
       "action": "pipeline.dictionary.bind.plan",
       "transport": "internal",
       "risk": "low",
@@ -123,21 +209,39 @@
       "timeout_seconds": 30
     },
     {
-      "id": "invoke-existing-k3s-lane",
+      "id": "invoke-existing-rx-demo-k3s-lane",
       "action": "pipeline.invoke.plan",
       "transport": "internal",
       "risk": "high",
       "with": {
         "pipeline_id": "${dictionary.reused_pipeline}",
-        "enabled": "${inputs.enable_k3s_invoke}",
+        "enabled": "${inputs.enable_k3s_deploy_invoke}",
         "bindings": "${dictionary.reuse_bindings}"
       },
       "produces": [
-        "event:vmware_k3s.invoke_planned",
+        "event:esxi_k3s.invoke_planned",
         "relationship:delegates_to"
       ],
       "timeout_seconds": 60
+    },
+    {
+      "id": "cleanup-legacy-proxmox-kube-vms-gated",
+      "action": "proxmox.vm.destroy_after_replacement_validation",
+      "transport": "bkc-ssh+proxmox",
+      "risk": "destructive",
+      "with": {
+        "enabled": "${inputs.enable_legacy_proxmox_kube_cleanup}",
+        "requires_context_ready": "${dictionary.legacy_cleanup_policy.requires_context_ready}",
+        "legacy_vms": "${dictionary.legacy_proxmox_kube_vms}",
+        "proxmox_host": "192.168.1.9",
+        "note": "Only run after kubectl --context bkc-esxi-k3s get nodes reports kube1/2/3-esx Ready."
+      },
+      "produces": [
+        "event:legacy_proxmox_kube_cleanup_planned",
+        "fact:pve_disk_space_reclaimed"
+      ],
+      "timeout_seconds": 600
     }
   ],
-  "notes": "Draft composition lane. It should reuse the k3s deployment pipeline by binding VMware-backed target nodes and dictionary values instead of copying Kubernetes deployment stages."
+  "notes": "Converted from the old draft VMware composition lane. The operating model is ESXi capacity plus stable operator context: kubectl --context bkc-esxi-k3s get nodes. VM creation, k3s bootstrap, and rx-demo invocation remain gated until the operator chooses to run them."
 }

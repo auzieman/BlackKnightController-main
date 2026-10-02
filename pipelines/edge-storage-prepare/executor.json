@@ -1,0 +1,53 @@
+{
+  "workflow": "edge-storage-prepare",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "prepare",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Edge storage: prepare",
+      "complete": "Edge storage prepare receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-storage-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-storage-prepare \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" prepare",
+      "timeout": 1800
+    },
+    {
+      "name": "allocate",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Edge storage: allocate",
+      "complete": "Edge storage allocate receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-storage-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-storage-prepare \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" allocate",
+      "timeout": 1800
+    },
+    {
+      "name": "guest-storage",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Edge storage: guest-storage",
+      "complete": "Edge storage guest-storage receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-storage-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-storage-prepare \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" guest-storage",
+      "timeout": 1800
+    },
+    {
+      "name": "pvc",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Edge storage: pvc",
+      "complete": "Edge storage pvc receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-storage-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-storage-prepare \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" pvc",
+      "timeout": 1800
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Edge storage: verify",
+      "complete": "Edge storage verify receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-storage-prepare\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-storage-prepare \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" verify",
+      "timeout": 1800
+    }
+  ],
+  "complete_message": "Edge storage checks complete; stage receipts distinguish provisioning from verification-only runs. Application migration remains separate."
+}

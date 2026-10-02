@@ -15,10 +15,21 @@ Two tracks are prepared:
 - VMware evaluation track: prove BKC can PXE install or prepare an ESXi-style
   host from operator-supplied evaluation media, validate first boot, and
   optionally register it with a trial vCenter.
+- OpenShift transpose track (2026-09-05): PXE the same Trixie base, then
+  `trixie-openshift-host-prepare`. Do not migrate VMware guests. Reuse existing
+  BKC workload pipelines on the new host. See
+  `docs/openshift-transpose-plan-2026-09-05.md`.
 
 These tracks should share the same lower layers: BMC discovery, DHCP/PXE/HTTP
 delivery, one-shot boot intent, image checksum validation, installer events,
 first boot evidence, and BKC enrollment.
+
+Current host assignment:
+
+```text
+first R630    Debian/Trixie service-LAN PXE validation, OpenStack host prep path; iDRAC observed at 192.168.1.240
+second R630   experimental ESXi installer ISO boot path; iDRAC observed at 192.168.1.122
+```
 
 ## Delivery-Day Checklist
 
@@ -64,6 +75,41 @@ Neutron host packages, Open vSwitch, kernel module settings, and sysctl values,
 but leaves Neutron agent activation deferred until the control plane provider
 supplies RabbitMQ, auth, and ML2 configuration.
 
+The first useful cloud-level proof is not just that OpenStack packages exist. It
+is that BKC can authenticate to the OpenStack API, see Horizon, seed a small
+project, create network/compute primitives, and boot a smoke instance. Capture
+that boundary with `pipelines/openstack-lab-seed-and-validate/`.
+
+Seeded baseline:
+
+```text
+Horizon dashboard
+Keystone API credentials
+bkc-demo project
+bkc-demo-admin user
+provider-lab external network
+tenant-demo-net self-service network
+bkc.nano flavor
+cirros-bkc-smoke image
+bkc-demo-key keypair
+bkc-demo-allow-ssh-icmp security group
+bkc-openstack-smoke-01 instance
+```
+
+Once that path works, the validation loop should become:
+
+```text
+bare-metal reset
+  -> PXE base OS install
+  -> BKC firstboot enrollment
+  -> Trixie OpenStack host prep
+  -> selected OpenStack installer provider
+  -> Horizon/API validation
+  -> seed cloud primitives
+  -> launch smoke VM
+  -> record evidence
+```
+
 Before touching the R630s, BKC can smoke test the package/config path with
 `pipelines/trixie-openstack-package-smoke/` against a clone or reuse of the
 foo.bar SuiteCRM Trixie VM. That proves the repeatable install/config mechanics
@@ -83,9 +129,10 @@ The preferred DNS suffix is `lab.morgans.home.arpa`, not `.local`, because
 
 ## VMware Evaluation Preparation
 
-The VMware lane should keep repository data sanitized. VMware installation
-media, licenses, and evaluation entitlements are operator-supplied and should
-not be committed.
+The VMware lane is experimental at first. It should keep repository data
+sanitized while BKC explores ESXi installer-media handling, first boot, and
+management API validation. VMware installation media, licenses, and evaluation
+entitlements are operator-supplied and should not be committed.
 
 Current lab media reference:
 
@@ -114,10 +161,27 @@ physical_machine
 This keeps the enterprise demonstration track realistic without hard-coding
 VMware-specific assumptions into the core provisioning model.
 
+For the second host, the next required runtime fact is the provisioning NIC MAC.
+Once observed, add it to the runtime dictionary for
+`baremetal-vmware-trial-prepare` and keep the lane gated until the ISO checksum
+and one-shot boot intent validate.
+
+## Current Storage Assumption
+
+The first OpenStack host currently has three approximately 1 TB mechanical
+drives. For the first lab run, RAID5 is acceptable when capacity matters more
+than write performance. RAID1 plus a single scratch/data disk is the simpler
+fallback. RAID10 should become the preferred VM-heavy layout once four or more
+drives are available.
+
 ## Prepared Recipes
 
 - `pipelines/baremetal-openstack-lab-prepare/`
 - `pipelines/baremetal-vmware-trial-prepare/`
+- `pipelines/openstack-lab-seed-and-validate/`
+- `pipelines/trixie-openshift-host-prepare/`
+- `pipelines/trixie-openshift-package-smoke/`
+- `pipelines/baremetal-openshift-lab-prepare/`
 
 Both recipes are draft/review-first. They intentionally do not expose runnable
 install buttons until real BMC credentials, MAC addresses, image checksums, and

@@ -25,7 +25,7 @@ server arrives
 Expected first hardware:
 
 - Dell R630-class servers for OpenStack and VMware evaluation tracks.
-- Dell PowerConnect N3048 managed switch.
+- Dell Networking N2024 managed switch.
 - Existing `ns1` VM as the first DNS, route, DHCP/PXE, and image service anchor.
 - Workstation remains on home LAN DHCP with persistent lab routes and split DNS.
 
@@ -55,6 +55,20 @@ Keep the 10.1.x networks behind deliberate entry points:
 - `ns1`: route/DNS/PXE/image anchor.
 - `bastion-01`: SSH/operator entry point.
 - `nginx-edge-01`: browser/API reverse proxy into lab services.
+
+Current diagnostic split:
+
+```text
+192.168.1.0/24     temporary LAN-side PXE/service path
+10.x management    intended BMC/iDRAC path after switch/bridge validation
+```
+
+The first R630 successfully requested PXE on the LAN side and received
+`192.168.1.242` for MAC `80:18:44:de:fd:38` from `ns1` at `192.168.1.10`.
+Its iDRAC was later observed at `192.168.1.240` on temporary home LAN DHCP.
+That proves the PXE HTTP/TFTP service path and gives us first BMC contact. The
+BMC remains a separate node and should land on a 10.x management address once
+the dedicated management port is cabled and reachable.
 
 ## IPMI / iDRAC Bring-Up
 
@@ -90,9 +104,11 @@ BKC should validate BMC reachability before any destructive install. Power,
 boot-order, or virtual-media changes should stay gated until identity and MAC
 facts match.
 
-## N3048 Switch Bring-Up
+## N2024 Switch Bring-Up
 
-Treat the Dell PowerConnect N3048 as a managed resource, not passive cabling.
+Treat the Dell Networking N2024 as a managed resource, not passive cabling.
+The bottom label shows regulatory model `E04W`, regulatory type `E04W001`;
+Dell maps that regulatory identity to N2024.
 
 First-pass facts:
 
@@ -117,6 +133,38 @@ gi1/0/11   r630-openstack-01 PXE/host NIC
 gi1/0/12   r630-openstack-02 PXE/host NIC
 gi1/0/21   r630-vmware-01 PXE/host NIC
 ```
+
+Current observed switch evidence:
+
+```text
+r630-openstack-01 eno1 -> N2024 Gi1/0/11 by LLDP
+N2024 chassis MAC: f8:b1:56:65:33:06
+192.168.0.2 default management candidate: not reachable from r630-openstack-01
+  after temporarily adding 192.168.0.10/24 to eno1
+192.168.1.252 responded to ARP as 00:05:1b:31:85:20 and has SSH open
+192.168.1.253 responded to ARP as 94:b6:09:b8:ba:a5
+Neither ARP response matched the LLDP chassis MAC f8:b1:56:65:33:06
+Nmap from r630-openstack-01:
+  192.168.1.252 -> OpenSSH 9.2p1 Debian, common management ports closed
+  192.168.1.253 -> host up, common management ports filtered
+```
+
+Draft VLAN bank intent:
+
+```text
+VLAN 1  service/LAN/provisioning bank
+        temporary home LAN uplink, PXE, early service access
+
+VLAN 2  management bank
+        host management, BMC-adjacent control, future 10.1.1.0/24
+
+Gi1/0/1-12   initial VLAN 1 service/LAN/provisioning bank
+Gi1/0/13-24  initial VLAN 2 management bank
+```
+
+Do not apply the VLAN split until the switch management address, credentials,
+and backup/export path are confirmed. The first mutation pipeline should export
+the running configuration before changing VLANs or port modes.
 
 The first switch workflow should be read-only:
 
@@ -164,7 +212,8 @@ validation.passed
 Relevant review-first recipes:
 
 - `pipelines/openstack-lab-edge-network-prepare/`
-- `pipelines/n3048-switch-discovery-prepare/`
+- `pipelines/n3048-switch-discovery-prepare/` currently carries the legacy
+  folder name, but the pipeline metadata now models the switch as N2024/E04W.
 - `pipelines/ns1-lan-mac-pxe-prepare/`
 - `pipelines/baremetal-r630-pxe-validation/`
 - `pipelines/baremetal-openstack-lab-prepare/`

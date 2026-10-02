@@ -1,0 +1,42 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "edge-monitoring-migrate",
+  "name": "Edge \u2014 migrate monitoring to persistent Kubernetes",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "edge-monitoring-migrate",
+  "resource_class": "slow",
+  "summary": "Preserve dashboards and telemetry data, stream quiesced files to retained PVCs, deploy monitoring and new node collectors, verify writes/queries and retain existing endpoints.",
+  "inputs": {
+    "action": {
+      "type": "select",
+      "default": "apply",
+      "options": [
+        "apply",
+        "dashboards",
+        "verify"
+      ],
+      "required": false
+    },
+    "start_at": {
+      "type": "select",
+      "default": "prepare",
+      "options": [
+        "prepare",
+        "migrate",
+        "collectors",
+        "publish",
+        "verify"
+      ],
+      "required": false
+    }
+  },
+  "stages": [
+    "prepare",
+    "migrate",
+    "collectors",
+    "publish",
+    "verify"
+  ]
+}

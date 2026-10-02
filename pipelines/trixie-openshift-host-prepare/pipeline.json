@@ -1,0 +1,175 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "trixie-openshift-host-prepare",
+  "name": "Trixie OpenShift Host Prepare",
+  "status": "draft",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "trixie-openshift-host-prepare",
+  "summary": "Post-enrollment Trixie prep shared by the PVE clone smoke and the later server2 PXE cut. Lead is kube1.lab.auzietek.com. Workers join without the control-plane mix.",
+  "tags": [
+    "bkc",
+    "debian",
+    "trixie",
+    "openshift",
+    "kubernetes",
+    "postinstall",
+    "draft"
+  ],
+  "targets": {
+    "tenant": "tenant:lab",
+    "profile": "node:provisioning_profile:openshift-base-os",
+    "lead": "node:host:kube1.lab.auzietek.com"
+  },
+  "inputs": {
+    "tenant_slug": {"required": true, "default": "lab"},
+    "cluster_role": {"required": false, "default": "lead"},
+    "enable_package_install": {"required": false, "default": false},
+    "enable_root_login": {"required": false, "default": false},
+    "enable_claim_slot": {"required": false, "default": false},
+    "enable_release_member_ips": {"required": false, "default": false},
+    "enable_k8s_standup": {"required": false, "default": false},
+    "enable_k8s_join": {"required": false, "default": false},
+    "enable_k8s_validate": {"required": false, "default": false},
+    "expect_workers": {"required": false, "default": false},
+    "k8s_join_cmd": {"required": false, "default": ""},
+    "smoke_mode": {"required": false, "default": false},
+    "enable_oc_clients": {"required": false, "default": false}
+  },
+  "stages": [
+    {
+      "id": "load-openshift-host-intent",
+      "action": "recipe.intent.load",
+      "transport": "internal",
+      "risk": "low",
+      "with": {
+        "tenant_slug": "${inputs.tenant_slug}",
+        "defaults": "defaults.json"
+      }
+    },
+    {
+      "id": "prepare-openshift-host-packages",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.prepare_script}",
+        "enabled": "${inputs.enable_package_install}",
+        "environment": {
+          "BKC_OPENSHIFT_PACKAGES": "${dictionary.openshift_host_packages}",
+          "BKC_OPENSHIFT_SMOKE_MODE": "${inputs.smoke_mode}"
+        }
+      },
+      "timeout_seconds": 1200
+    },
+    {
+      "id": "enable-root-login",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.root_login_script}",
+        "enabled": "${inputs.enable_root_login}"
+      },
+      "timeout_seconds": 120
+    },
+    {
+      "id": "claim-kube-slot",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.claim_lead_script}",
+        "enabled": "${inputs.enable_claim_slot}",
+        "environment": {
+          "BKC_CLUSTER_ROLE": "${dictionary.cluster_role}",
+          "BKC_CLAIM_MEMBER_IPS": "${dictionary.claim_member_ips}",
+          "BKC_KUBE1_IP": "${dictionary.kube1_ip}",
+          "BKC_KUBE2_IP": "${dictionary.kube2_ip}",
+          "BKC_KUBE3_IP": "${dictionary.kube3_ip}"
+        }
+      },
+      "timeout_seconds": 120
+    },
+    {
+      "id": "release-kube-member-ips",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.release_member_ip_script}",
+        "enabled": "${inputs.enable_release_member_ips}"
+      },
+      "timeout_seconds": 60
+    },
+    {
+      "id": "standup-kube1-lead",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "high",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.standup_lead_script}",
+        "enabled": "${inputs.enable_k8s_standup}",
+        "environment": {
+          "BKC_K8S_ADVERTISE_ADDR": "${dictionary.kube1_ip}",
+          "BKC_K8S_API_FQDN": "${dictionary.kube1_fqdn}"
+        }
+      },
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "join-kube-worker",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "high",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.join_worker_script}",
+        "enabled": "${inputs.enable_k8s_join}",
+        "environment": {
+          "BKC_K8S_NODE_NAME": "${dictionary.fqdn}",
+          "BKC_K8S_NODE_IP": "${dictionary.node_ip}",
+          "BKC_K8S_JOIN_CMD": "${inputs.k8s_join_cmd}"
+        }
+      },
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "validate-k8s-smoke",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "low",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.validate_k8s_script}",
+        "enabled": "${inputs.enable_k8s_validate}",
+        "environment": {
+          "BKC_K8S_EXPECT_WORKERS": "${inputs.expect_workers}",
+          "BKC_K8S_ADVERTISE_ADDR": "${dictionary.kube1_ip}",
+          "BKC_K8S_API_FQDN": "${dictionary.kube1_fqdn}"
+        }
+      },
+      "timeout_seconds": 180
+    },
+    {
+      "id": "validate-openshift-host-readiness",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "low",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.validate_script}",
+        "environment": {
+          "BKC_OPENSHIFT_SMOKE_MODE": "${inputs.smoke_mode}"
+        }
+      },
+      "timeout_seconds": 180
+    }
+  ],
+  "notes": "Same script set for PVE clones today and server2 PXE later. FQDNs: kube1/2/3.lab.auzietek.com. Workers do not run the lead mix. Side path: ansible/site.yml. R730 build host uses defaults-r730-build-host.json: packages only, no kubeadm, no IP claim, no docker.io replace, no swapoff, no CRM purge."
+}

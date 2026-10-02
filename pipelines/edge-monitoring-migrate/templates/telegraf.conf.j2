@@ -1,0 +1,28 @@
+[agent]
+  interval = "15s"
+  flush_interval = "15s"
+  hostname = "{{ hostname }}"
+[global_tags]
+  cluster = "{{ cluster }}"
+[[outputs.prometheus_client]]
+  listen = "{{ address }}:9273"
+  metric_version = 2
+[[inputs.cpu]]
+  percpu = true
+  totalcpu = true
+[[inputs.mem]]
+[[inputs.disk]]
+  ignore_fs = ["tmpfs", "devtmpfs", "overlay", "squashfs"]
+[[inputs.diskio]]
+[[inputs.kernel]]
+[[inputs.net]]
+[[inputs.processes]]
+[[inputs.system]]
+[[inputs.swap]]
+{% if address == '192.168.1.14' %}
+[[inputs.http_response]]
+  urls = ["https://bkc.lab.auzietek.com/ready", "https://bkc-okd.lab.auzietek.com/ready", "https://rx-okd.lab.auzietek.com/readyz", "https://rx-api-okd.lab.auzietek.com/readyz"]
+  method = "GET"
+  response_timeout = "5s"
+  response_status_code = 200
+{% endif %}

@@ -1,0 +1,27 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "okd-project-zones",
+  "name": "OKD \u2014 Shared services, operations and workstations",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "okd-project-zones",
+  "resource_class": "normal",
+  "summary": "Render, stage and apply three project budgets; verify quota admission without launching workloads.",
+  "inputs": {
+    "action": {
+      "required": false,
+      "default": "apply",
+      "type": "select",
+      "options": [
+        "apply",
+        "verify"
+      ]
+    }
+  },
+  "stages": [
+    "prepare",
+    "apply",
+    "verify"
+  ]
+}

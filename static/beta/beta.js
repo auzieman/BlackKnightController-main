@@ -273,6 +273,9 @@
         },
     });
 
+
+
+
     function seedMissingPositions(payload) {
         const nodes = payload.nodes || [];
         let index = 0;
@@ -1388,18 +1391,42 @@ ${data.label || data.id || ""}`;
         button.textContent = "Preparing…";
         setReadyTray("", "Preparing Draw.io export…");
         try {
-            const response = await fetch("/resources/graph/export-drawio", {
+            const response = await fetch("/resources/graph/export-drawio/jobs", {
                 method: "POST",
                 credentials: "same-origin",
                 headers: Object.assign({ "Content-Type": "application/json", Accept: "application/json" }, csrfHeader()),
                 body: JSON.stringify({
                     mode: "operational",
                     elements: visibleExportPayload(),
+                    viewport: cy ? { zoom: cy.zoom(), pan: cy.pan() } : {},
                 }),
             });
-            const result = await response.json().catch(() => ({}));
+            let result = await response.json().catch(() => ({}));
             if (!response.ok) {
                 throw new Error(result.detail || result.error || `Draw.io export failed with HTTP ${response.status}`);
+            }
+            const jobId = result.id || result.job_id;
+            if (jobId && result.status !== "ready" && result.status !== "failed") {
+                button.textContent = "Rendering…";
+                for (let attempt = 0; attempt < 90; attempt += 1) {
+                    await new Promise((resolve) => window.setTimeout(resolve, 1500));
+                    const statusResponse = await fetch(`/resources/graph/export-drawio/jobs/${encodeURIComponent(jobId)}`, {
+                        method: "GET",
+                        credentials: "same-origin",
+                        headers: Object.assign({ Accept: "application/json" }, csrfHeader()),
+                    });
+                    result = await statusResponse.json().catch(() => ({}));
+                    if (!statusResponse.ok) {
+                        throw new Error(result.detail || result.error || `Draw.io status failed with HTTP ${statusResponse.status}`);
+                    }
+                    setReadyTray("", `Preparing Draw.io export… ${escapeHtml(result.status || "queued")} · scene ${escapeHtml(result.scene_hash || "")}`);
+                    if (result.status === "ready" || result.status === "failed") {
+                        break;
+                    }
+                }
+            }
+            if (result.status === "failed") {
+                throw new Error(result.error || "Draw.io export job failed");
             }
             if (!result.artifact_url) {
                 throw new Error("Draw.io export finished but did not return an artifact URL");
@@ -1412,9 +1439,9 @@ ${data.label || data.id || ""}`;
             document.body.appendChild(download);
             download.click();
             download.remove();
-            setReadyTray("ready", `Draw.io artifact ready · <a href="${escapeHtml(result.artifact_url)}" target="_blank" rel="noopener">open</a> · <a href="${escapeHtml(result.artifact_url)}" download>download</a> · scene ${escapeHtml(result.scene_hash || "")}`);
+            setReadyTray("ready", `Draw.io artifact ready · <a href="${escapeHtml(result.artifact_url)}" target="_blank" rel="noopener">open</a> · <a href="${escapeHtml(result.artifact_url)}" download>download</a> · job ${escapeHtml(result.id || result.job_id || "")} · scene ${escapeHtml(result.scene_hash || "")}`);
             actionTitle.textContent = "Draw.io export ready";
-            actionCopy.textContent = "BKC exported the visible resource scene as an editable diagrams.net artifact and asked the browser to download it.";
+            actionCopy.textContent = "BKC exported the visible /resources scene as an editable diagrams.net artifact from a snapshotted job.";
             actionPayload.innerHTML = `<code>${syntaxJson(result)}</code>`;
         } catch (error) {
             console.error("BKC Draw.io export failed", error);
@@ -1448,7 +1475,7 @@ ${data.label || data.id || ""}`;
                     height: Math.max(950, cy.height() * 2),
                     max_nodes: 70,
                     model,
-                    ollama_host: "10.20.0.240",
+                    ollama_host: "10.20.0.130",
                 }),
             });
             const result = await response.json().catch(() => ({}));
@@ -1897,4 +1924,44 @@ ${data.label || data.id || ""}`;
     }
 
     if (relationshipCard) enableCardDrag(relationshipCard);
+    // BKC_THEME_GRAPH_BEGIN
+    const originalThemeStyles = cy.style().json();
+    function syncGraphTheme() {
+        const light = document.documentElement.dataset.theme === "auzietek-light";
+        const additions = light ? [
+            { selector: "edge", style: { color: "#334155", "text-background-color": "#fffdf8", "text-outline-color": "#fffdf8" } },
+            { selector: "edge:not(:selected):not(.focus-neighbor):not(.focus-root):not(.search-path)", style: { "line-color": "#65758a", "target-arrow-color": "#65758a" } },
+            { selector: ":parent", style: { "border-color": "#566b80", "border-opacity": 0.6 } },
+            { selector: ":parent.focus-neighbor, :parent.focus-root", style: { color: "#334155", "text-outline-color": "#fffdf8", "text-opacity": 1 } }
+        ] : [];
+        cy.style().fromJson(originalThemeStyles.concat(additions)).update();
+    }
+    syncGraphTheme();
+    document.addEventListener("bkc:themechange", syncGraphTheme);
+    // BKC_THEME_GRAPH_END
+    // BKC_KUBE_GRAPH_BEGIN
+    Object.assign(expansionPacks, elements.inventoryPacks || {});
+    // Old curated ESXi expansion must not override observed server2 ownership.
+    const okdRoot = (elements.nodes || []).find(n => n.data.id === 'kube:okd-server2:cluster');
+    if (okdRoot) {
+        Object.values(expansionPacks).forEach(pack => {
+            (pack.nodes || []).forEach(data => {
+                if (data.id === 'host:server2') Object.assign(data, {
+                    label: 'server2\nOKD', platform: 'OpenShift / OKD', role: 'Native Kubernetes workloads',
+                    ip: '10.20.0.241', breadcrumb: 'server2 › OKD', last_seen: okdRoot.data['captured at']
+                });
+            });
+        });
+        expansionPacks['host:server2'] = { summary: 'Observed server2 OKD inventory.', nodes: [okdRoot.data], edges: [['host:server2',okdRoot.data.id,'hosts']] };
+        const server = cy.getElementById('host:server2');
+        if (server.length) server.data({ label: 'server2\nOKD', platform: 'OpenShift / OKD', ip: '10.20.0.241', role: 'Native Kubernetes workloads', iconLabel:'▤\nserver2\nOKD' });
+    }
+    cy.on('tap', 'node', event => {
+        const data = event.target.data();
+        if (data.inventory) openCurrent.href = data.kind === 'inventory-group'
+            ? '/inventory?q=' + encodeURIComponent(data.cluster)
+            : '/inventory?resource=' + encodeURIComponent(data.id);
+    });
+    markExpandableNodes();
+    // BKC_KUBE_GRAPH_END
 })();

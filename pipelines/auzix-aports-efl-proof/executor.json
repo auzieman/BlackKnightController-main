@@ -1,0 +1,26 @@
+{
+  "format": "bkc-dynamic-workflow-v1",
+  "workflow": "auzix-aports-efl-proof",
+  "supports_undeploy": false,
+  "complete_message": "Alpine aports EFL proof completed; receipt records package output and log paths.",
+  "stage_plan": [
+    {
+      "name": "build-efl-from-aports",
+      "transport": "render-stage-execute",
+      "kind": "render-stage-execute",
+      "target": "auzix-r730-build",
+      "active": "Rendering and running the Alpine aports EFL proof on the R730 build host.",
+      "complete": "Rendered EFL proof script completed and wrote its receipt.",
+      "timeout": 7200,
+      "with": {
+        "template": "templates/run-aports-efl-proof.sh.j2",
+        "target": "auzix-r730-build",
+        "remote_path": "/tmp/bkc-runs/${run_id}/run-aports-efl-proof.sh",
+        "mode": "0755",
+        "execute": true,
+        "cleanup": "{{ inputs.cleanup | default(false) }}",
+        "command": "BKC_RUN_ID={{ run_id | shquote }} AUZIX_CONTAINER_RUN_ID={{ inputs.validation_id | shquote }} AUZIX_APORTS_EFL_WORKDIR={{ inputs.workdir | default('/var/lib/auzix-build/alpine-aports-e') | shquote }} AUZIX_APORTS_EFL_CONTAINER={{ inputs.container | default('auzix-alpine-aports-e-shell') | shquote }} /tmp/bkc-runs/${run_id}/run-aports-efl-proof.sh"
+      }
+    }
+  ]
+}

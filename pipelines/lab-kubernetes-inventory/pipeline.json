@@ -1,0 +1,16 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "lab-kubernetes-inventory",
+  "name": "Lab \u2014 Kubernetes and OpenShift inventory",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "lab-kubernetes-inventory",
+  "summary": "Read-only discovery of server2 OKD and edge Kubernetes; publish tenant inventory with ownership, placement, routes and storage relationships.",
+  "stages": [
+    "collect",
+    "publish",
+    "enable",
+    "verify"
+  ]
+}

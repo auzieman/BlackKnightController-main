@@ -1,0 +1,235 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [
+    {
+      "title": "Detailed lab topology",
+      "type": "link",
+      "url": "/d/bkc-lab-topology"
+    },
+    {
+      "title": "Lab overview",
+      "type": "link",
+      "url": "/d/bkc-kubernetes-lab"
+    },
+    {
+      "title": "Rx demo",
+      "type": "link",
+      "url": "/d/rx-demo-overview"
+    }
+  ],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 18,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "content": "flowchart TB\n user[\"Operator laptop<br/>Browser / oc / kubectl\"] --> edge[\"Edge / 192.168.1.15<br/>Nginx TLS + Portainer\"]\n user --> ns1[\"ns1 / .1.10 + 10.20.0.10<br/>DNS / PXE / NFS / relays\"]\n edge --> primary[\"R630 OpenStack / 10.20.0.240<br/>5 Swarm VMs / primary BKC at .232\"]\n edge --> kube[\"Edge Trixie Kubernetes<br/>kube1 .14 / kube2 .59 / kube3 .239\"]\n edge --> okd[\"Server2 OKD / 10.20.0.241<br/>Native BKC + rx-demo + registry\"]\n ns1 --> okd\n ns1 --> factory[\"R730 AI factory / 10.20.0.130\"]\n kube --> monitor[\"Grafana / Prometheus / Loki / Tempo<br/>Retained PVCs / 7-day telemetry\"]\n pve[\"Proxmox / 192.168.1.9<br/>VM and storage platform\"] -. storage foundation .-> kube\n",
+        "escapeSpecialChars": false,
+        "maxDataRows": 100
+      },
+      "pluginVersion": "11.1.4",
+      "targets": [],
+      "title": "Lab compute placement",
+      "type": "neildengg-grafmaid-panel"
+    },
+    {
+      "id": 3,
+      "title": "Native BKC pods ready",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(kube_pod_status_ready{cluster=\"okd-server2\",namespace=\"bkc-operations\",condition=\"true\"})",
+          "legendFormat": "{{host}} {{cluster}} {{pod}} {{container}} {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "Native BKC CPU cores",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(pod,container) (rate(container_cpu_usage_seconds_total{cluster=\"okd-server2\",namespace=\"bkc-operations\",container!=\"\",container!=\"POD\"}[5m]))",
+          "legendFormat": "{{host}} {{cluster}} {{pod}} {{container}} {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "cores"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "Native BKC memory",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(pod,container) (container_memory_working_set_bytes{cluster=\"okd-server2\",namespace=\"bkc-operations\",container!=\"\",container!=\"POD\"})",
+          "legendFormat": "{{host}} {{cluster}} {{pod}} {{container}} {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "Fallback Swarm BKC CPU",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(com_docker_swarm_service_name) (docker_container_cpu_usage_percent{com_docker_swarm_service_name=~\"blackknight_.*\"})",
+          "legendFormat": "{{host}} {{cluster}} {{pod}} {{container}} {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "BKC primary and native HTTP readiness (1 = HTTP 200)",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "http_response_response_status_code_match{server=~\"https://bkc.*\"}",
+          "legendFormat": "{{server}}"
+        }
+      ],
+      "description": "HTTPS readiness checks from edge kube1; this measures endpoint readiness, not internal OpenStack container health."
+    }
+  ],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "activity",
+    "bkc",
+    "blackknight"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "BlackKnightController activity",
+  "uid": "bfppoy5unfpxcf",
+  "version": 7,
+  "weekStart": "",
+  "description": "Primary BKC remains on OpenStack (bkc.lab). These native metrics cover bkc-okd.lab; fallback Swarm telemetry is shown separately. Kubernetes container log shipping is not yet installed."
+}

@@ -1527,3 +1527,22 @@ def test_resource_graph_includes_action_catalog_resources(monkeypatch):
         and relationship["target_id"] == "action:ssh.nfs.ensure_mounts"
         for relationship in graph["relationships"]
     )
+
+
+def test_lab_bringup_health_gate_has_executable_dependency_order(monkeypatch):
+    pipeline = pipeline_by_id("lab-bringup-health-gate")
+    assert pipeline is not None
+    repository_root = Path(__file__).resolve().parents[1]
+    monkeypatch.setenv("BKC_PIPELINE_FOLDERS_PATH", str(repository_root / "pipelines"))
+    assert workflow_is_supported(pipeline["workflow"])
+    stages = workflow_stage_definitions(pipeline["workflow"])
+    assert [stage["name"] for stage in stages] == [
+        "verify-edge-control-paths",
+        "request-known-host-power-on",
+        "wait-for-hypervisor-control-planes",
+        "verify-openstack-cold-start-reconcile",
+        "enforce-edge-private-route-owner",
+        "start-esxi-dependent-guests",
+        "wait-for-dependent-services",
+    ]
+    assert all(stage["kind"] == "local-command" for stage in stages)

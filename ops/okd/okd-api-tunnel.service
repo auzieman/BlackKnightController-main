@@ -1,0 +1,16 @@
+[Unit]
+Description=BKC lab OKD API tunnel through ns1
+StartLimitIntervalSec=0
+
+[Service]
+Environment=BKC_BASTION=lab-ns1
+Environment=BKC_API_HOST=10.20.0.241
+Environment=BKC_API_PORT=6443
+Environment=BKC_LOCAL_PORT=16443
+EnvironmentFile=-%h/.config/bkc/okd-api-tunnel.env
+ExecStart=/usr/bin/ssh -NT -o BatchMode=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=10 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:${BKC_LOCAL_PORT}:${BKC_API_HOST}:${BKC_API_PORT} ${BKC_BASTION}
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

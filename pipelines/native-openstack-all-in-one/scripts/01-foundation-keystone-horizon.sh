@@ -130,13 +130,20 @@ allowed_hosts = [
     'r630-openstack-01',
     'r630-openstack-01.lab.auzietek.com',
     'swarm1.lab.auzietek.com',
+    'edge.lab.auzietek.com',
+    'openstack.lab.auzietek.com',
+    'horizon.lab.auzietek.com',
     '192.168.1.15',
     'localhost',
+    '127.0.0.1',
 ]
 csrf_trusted_origins = [
     'http://swarm1.lab.auzietek.com:8082',
     'http://192.168.1.15:8082',
     f'http://{address}',
+    'https://openstack.lab.auzietek.com',
+    'https://horizon.lab.auzietek.com',
+    'https://edge.lab.auzietek.com',
 ]
 path = Path('/etc/openstack-dashboard/local_settings.py')
 text = path.read_text()

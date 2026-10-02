@@ -30,6 +30,15 @@
     return token ? { "X-CSRFToken": token } : {};
   }
 
+  function escapeHtml(value) {
+    return String(value || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function normalizeElements(elements) {
     if (!elements || typeof elements !== "object") {
       return [];
@@ -719,6 +728,129 @@
     });
   }
 
+  function visibleExportPayload(cy) {
+    const visibleNodes = cy.nodes().filter(function (node) {
+      return node.visible();
+    });
+    const visibleNodeIds = new Set(visibleNodes.map(function (node) {
+      return node.id();
+    }));
+    const visibleEdges = cy.edges().filter(function (edge) {
+      return edge.visible() && visibleNodeIds.has(edge.source().id()) && visibleNodeIds.has(edge.target().id());
+    });
+    return {
+      nodes: visibleNodes.map(function (node) {
+        return {
+          data: Object.assign({}, node.data()),
+          position: Object.assign({}, node.position()),
+          selected: node.selected(),
+        };
+      }),
+      edges: visibleEdges.map(function (edge) {
+        return {
+          data: Object.assign({}, edge.data()),
+          selected: edge.selected(),
+        };
+      }),
+    };
+  }
+
+  async function waitForDrawioJob(jobId, options, onStatus) {
+    const statusBase = (options.drawioExportStatusEndpoint || options.drawioExportEndpoint || "/resources/graph/export-drawio/jobs").replace(/\/$/, "");
+    for (let attempt = 0; attempt < 90; attempt += 1) {
+      await new Promise(function (resolve) {
+        window.setTimeout(resolve, 1500);
+      });
+      const response = await window.fetch(`${statusBase}/${encodeURIComponent(jobId)}`, {
+        method: "GET",
+        headers: Object.assign({ Accept: "application/json" }, csrfHeader(), options.fetchHeaders || {}),
+        credentials: "same-origin",
+      });
+      const payload = await response.json().catch(function () {
+        return {};
+      });
+      if (!response.ok) {
+        throw new Error(payload.detail || payload.error || `Draw.io status failed with HTTP ${response.status}`);
+      }
+      if (typeof onStatus === "function") {
+        onStatus(payload);
+      }
+      if (payload.status === "ready" || payload.status === "failed") {
+        return payload;
+      }
+    }
+    throw new Error("Draw.io export timed out waiting for the worker");
+  }
+
+  function installDrawioExportControl(cy, options) {
+    if (!options.drawioExportSelector || !options.drawioExportEndpoint) {
+      return;
+    }
+    const button = document.querySelector(options.drawioExportSelector);
+    const status = document.getElementById("cy-status");
+    if (!button) {
+      return;
+    }
+    function setExportStatus(message) {
+      if (status) {
+        status.innerHTML = message || "";
+      }
+    }
+    button.addEventListener("click", async function () {
+      const originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = "Preparing…";
+      setExportStatus("Preparing Draw.io export…");
+      try {
+        const response = await window.fetch(options.drawioExportEndpoint, {
+          method: "POST",
+          headers: Object.assign(
+            { "Content-Type": "application/json", Accept: "application/json" },
+            csrfHeader(),
+            options.fetchHeaders || {}
+          ),
+          credentials: "same-origin",
+          body: JSON.stringify({
+            mode: "operational",
+            layout_mode: "cytoscape-visible",
+            elements: visibleExportPayload(cy),
+            viewport: { zoom: cy.zoom(), pan: cy.pan() },
+          }),
+        });
+        let payload = await response.json().catch(function () {
+          return {};
+        });
+        if (!response.ok) {
+          throw new Error(payload.detail || payload.error || `Draw.io export failed with HTTP ${response.status}`);
+        }
+        const jobId = payload.id || payload.job_id;
+        if (jobId && payload.status !== "ready" && payload.status !== "failed") {
+          button.textContent = "Rendering…";
+          payload = await waitForDrawioJob(jobId, options, function (job) {
+            setExportStatus(`Preparing Draw.io export… ${escapeHtml(job.status || "queued")} · scene ${escapeHtml(job.scene_hash || "")}`);
+          });
+        }
+        if (payload.status === "failed") {
+          throw new Error(payload.error || "Draw.io export job failed");
+        }
+        if (!payload.artifact_url) {
+          throw new Error("Draw.io export finished but did not return an artifact URL");
+        }
+        button.textContent = "Draw.io ready";
+        setExportStatus(`Draw.io ready · <a href="${escapeHtml(payload.artifact_url)}" target="_blank" rel="noopener">open</a> · <a href="${escapeHtml(payload.artifact_url)}" download>download</a> · scene ${escapeHtml(payload.scene_hash || "")}`);
+      } catch (error) {
+        console.error("BKC Draw.io export failed", error);
+        button.textContent = "Export failed";
+        setExportStatus(`Draw.io export failed · ${escapeHtml(error.message || error)}`);
+      } finally {
+        window.setTimeout(function () {
+          button.disabled = false;
+          button.textContent = originalText;
+        }, 3200);
+      }
+    });
+  }
+
   function nodeMatchesText(node, query) {
     if (!query) {
       return true;
@@ -1112,6 +1244,7 @@
     installLayoutControls(cy, config);
     installViewportControls(cy, config);
     installAiLayoutControl(cy, config);
+    installDrawioExportControl(cy, config);
     installFilterControls(cy, config);
     cy.ready(function () {
       window.setTimeout(function () {

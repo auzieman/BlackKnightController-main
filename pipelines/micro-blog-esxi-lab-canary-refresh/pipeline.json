@@ -1,13 +1,13 @@
 {
   "format": "bkc-pipeline-v1",
   "id": "micro-blog-esxi-lab-canary-refresh",
-  "name": "MICROBLOG OPS 20 — Refresh ESXi Lab Canary From Repo Commit",
+  "name": "MICROBLOG 10 — Refresh Runtime / Theme",
   "status": "candidate",
   "workflow": "micro-blog-esxi-lab-canary-refresh",
   "resource_class": "standard",
   "owner": "micro-blog",
   "repo": "BlackKnightController",
-  "summary": "Refresh the existing ESXi Docker Swarm micro-blog lab canary from a pinned repo commit by building a fresh UI image, pushing it through the lab registry path, updating the Swarm service, syncing content, validating proof strings, and writing a receipt.",
+  "summary": "Refresh the existing ESXi Docker Swarm micro-blog lab canary runtime from a pinned repo commit by building a fresh UI image, pushing it through the lab registry path, updating the Swarm service, syncing content, validating proof strings, and writing a receipt. Use this only when code, theme, templates, CSS, or image content changed.",
   "tags": [
     "micro-blog",
     "esxi",

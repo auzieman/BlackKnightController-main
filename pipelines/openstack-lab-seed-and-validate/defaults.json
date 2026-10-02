@@ -16,19 +16,58 @@
     "reader"
   ],
   "provider_network": {
-    "name": "provider-lab",
+    "name": "lab-service-provider",
     "type": "flat",
-    "physical_network": "physnet1",
+    "physical_network": "provider",
     "external": true,
     "shared": true,
-    "subnet_name": "provider-lab-subnet",
-    "cidr": "192.168.1.0/24",
-    "gateway": "192.168.1.1",
-    "allocation_pool_start": "192.168.1.210",
-    "allocation_pool_end": "192.168.1.229",
+    "subnet_name": "lab-service-provider-v4",
+    "cidr": "10.20.0.0/24",
+    "gateway": "10.20.0.10",
+    "allocation_pools": [
+      {
+        "start": "10.20.0.232",
+        "end": "10.20.0.239"
+      },
+      {
+        "start": "10.20.0.243",
+        "end": "10.20.0.253"
+      }
+    ],
     "dns_nameservers": [
-      "192.168.1.10",
+      "10.20.0.10",
       "1.1.1.1"
+    ],
+    "ns1_dhcp_ledger": "/etc/dhcp/dhcpd.d/bkc-service-statics.conf",
+    "reserved_addresses": [
+      {
+        "ip": "10.20.0.230",
+        "purpose": "direct provider/service port for bkc-swarm-mgr-01"
+      },
+      {
+        "ip": "10.20.0.231",
+        "purpose": "tenant-demo-router external/SNAT address"
+      },
+      {
+        "ip": "10.20.0.232",
+        "purpose": "first floating/service IP, currently micro-blog-os"
+      },
+      {
+        "ip": "10.20.0.240",
+        "purpose": "server1 OpenStack management alias; excluded from allocation pools"
+      },
+      {
+        "ip": "10.20.0.241",
+        "purpose": "server2 provisioning reservation; excluded from allocation pools"
+      },
+      {
+        "ip": "10.20.0.242",
+        "purpose": "Kolla external/public reservation; excluded from allocation pools"
+      },
+      {
+        "ip": "10.20.0.254",
+        "purpose": "IPFire GREEN address; excluded from allocation pools"
+      }
     ]
   },
   "self_service_network": {
@@ -106,7 +145,21 @@
   "edge_validation_urls": [
     "http://swarm1.lab.auzietek.com:8081/",
     "http://swarm1.lab.auzietek.com:8082/",
+    "http://edge.lab.auzietek.com:8090/",
     "http://swarm1.lab.auzietek.com:8085/d/bfppoy5unfpxcf/blackknightcontroller-activity?orgId=1&refresh=30s"
+  ],
+  "floating_services": [
+    {
+      "name": "micro-blog-os",
+      "floating_ip": "10.20.0.232",
+      "target_server": "bkc-swarm-mgr-01",
+      "target_fixed_ip": "172.24.10.183",
+      "ports": [
+        18080,
+        18081
+      ],
+      "edge_url": "http://edge.lab.auzietek.com:8090/"
+    }
   ],
   "enable_openstack_seed": false,
   "enable_smoke_instance": false,

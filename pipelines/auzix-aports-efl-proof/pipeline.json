@@ -1,0 +1,25 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "auzix-aports-efl-proof",
+  "name": "AUZiX 33 — Alpine Aports EFL Proof",
+  "repo": "BlackKnightController",
+  "workflow": "auzix-aports-efl-proof",
+  "resource_class": "slow",
+  "status": "candidate",
+  "tags": ["auzix", "alpine", "aports", "efl", "render-stage-execute"],
+  "summary": "Render, stage, execute, and receipt an Alpine aports EFL build proof on the R730 build host.",
+  "inputs": {
+    "validation_id": {"required": true, "default": "efl-aports-proof-r1"},
+    "cleanup": {"required": false, "default": false},
+    "workdir": {"required": false, "default": "/var/lib/auzix-build/alpine-aports-e"},
+    "container": {"required": false, "default": "auzix-alpine-aports-e-shell"}
+  },
+  "stages": [
+    {"id": "build-efl-from-aports", "action": "artifact.render_stage_execute", "transport": "bkc-ssh", "risk": "medium", "timeout_seconds": 7200}
+  ],
+  "outputs": {
+    "receipt": "/var/lib/auzix-build/receipts/aports-efl-<validation_id>.receipt",
+    "log": "/var/lib/auzix-build/alpine-aports-e/logs/efl-abuild-<validation_id>.log",
+    "apk_list": "/var/lib/auzix-build/alpine-aports-e/logs/efl-apks-<validation_id>.txt"
+  }
+}

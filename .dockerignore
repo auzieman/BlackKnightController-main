@@ -4,6 +4,7 @@ __pycache__/
 *.pyd
 .git/
 .gitignore
+keys/
 .pytest_cache/
 venv/
 .venv/

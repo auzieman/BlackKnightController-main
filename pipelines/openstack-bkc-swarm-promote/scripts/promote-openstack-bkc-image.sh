@@ -5,7 +5,8 @@ portainer_url="${PORTAINER_URL:-https://127.0.0.1:9443}"
 portainer_user="${PORTAINER_USER:-admin}"
 endpoint_id="${PORTAINER_ENDPOINT_ID:-6}"
 image="${BKC_PROMOTE_IMAGE:-192.168.1.15:5001/blackknightcontroller/bkc:pipeline-drawio-fontbind-20260802101739}"
-services_csv="${BKC_PROMOTE_SERVICES:-bkc-alt_bkc,bkc-alt_worker}"
+services_csv="${BKC_PROMOTE_SERVICES:-bkc-alt_bkc,bkc-alt_worker,bkc-alt_slow-worker}"
+ollama_host="${BKC_OLLAMA_HOST:-10.20.0.130}"
 
 if [[ -z "${PORTAINER_PASSWORD:-}" ]]; then
   echo "PORTAINER_PASSWORD is required in the runtime environment." >&2
@@ -54,14 +55,18 @@ while IFS=$'\t' read -r service_name service_id version; do
   echo "promote_service name=${service_name} image=${image}"
   curl -ksS "${portainer_url}/api/endpoints/${endpoint_id}/docker/services/${service_id}" \
     -H "Authorization: Bearer ${token}" > "${tmpdir}/${service_name}.json"
-  python3 - "${tmpdir}/${service_name}.json" "${tmpdir}/${service_name}.update.json" "${image}" <<'PY'
+  python3 - "${tmpdir}/${service_name}.json" "${tmpdir}/${service_name}.update.json" "${image}" "${ollama_host}" <<'PY'
 import json
 import sys
 
-src, dst, image = sys.argv[1:]
+src, dst, image, ollama_host = sys.argv[1:]
 service = json.load(open(src))
 spec = service["Spec"]
 spec["TaskTemplate"]["ContainerSpec"]["Image"] = image
+env = list(spec["TaskTemplate"]["ContainerSpec"].get("Env") or [])
+env = [item for item in env if not item.startswith("BKC_OLLAMA_HOST=")]
+env.append(f"BKC_OLLAMA_HOST={ollama_host}")
+spec["TaskTemplate"]["ContainerSpec"]["Env"] = env
 json.dump(spec, open(dst, "w"), separators=(",", ":"))
 PY
   curl -ksS -X POST \
@@ -71,4 +76,4 @@ PY
     --data-binary @"${tmpdir}/${service_name}.update.json" >/dev/null
 done < "${tmpdir}/service-map.tsv"
 
-echo "promotion_requested image=${image}"
+echo "promotion_requested image=${image} ollama_host=${ollama_host}"

@@ -1,0 +1,116 @@
+{
+  "workflow": "okd-server2-storage-migrate",
+  "supports_undeploy": false,
+  "settings_optional": true,
+  "stage_plan": [
+    {
+      "name": "prepare",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: prepare",
+      "complete": "Storage migration prepare receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" prepare",
+      "timeout": 1800
+    },
+    {
+      "name": "rescue-smoke",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: rescue-smoke",
+      "complete": "Storage migration rescue-smoke receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" rescue-smoke",
+      "timeout": 1800
+    },
+    {
+      "name": "backup-etcd",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: backup-etcd",
+      "complete": "Storage migration backup-etcd receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" backup-etcd",
+      "timeout": 1800
+    },
+    {
+      "name": "boot-rescue",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: boot-rescue",
+      "complete": "Storage migration boot-rescue receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" boot-rescue",
+      "timeout": 1800
+    },
+    {
+      "name": "backup-filesystem",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: backup-filesystem",
+      "complete": "Storage migration backup-filesystem receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" backup-filesystem",
+      "timeout": 7500
+    },
+    {
+      "name": "trial-restore",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: trial-restore",
+      "complete": "Storage migration trial-restore receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" trial-restore",
+      "timeout": 7500
+    },
+    {
+      "name": "repartition",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: repartition",
+      "complete": "Storage migration repartition receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" repartition",
+      "timeout": 1800
+    },
+    {
+      "name": "restore-root",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: restore-root",
+      "complete": "Storage migration restore-root receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" restore-root",
+      "timeout": 7500
+    },
+    {
+      "name": "storage-layout",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: storage-layout",
+      "complete": "Storage migration storage-layout receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" storage-layout",
+      "timeout": 1800
+    },
+    {
+      "name": "boot-installed",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: boot-installed",
+      "complete": "Storage migration boot-installed receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" boot-installed",
+      "timeout": 1800
+    },
+    {
+      "name": "persist-storage",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: persist-storage",
+      "complete": "Storage migration persist-storage receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" persist-storage",
+      "timeout": 1800
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh+pxe",
+      "active": "Storage migration: verify",
+      "complete": "Storage migration verify receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-server2-storage-migrate\"; mkdir -p \"${snapshot%/*}\"; if [ ! -d \"$snapshot\" ]; then cp -a /app/runtime/pipelines/okd-server2-storage-migrate \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/migrate.py\"; \"$snapshot/scripts/migrate.py\" verify",
+      "timeout": 3600
+    }
+  ],
+  "complete_message": "Requested storage migration phases finished; inspect receipts for backup, restore and cluster acceptance."
+}

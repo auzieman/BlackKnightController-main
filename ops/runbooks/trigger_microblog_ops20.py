@@ -1,4 +1,4 @@
-"""Queue the MICROBLOG OPS 20 lab canary pipeline from inside a BKC container.
+ """Queue the MICROBLOG OPS 20 lab canary pipeline from inside a BKC container.
 
 This helper is intentionally small and inspectable. It is meant for the lab
 control path where web login/session state is not the thing being tested; the

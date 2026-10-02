@@ -1,0 +1,15 @@
+{
+  "apiVersion": "v1", "kind": "List", "items": [
+    {"apiVersion":"v1","kind":"Namespace","metadata":{
+      "name":{{ zone.name | tojson }},
+      "labels":{"app.kubernetes.io/managed-by":"bkc","bkc.auzietek.com/zone":{{ zone.zone | tojson }}},
+      "annotations":{"openshift.io/display-name":{{ zone.title | tojson }},"openshift.io/description":{{ zone.description | tojson }}}
+    }},
+    {"apiVersion":"v1","kind":"ResourceQuota","metadata":{"name":"zone-budget","namespace":{{ zone.name | tojson }}},"spec":{"hard":{{ zone.quota | tojson }}}}
+    {% if zone.container_defaults %},
+    {"apiVersion":"v1","kind":"LimitRange","metadata":{"name":"container-defaults","namespace":{{ zone.name | tojson }}},"spec":{"limits":[{
+      "type":"Container","defaultRequest":{"cpu":"100m","memory":"128Mi"},"default":{"cpu":"1","memory":"1Gi"}
+    }]}}
+    {% endif %}
+  ]
+}

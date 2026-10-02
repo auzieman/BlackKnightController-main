@@ -1,0 +1,37 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "r730-k3d-smoke",
+  "name": "R730 — k3d smoke (kube in Docker)",
+  "repo": "BlackKnightController",
+  "workflow": "r730-k3d-smoke",
+  "resource_class": "small",
+  "status": "ready",
+  "tags": [
+    "lab",
+    "r730",
+    "k3d",
+    "k8s",
+    "docker"
+  ],
+  "summary": "Small k3s-in-Docker cluster on r730-ai-01. Not kubeadm on the metal. Not kube1/2/3.",
+  "operator_rule": "Do not kubeadm, swapoff, or claim kube1 IPs on 10.20.0.130. Leave AUZiX containers and Ollama alone. Disk is tight; create refuses under 8G free.",
+  "targets": {
+    "r730_ai": "node:host:r730-ai-01"
+  },
+  "inputs": {
+    "action": {
+      "required": true,
+      "default": "status",
+      "label": "Action",
+      "allowed": [
+        "status",
+        "create",
+        "destroy"
+      ]
+    }
+  },
+  "stages": [
+    "run-r730-k3d"
+  ],
+  "notes": "k3d cluster name r730-smoke. API on 127.0.0.1:16443 on the R730 only."
+}

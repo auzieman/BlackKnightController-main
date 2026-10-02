@@ -1,0 +1,25 @@
+{
+  "fragments": [
+    {
+      "id": "clone.source-137-not-145-not-147",
+      "status": "required-gate",
+      "date": "2026-09-06",
+      "contract": "Worker clones come from 137 (foobar-crm-01, already de-CRM'd). Never 145. Do not clone 147 while it is mid-k8s. Office Trixie base 132 stays the PXE proof, not this source.",
+      "why_it_matters": "Office app-vms clones 132 -> 137/138. This smoke already used 137 -> 147. Cloning 147 copies a half-built control plane. Cloning 145 mutates the live CRM proof.",
+      "do_not_repeat": "Do not treat 132, 137, 145, and 147 as interchangeable Trixie boxes."
+    },
+    {
+      "id": "clone.old-kube-vms-stay-off",
+      "status": "required-gate",
+      "date": "2026-09-06",
+      "contract": "PVE 118/124/120 (old kube1/2/3) stay stopped and onboot=0. This lane claims their LAN IPs and FQDNs, it does not start those VMs.",
+      "why_it_matters": "Starting them would fight 147 for 192.168.1.14/59/239 and kube1.lab.auzietek.com."
+    },
+    {
+      "id": "clone.vmid-map",
+      "status": "operator-locked-2026-09-06",
+      "contract": "147 = kube1.lab.auzietek.com 192.168.1.14 lead. 148 = kube2.lab.auzietek.com 192.168.1.59 worker. 149 = kube3.lab.auzietek.com 192.168.1.239 worker.",
+      "why_it_matters": "Office style: VMIDs and names live in defaults, not in chat."
+    }
+  ]
+}

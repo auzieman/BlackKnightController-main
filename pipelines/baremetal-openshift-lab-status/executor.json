@@ -1,0 +1,35 @@
+{
+  "workflow": "baremetal-openshift-lab-status",
+  "supports_undeploy": false,
+  "settings_optional": true,
+  "stage_plan": [
+    {
+      "name": "install-status",
+      "kind": "local-command",
+      "transport": "local->ssh+oc",
+      "active": "Reading current server2 installation state.",
+      "complete": "Current installation/API status recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/baremetal-openshift-lab-prepare \"$snapshot\" && BKC_INPUT_ACTION=install-status bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" dispatch",
+      "timeout": 120
+    },
+    {
+      "name": "install-debug",
+      "kind": "local-command",
+      "transport": "local->ssh+oc",
+      "active": "Collecting operator and node diagnostics.",
+      "complete": "Diagnostic receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/baremetal-openshift-lab-prepare\"; BKC_INPUT_ACTION=install-debug bash \"$snapshot/scripts/run-server2-openshift-reset.sh\" dispatch",
+      "timeout": 300
+    },
+    {
+      "name": "edge-debug",
+      "kind": "local-command",
+      "transport": "local->ssh+https",
+      "active": "Checking IPFire, DNS, nginx and Console/OAuth operators.",
+      "complete": "Edge diagnostic receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-lab-edge-publish\"; mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-lab-edge-publish \"$snapshot\" && chmod 0755 \"$snapshot/scripts/publish.py\" && \"$snapshot/scripts/publish.py\" debug",
+      "timeout": 300
+    }
+  ],
+  "complete_message": "Installation, node and lab edge diagnostics recorded."
+}

@@ -1,0 +1,23 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "baremetal-openshift-lab-status",
+  "name": "Server2 OKD \u2014 Status and diagnostics",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "baremetal-openshift-lab-status",
+  "resource_class": "normal",
+  "summary": "Read installation status, operator failures, static-pod revisions and node diagnostics on the regular worker queue.",
+  "tags": [
+    "lab",
+    "okd",
+    "server2",
+    "status"
+  ],
+  "inputs": {},
+  "stages": [
+    "install-status",
+    "install-debug",
+    "edge-debug"
+  ]
+}

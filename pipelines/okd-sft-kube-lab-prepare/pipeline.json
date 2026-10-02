@@ -1,0 +1,46 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "okd-sft-kube-lab-prepare",
+  "name": "OKD sft-kube1/2/3 — guests + apps",
+  "status": "planned",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "okd-sft-kube-lab-prepare",
+  "resource_class": "slow",
+  "summary": "After Server2 OKD Console is up: three VirtualMachines named sft-kube1/2/3, kube inside them, then rx-demo and SuiteCRM. Does not steal kube1/2/3.",
+  "tags": [
+    "lab",
+    "okd",
+    "sft-kube",
+    "rx-demo",
+    "suitecrm",
+    "planned"
+  ],
+  "targets": {
+    "metal": "node:physical_machine:r630-openshift-01",
+    "lead": "node:host:sft-kube1.lab.auzietek.com",
+    "workers": [
+      "node:host:sft-kube2.lab.auzietek.com",
+      "node:host:sft-kube3.lab.auzietek.com"
+    ]
+  },
+  "inputs": {
+    "action": {
+      "required": true,
+      "default": "status",
+      "label": "Action",
+      "allowed": [
+        "status"
+      ],
+      "help": "Planned. Queue Run stays disabled until Server2 OKD console receipt exists."
+    }
+  },
+  "stages": [
+    "wait-okd-console",
+    "create-sft-kube-vms",
+    "join-sft-kube",
+    "deploy-rx-demo",
+    "deploy-suitecrm"
+  ],
+  "notes": "sft-kube1/2/3.lab.auzietek.com are OKD VirtualMachines, then kube inside. kubectl context bkc-sft-k8s. Do not claim 192.168.1.14/59/239 or 10.20.0.114. Existing kube1/2/3 stay the PVE smoke. SuiteCRM is namespace+pods, not a 137 V2V. Trigger from this UI after Console."
+}

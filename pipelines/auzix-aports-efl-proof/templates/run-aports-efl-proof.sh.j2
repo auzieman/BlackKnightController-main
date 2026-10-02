@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+run_id="${AUZIX_CONTAINER_RUN_ID:-{{ inputs.validation_id | default(run_id) }}}"
+base="${AUZIX_APORTS_EFL_WORKDIR:-{{ inputs.workdir | default('/var/lib/auzix-build/alpine-aports-e') }}}"
+container="${AUZIX_APORTS_EFL_CONTAINER:-{{ inputs.container | default('auzix-alpine-aports-e-shell') }}}"
+log_dir="$base/logs"
+abuild_log="$log_dir/efl-abuild-${run_id}.log"
+receipt_dir="/var/lib/auzix-build/receipts"
+receipt="$receipt_dir/aports-efl-${run_id}.receipt"
+
+log_msg() { printf '[auzix-aports-efl] %s\n' "$*"; }
+fail() { log_msg "FAIL: $*" >&2; exit 1; }
+
+if [[ "${AUZIX_EFL_IN_CONTAINER:-0}" == "1" ]]; then
+  export HOME=/home/builder
+  export XDG_CACHE_HOME=/home/builder/.cache
+  export TMPDIR=/tmp
+  mkdir -p /home/builder/.cache /home/builder/.config /home/builder/.local/state /tmp /var/tmp
+  chown -R builder:abuild /home/builder /tmp /var/tmp || true
+  cd /work/aports/testing/efl
+  python3 -c 'from pathlib import Path; p=Path("APKBUILD"); s=p.read_text(); q=chr(39); nl=chr(10); sed1="	sed -i \"s/\\["+q+"exactness"+q+"        ,\\[\\]                    , false,  false,  true,/["+q+"exactness"+q+"        ,[]                    , false,  false,  false,/\" meson.build"; sed2="	sed -i \"s/^_del()$/_del(void *data EINA_UNUSED, Evas *e EINA_UNUSED, Evas_Object *obj EINA_UNUSED, void *event_info EINA_UNUSED)/\" src/bin/elementary/test_win_stack.c"; sed3="	for f in src/bin/embryo/embryo_cc_sc*.[ch]; do sed -i s/constexpr/embryo_constexpr/g \"$f\"; done"; prep="prepare() {"+nl+"	default_prepare"+nl+sed1+nl+sed2+nl+sed3+nl+"}"+nl+nl; assert "build() {" in s, "build function missing"; assert "prepare()" not in s, "prepare already exists"; p.write_text(s.replace("build() {"+nl, prep+"build() {"+nl, 1))'
+  python3 -c 'from pathlib import Path; p=Path("APKBUILD"); s=p.read_text(); old="CFLAGS=\"$CFLAGS -D_LARGEFILE64_SOURCE"; new="CFLAGS=\"$CFLAGS -std=gnu17 -D_LARGEFILE64_SOURCE"; assert old in s, "CFLAGS line missing"; p.write_text(s.replace(old,new,1))'
+  grep -n "exactness\|std=gnu17" APKBUILD
+  su builder -c "cd /work/aports/testing/efl && abuild clean" >/dev/null 2>&1 || true
+  exec su builder -c "cd /work/aports/testing/efl && abuild -K -r"
+fi
+[[ "$(hostname -s)" == "lab-ai-worker" || "$(hostname -s)" == "r730-ai-01" ]] || fail "must run on R730"
+command -v docker >/dev/null || fail "docker missing"
+mkdir -p "$base" "$log_dir" "$base/packages/testing/x86_64" "$base/packages/main/x86_64" "$base/distfiles" "$receipt_dir"
+
+if docker ps -a --format '{{ '{{' }}.Names{{ '}}' }}' | grep -qx "$container"; then
+  log_msg "recreating builder container=$container while preserving host workdir=$base"
+  docker rm -f "$container" >/dev/null 2>&1 || true
+fi
+docker run -d --name "$container" -v "$base:/work" -w /work alpine:edge tail -f /dev/null >/dev/null
+
+log_msg "preparing Alpine edge aports builder container=$container workdir=$base"
+docker exec -u root "$container" sh -lc '
+set -eu
+cat > /etc/apk/repositories <<REPOS
+https://dl-cdn.alpinelinux.org/alpine/edge/main
+https://dl-cdn.alpinelinux.org/alpine/edge/community
+https://dl-cdn.alpinelinux.org/alpine/edge/testing
+REPOS
+apk update
+apk add --no-cache alpine-sdk abuild git bash curl ca-certificates shadow sudo doas openssl meson ninja samurai pkgconf python3
+addgroup builder abuild 2>/dev/null || true
+adduser -D -G abuild builder 2>/dev/null || true
+mkdir -p /home/builder/.abuild /home/builder/.cache /home/builder/.config /home/builder/.local/state /work/logs /work/packages/testing/x86_64 /work/packages/main/x86_64 /work/distfiles /etc/apk/keys /tmp /var/tmp
+chmod 1777 /tmp /var/tmp
+chown -R builder:abuild /home/builder /work
+if ! ls /home/builder/.abuild/*.rsa >/dev/null 2>&1; then su builder -c "abuild-keygen -a -n"; fi
+cp /home/builder/.abuild/*.rsa.pub /etc/apk/keys/
+key=$(ls /home/builder/.abuild/*.rsa | grep -v pub | head -1)
+cat > /home/builder/.abuild/abuild.conf <<CONF
+PACKAGER_PRIVKEY="$key"
+REPODEST="/work/packages"
+SRCDEST="/work/distfiles"
+CONF
+chown builder:abuild /home/builder/.abuild/abuild.conf
+if [ ! -d /work/aports/.git ]; then
+  su builder -c "git clone --depth=1 https://gitlab.alpinelinux.org/alpine/aports.git /work/aports"
+else
+  git config --global --add safe.directory /work/aports || true
+  cd /work/aports && git fetch origin master --depth=1 && git checkout -B auzix-edge FETCH_HEAD && git reset --hard FETCH_HEAD && git clean -fdx
+fi
+chown -R builder:abuild /work/aports
+'
+
+log_msg "building efl from Alpine testing/efl"
+docker cp "$0" "$container:/tmp/run-aports-efl-proof.sh"
+rm -f "$abuild_log"
+ln -sfn "$(basename "$abuild_log")" "$log_dir/efl-abuild-latest.log"
+if ! docker exec -u root -e AUZIX_EFL_IN_CONTAINER=1 "$container" bash /tmp/run-aports-efl-proof.sh > "$abuild_log" 2>&1; then
+  tail -120 "$abuild_log" >&2 || true
+  fail "efl abuild failed; log=$abuild_log"
+fi
+
+test -s "$abuild_log"
+find "$base/packages" -type f -name 'efl*.apk' -print | sort > "$base/logs/efl-apks-${run_id}.txt"
+apk_count=$(wc -l < "$base/logs/efl-apks-${run_id}.txt" | tr -d ' ')
+(( apk_count > 0 )) || fail "no efl APKs produced"
+{
+  printf 'format=auzix-aports-efl-proof-v4\n'
+  printf 'run_id=%s\n' "$run_id"
+  printf 'status=pass\n'
+  printf 'workspace=%s\n' "$base"
+  printf 'log=%s\n' "$abuild_log"
+  printf 'apk_count=%s\n' "$apk_count"
+  printf 'apk_list=%s\n' "$base/logs/efl-apks-${run_id}.txt"
+} > "$receipt"
+log_msg "PASS run=${run_id} apk_count=${apk_count} receipt=${receipt} log=${abuild_log}"

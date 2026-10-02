@@ -1,0 +1,15 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "edge-storage-status",
+  "name": "Edge \u2014 storage capacity and PVC status",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "edge-storage-status",
+  "resource_class": "normal",
+  "summary": "Inspect Proxmox capacity, persistent mounts and Kubernetes claims without changing storage or workloads.",
+  "inputs": {},
+  "stages": [
+    "status"
+  ]
+}

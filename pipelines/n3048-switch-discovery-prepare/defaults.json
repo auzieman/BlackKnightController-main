@@ -1,14 +1,76 @@
 {
   "tenant_slug": "lab",
-  "switch_node_id": "node:switch:n3048-lab",
-  "switch_label": "n3048-lab",
+  "switch_node_id": "node:switch:n2024-lab",
+  "switch_label": "n2024-lab",
   "vendor": "Dell",
-  "model": "PowerConnect N3048",
+  "model": "Networking N2024",
+  "regulatory_model": "E04W",
+  "regulatory_type": "E04W001",
   "management_address": "",
+  "observed_management_address": "10.20.0.100",
+  "management_services": {
+    "ssh": {
+      "enabled": true,
+      "port": 22,
+      "username": "admin",
+      "password_ref": "secret:switch:n2024-lab-admin",
+      "lab_password_demo": "changeme123",
+      "client_options": [
+        "-o HostKeyAlgorithms=+ssh-rsa",
+        "-o PubkeyAcceptedAlgorithms=+ssh-rsa"
+      ]
+    },
+    "http": {
+      "enabled": true,
+      "port": 80
+    },
+    "https": {
+      "enabled": false,
+      "reason": "switch reports no HTTPS certificate; plan ns1 lab CA certificate import before enabling"
+    }
+  },
+  "serial_console": {
+    "via_host": "node:physical_machine:r630-openstack-01",
+    "via_host_address": "10.20.0.240",
+    "device": "/dev/ttyS1",
+    "baud": 9600,
+    "data_bits": 8,
+    "parity": "none",
+    "stop_bits": 1,
+    "flow_control": "none",
+    "prompt": "console>",
+    "enable_prompt": "console#",
+    "enable_password_required": false,
+    "observed_working": true
+  },
   "management_network_node_id": "node:network:lab-management",
   "home_lan_network_node_id": "node:network:home-lan",
   "credential_ref": "secret:switch:n3048-lab",
+  "observed_chassis_mac": "f8:b1:56:65:33:06",
+  "observed_management_candidates": [
+    {
+      "address": "192.168.0.2",
+      "source": "vendor-default-candidate",
+      "probe_from": "node:physical_machine:r630-openstack-01",
+      "result": "not_reachable_with_temporary_192.168.0.10_alias"
+    },
+    {
+      "address": "192.168.1.252",
+      "observed_mac": "00:05:1b:31:85:20",
+      "source": "arping-from-r630-openstack-01",
+      "result": "arp_reachable_ssh_open_not_lldp_chassis_mac",
+      "nmap_summary": "OpenSSH 9.2p1 Debian, TCP 23/80/443/161 closed"
+    },
+    {
+      "address": "192.168.1.253",
+      "observed_mac": "94:b6:09:b8:ba:a5",
+      "source": "arping-from-r630-openstack-01",
+      "result": "arp_reachable_not_lldp_chassis_mac",
+      "nmap_summary": "Host up, common management ports filtered"
+    }
+  ],
   "preferred_transports": [
+    "serial-console-via-server1",
     "ssh",
     "snmp"
   ],
@@ -19,21 +81,21 @@
       "role": "operator-home-lan",
       "network_node_id": "node:network:home-lan",
       "cidr": "192.168.1.0/24",
-      "vlan_id": null
+      "vlan_id": 1
     },
     {
       "name": "lab-provisioning",
       "role": "pxe-installer",
       "network_node_id": "node:network:lab-provisioning",
       "cidr": "10.1.0.0/24",
-      "vlan_id": null
+      "vlan_id": 1
     },
     {
       "name": "lab-management",
       "role": "host-management",
       "network_node_id": "node:network:lab-management",
       "cidr": "10.1.1.0/24",
-      "vlan_id": null
+      "vlan_id": 2
     },
     {
       "name": "lab-services",
@@ -52,8 +114,23 @@
   ],
   "port_intent": [
     {
+      "port": "gi1/0/1-12",
+      "role": "service-lan-bank",
+      "vlan_id": 1,
+      "mode": "access-or-uplink-review",
+      "expected_node_id": "node:network:home-lan"
+    },
+    {
+      "port": "gi1/0/13-24",
+      "role": "management-bank",
+      "vlan_id": 2,
+      "mode": "access",
+      "expected_node_id": "node:network:lab-management"
+    },
+    {
       "port": "gi1/0/1",
       "role": "home-uplink",
+      "vlan_id": 1,
       "expected_node_id": "node:network:home-lan"
     },
     {
@@ -69,6 +146,12 @@
     {
       "port": "gi1/0/11",
       "role": "r630-openstack-01-pxe",
+      "vlan_id": 1,
+      "observed": {
+        "via": "lldp",
+        "neighbor_interface": "eno1",
+        "chassis_mac": "f8:b1:56:65:33:06"
+      },
       "expected_node_id": "node:physical_machine:r630-openstack-01"
     },
     {

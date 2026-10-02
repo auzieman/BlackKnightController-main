@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 
@@ -126,7 +127,7 @@ def _validate_positions(
 def propose_cytoscape_layout(
     elements: dict,
     *,
-    host: str = "10.20.0.240",
+    host: str | None = None,
     model: str = "qwen2.5-coder:1.5b",
     width: float = 1800,
     height: float = 1200,
@@ -187,7 +188,8 @@ def propose_cytoscape_layout(
         "set -euo pipefail; "
         f"curl -fsS http://127.0.0.1:11434/api/generate -d {shlex.quote(json.dumps(ollama_body))}"
     )
-    output = run_remote_command(host=host, user="root", command=command, timeout=240)
+    target_host = host or os.environ.get("BKC_OLLAMA_HOST") or "10.20.0.130"
+    output = run_remote_command(host=target_host, user="root", command=command, timeout=240)
     try:
         response = json.loads(output)
     except json.JSONDecodeError as exc:
@@ -203,6 +205,7 @@ def propose_cytoscape_layout(
     return {
         "status": "ok",
         "model": model,
+        "ollama_host": target_host,
         "positions": positions,
         "notes": str(proposed.get("notes") or "")[:500] if isinstance(proposed, dict) else "",
         "node_count": len(valid_ids),

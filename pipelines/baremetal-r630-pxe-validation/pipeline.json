@@ -37,7 +37,7 @@
     },
     "nic_mac": {
       "required": true,
-      "default": "b8:ca:3a:00:10:01"
+      "default": "80:18:44:de:fd:38"
     },
     "validation_mode": {
       "required": false,
@@ -138,6 +138,23 @@
         "evidence:image_asset"
       ],
       "timeout_seconds": 30
+    },
+    {
+      "id": "validate-storage-visibility",
+      "action": "provisioning.storage.validate",
+      "transport": "bkc-bmc-or-installer-shell",
+      "risk": "medium",
+      "with": {
+        "physical_machine": "${inputs.physical_node_id}",
+        "preferred_level": "${dictionary.storage_preferred_level}",
+        "fallback_mode": "${dictionary.storage_fallback_mode}"
+      },
+      "produces": [
+        "event:storage.visible",
+        "evidence:storage_controller",
+        "evidence:physical_disks"
+      ],
+      "timeout_seconds": 60
     },
     {
       "id": "render-boot-intent",

@@ -247,7 +247,7 @@ def automation_run_detail(run_id: str):
 def automation_trigger():
     payload = request.get_json(silent=True) or {}
     repo = str(payload.get("repo", "")).strip()
-    workflow = str(payload.get("workflow", "auzix-test-loop")).strip() or "auzix-test-loop"
+    workflow = str(payload.get("workflow", "unwired-workflow")).strip() or "unwired-workflow"
     if not repo:
         return jsonify({"error": "repo_required"}), 400
 

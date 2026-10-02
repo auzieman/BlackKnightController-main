@@ -315,6 +315,9 @@ systemctl reload example-service
 Move repeated multi-step SSH commands into templates or pipeline stages once
 they stabilize.
 
+For operator memory, known-good fragments, and "use `bkc-cli` first" guardrails,
+see [`operator/`](operator/).
+
 ## Quick Start
 
 For full Docker Compose, NFS-backed runtime, and Kubernetes install notes, see

@@ -32,6 +32,8 @@ services:
       # BKC_ACCESS_LOG_FORMAT: "json"
       # When fronting BKC with the `tls` Caddy profile (or any proxy), trust forwarded headers:
       # BKC_BEHIND_PROXY: "1"
+      # Default lab Ollama worker used by resource graph and pipeline explainer helpers.
+      BKC_OLLAMA_HOST: ${BKC_OLLAMA_HOST:-10.20.0.130}
       DOCKER_HOST: ssh://root@swarm1.lab.auzietek.com
       KUBECONFIG: /app/runtime/kube/config
     volumes:
@@ -41,6 +43,13 @@ services:
       - ./keys/bkc_id_rsa:/root/.ssh/id_rsa:ro
       - ./docker/bkc/ssh_config:/root/.ssh/config:ro
       - ${HOME}/.kube/config:/app/runtime/kube/config:ro
+    secrets:
+      - source: bkc_r630_lab_idrac_v1
+        target: bkc/BMC_R630_OPENSTACK_01_IDRAC.txt
+      - source: bkc_r630_lab_idrac_v1
+        target: bkc/BMC_R630_VMWARE_01_IDRAC.txt
+      - source: bkc_r630_lab_idrac_v1
+        target: bkc/BMC_R630_PROXMOX_01_IDRAC.txt
     restart: unless-stopped
 
   bkc-worker:
@@ -57,6 +66,7 @@ services:
     environment:
       BKC_JOB_QUEUE_URL: redis://redis:6379/2
       BKC_RATELIMIT_STORAGE_URI: redis://redis:6379/0
+      BKC_OLLAMA_HOST: ${BKC_OLLAMA_HOST:-10.20.0.130}
       FLASK_ENV: development
       DOCKER_HOST: ssh://root@swarm1.lab.auzietek.com
       KUBECONFIG: /app/runtime/kube/config
@@ -67,6 +77,13 @@ services:
       - ./keys/bkc_id_rsa:/root/.ssh/id_rsa:ro
       - ./docker/bkc/ssh_config:/root/.ssh/config:ro
       - ${HOME}/.kube/config:/app/runtime/kube/config:ro
+    secrets:
+      - source: bkc_r630_lab_idrac_v1
+        target: bkc/BMC_R630_OPENSTACK_01_IDRAC.txt
+      - source: bkc_r630_lab_idrac_v1
+        target: bkc/BMC_R630_VMWARE_01_IDRAC.txt
+      - source: bkc_r630_lab_idrac_v1
+        target: bkc/BMC_R630_PROXMOX_01_IDRAC.txt
     restart: unless-stopped
 
   bkc-slow-worker:
@@ -84,6 +101,7 @@ services:
       BKC_JOB_QUEUE_URL: redis://redis:6379/2
       BKC_WORKER_QUEUES: bkc-slow
       BKC_RATELIMIT_STORAGE_URI: redis://redis:6379/0
+      BKC_OLLAMA_HOST: ${BKC_OLLAMA_HOST:-10.20.0.130}
       FLASK_ENV: development
       DOCKER_HOST: ssh://root@swarm1.lab.auzietek.com
       KUBECONFIG: /app/runtime/kube/config
@@ -94,6 +112,13 @@ services:
       - ./keys/bkc_id_rsa:/root/.ssh/id_rsa:ro
       - ./docker/bkc/ssh_config:/root/.ssh/config:ro
       - ${HOME}/.kube/config:/app/runtime/kube/config:ro
+    secrets:
+      - source: bkc_r630_lab_idrac_v1
+        target: bkc/BMC_R630_OPENSTACK_01_IDRAC.txt
+      - source: bkc_r630_lab_idrac_v1
+        target: bkc/BMC_R630_VMWARE_01_IDRAC.txt
+      - source: bkc_r630_lab_idrac_v1
+        target: bkc/BMC_R630_PROXMOX_01_IDRAC.txt
     restart: unless-stopped
     deploy:
       resources:
@@ -132,3 +157,7 @@ services:
       - ./docker/pxe/dhcp.hosts:/etc/dnsmasq.d/dhcp.hosts:ro
       - ./docker/pxe/tftpboot:/srv/tftp:ro
     restart: unless-stopped
+
+secrets:
+  bkc_r630_lab_idrac_v1:
+    external: true

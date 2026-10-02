@@ -111,9 +111,45 @@ crudini --set /etc/nova/nova.conf neutron metadata_proxy_shared_secret "$metadat
 su -s /bin/sh -c "neutron-db-manage --config-file ${conf} --config-file ${ml2} upgrade head" neutron
 
 ovs-vsctl --may-exist add-br br-ex
-ip link set br-ex up
-ip link set "$external_interface" up
 ovs-vsctl --may-exist add-port br-ex "$external_interface"
+ip link set "$external_interface" up
+ip link set br-ex up
+
+# OVS restores the bridge database, but not every boot path restores the
+# administrative state of the physical provider NIC.  Keep that reconciliation
+# in the deployed system rather than relying on this install stage having run
+# most recently.  This does not assign an address to eno2: it remains the
+# unnumbered Neutron provider port by design.
+cat >/usr/local/sbin/bkc-openstack-provider-bridge <<EOF
+#!/bin/sh
+set -eu
+external_interface='${external_interface}'
+bridge='br-ex'
+ip link show "\$external_interface" >/dev/null
+ovs-vsctl --may-exist add-br "\$bridge"
+ovs-vsctl --may-exist add-port "\$bridge" "\$external_interface"
+ip link set "\$external_interface" up
+ip link set "\$bridge" up
+EOF
+chmod 0755 /usr/local/sbin/bkc-openstack-provider-bridge
+
+cat >/etc/systemd/system/bkc-openstack-provider-bridge.service <<'EOF'
+[Unit]
+Description=BlackKnightController OpenStack Neutron provider bridge reconciliation
+Wants=network-online.target
+After=network-online.target openvswitch-switch.service
+Requires=openvswitch-switch.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/bkc-openstack-provider-bridge
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable --now bkc-openstack-provider-bridge.service
 
 systemctl enable --now neutron-api neutron-rpc-server neutron-dhcp-agent neutron-metadata-agent neutron-l3-agent neutron-openvswitch-agent
 systemctl restart neutron-api neutron-rpc-server neutron-dhcp-agent neutron-metadata-agent neutron-l3-agent neutron-openvswitch-agent nova-api nova-api-metadata nova-compute
@@ -134,6 +170,6 @@ openstack network agent list
 openstack network show lab-internal
 
 cat >/var/lib/bkc/native-openstack-neutron.json <<EOF
-{"status":"ready","neutron":"ready","network":"lab-internal","subnet":"172.24.10.0/24","external_interface":"${external_interface}","external_carrier":"$(cat /sys/class/net/${external_interface}/carrier 2>/dev/null || echo 0)"}
+{"status":"ready","neutron":"ready","network":"lab-internal","subnet":"172.24.10.0/24","external_interface":"${external_interface}","external_carrier":"$(cat /sys/class/net/${external_interface}/carrier 2>/dev/null || echo 0)","provider_bridge_reconcile_service":"enabled"}
 EOF
 echo "neutron=ready network=lab-internal external=${external_interface}"

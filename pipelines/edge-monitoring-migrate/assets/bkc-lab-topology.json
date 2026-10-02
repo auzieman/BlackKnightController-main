@@ -1,0 +1,378 @@
+{
+  "uid": "bkc-lab-topology",
+  "title": "Lab topology \u2014 compute, applications and storage",
+  "tags": [
+    "bkc",
+    "lab",
+    "topology"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 18
+      },
+      "id": 1,
+      "options": {
+        "content": "%%{init: {\"theme\":\"dark\", \"flowchart\":{\"nodeSpacing\":20,\"rankSpacing\":30}, \"themeVariables\":{\"fontSize\":\"18px\"}}}%%\nflowchart TB\n user[\"Operator laptop<br/>Browser / oc / kubectl\"] --> edge[\"Edge / 192.168.1.15<br/>Nginx TLS + Portainer\"]\n user --> ns1[\"ns1 / .1.10 + 10.20.0.10<br/>DNS / PXE / NFS / relays\"]\n edge --> primary[\"R630 OpenStack / 10.20.0.240<br/>5 Swarm VMs / primary BKC at .232\"]\n edge --> kube[\"Edge Trixie Kubernetes<br/>kube1 .14 / kube2 .59 / kube3 .239\"]\n edge --> okd[\"Server2 OKD / 10.20.0.241<br/>Native BKC + rx-demo + registry\"]\n ns1 --> okd\n ns1 --> factory[\"R730 AI factory / 10.20.0.130\"]\n kube --> monitor[\"Grafana / Prometheus / Loki / Tempo<br/>Retained PVCs / 7-day telemetry\"]\n pve[\"Proxmox / 192.168.1.9<br/>VM and storage platform\"] -. storage foundation .-> kube\n",
+        "escapeSpecialChars": false,
+        "maxDataRows": 100
+      },
+      "pluginVersion": "11.1.4",
+      "targets": [],
+      "title": "Lab entry points and platforms",
+      "type": "neildengg-grafmaid-panel"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 18
+      },
+      "id": 2,
+      "options": {
+        "content": "%%{init: {\"theme\":\"dark\", \"flowchart\":{\"nodeSpacing\":20,\"rankSpacing\":30}, \"themeVariables\":{\"fontSize\":\"18px\"}}}%%\nflowchart TB\n subgraph cluster[\"Edge Trixie Kubernetes / monitoring\"]\n  k1[\"kube1 / 192.168.1.14\"] --> gf[\"Grafana / 30300\"]\n  k1 --> prom[\"Prometheus / 30900\"]\n  k2[\"kube2 / 192.168.1.59\"] --> loki[\"Loki / 30310\"]\n  k2 --> tempo[\"Tempo / 30320\"]\n  k3[\"kube3 / 192.168.1.239<br/>Third cluster node\"]\n  gf --> pv1[(\"kube1 local PVCs<br/>Grafana 8 GiB / Prometheus 80 GiB\")]\n  prom --> pv1\n  loki --> pv2[(\"kube2 local PVCs<br/>Loki 96 GiB / Tempo 16 GiB\")]\n  tempo --> pv2\n end\n exporters[\"All 3 nodes: Telegraf + node exporter<br/>Authenticated kubelet / cAdvisor\"] --> prom\n nfs[(\"ns1 NFS export tier<br/>Separate from monitoring local PVCs\")]\n",
+        "escapeSpecialChars": false,
+        "maxDataRows": 100
+      },
+      "pluginVersion": "11.1.4",
+      "targets": [],
+      "title": "Edge monitoring placement and PVCs",
+      "type": "neildengg-grafmaid-panel"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 22
+      },
+      "id": 3,
+      "options": {
+        "content": "%%{init: {\"theme\":\"dark\", \"flowchart\":{\"nodeSpacing\":20,\"rankSpacing\":30}, \"themeVariables\":{\"fontSize\":\"18px\"}}}%%\nflowchart TB\n subgraph physical[\"R630 / 10.20.0.240 / OpenStack\"]\n  mgr1[\"bkc-swarm-mgr-01<br/>Primary endpoint / floating .232\"] --- mgr2[\"bkc-swarm-mgr-02\"]\n  mgr1 --- w1[\"bkc-swarm-worker-01\"]\n  mgr1 --- w2[\"bkc-swarm-worker-02\"]\n  mgr2 --- w3[\"bkc-swarm-worker-03\"]\n end\n ingress[\"bkc.lab.auzietek.com\"] --> web[\"BKC web / API\"]\n web --> redis[(\"Redis queues\")]\n redis --> normal[\"Normal worker\"]\n redis --> slow[\"Slow worker\"]\n normal --> runtime[(\"Runtime / pipeline catalog / run receipts\")]\n slow --> runtime\n runtime --> remote[\"Staged scripts / managed SSH / target APIs\"]\n physical -. hosts stack across Swarm .-> web\n",
+        "escapeSpecialChars": false,
+        "maxDataRows": 100
+      },
+      "pluginVersion": "11.1.4",
+      "targets": [],
+      "title": "OpenStack VM inventory and primary BKC",
+      "type": "neildengg-grafmaid-panel"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 24,
+        "h": 20
+      },
+      "id": 4,
+      "options": {
+        "content": "%%{init: {\"theme\":\"dark\", \"flowchart\":{\"nodeSpacing\":20,\"rankSpacing\":30}, \"themeVariables\":{\"fontSize\":\"18px\"}}}%%\nflowchart TB\n node[\"openshift01 / single-node OKD<br/>Management 10.20.0.241<br/>Service 192.168.2.241\"]\n node --> bkc[\"bkc-operations<br/>bkc-web / bkc-worker<br/>bkc-slow-worker / bkc-redis\"]\n bkc --> pvc[(\"100 GiB code + state PVC\")]\n node --> rx[\"bkc-shared-services<br/>rx-demo / 8 pods\"]\n node --> reg[\"Integrated image registry\"]\n reg --> rpvc[(\"40 GiB RWO registry volume\")]\n factory[\"R730 AI factory<br/>OKD tooling / kubeconfig\"] --> node\n retired[\"Retired: server2 ESXi / old K3s\"] -. replaced by .-> node\n planned[\"PLANNED<br/>Gitea + mirrors/packages on edge<br/>SuiteCRM + Kanboard migration + workstation VM on OKD\"]\n style retired fill:#303030,color:#aaa,stroke:#666\n style planned fill:#303846,color:#fff,stroke-dasharray:5 5\n",
+        "escapeSpecialChars": false,
+        "maxDataRows": 100
+      },
+      "pluginVersion": "11.1.4",
+      "targets": [],
+      "title": "Server2 OKD projects and planned services",
+      "type": "neildengg-grafmaid-panel"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 78,
+        "w": 24,
+        "h": 23
+      },
+      "id": 5,
+      "options": {
+        "content": "%%{init: {\"theme\":\"dark\", \"flowchart\":{\"nodeSpacing\":20,\"rankSpacing\":30}, \"themeVariables\":{\"fontSize\":\"18px\"}}}%%\nflowchart TB\n ui[\"rx-ui\"] --> api[\"api-gateway\"]\n api --> commands[(\"RabbitMQ / rx.commands\")]\n commands --> worker[\"legacy-sync-worker\"]\n worker --> sql[(\"MSSQL / persistent database\")]\n worker --> events[(\"RabbitMQ / rx.events\")]\n events --> projection[\"read-model-projection\"]\n projection --> redis[(\"rx-redis / read model\")]\n api --> redis\n ui -. telemetry .-> otel[\"OTel collector<br/>metrics / logs / traces\"]\n api -. telemetry .-> otel\n worker -. telemetry .-> otel\n projection -. telemetry .-> otel\n optional[\"Optional load generator<br/>NOT DEPLOYED\"]\n style optional fill:#303846,color:#fff,stroke-dasharray:5 5\n",
+        "escapeSpecialChars": false,
+        "maxDataRows": 100
+      },
+      "pluginVersion": "11.1.4",
+      "targets": [],
+      "title": "Rx application data and telemetry flow",
+      "type": "neildengg-grafmaid-panel"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 101,
+        "w": 24,
+        "h": 18
+      },
+      "id": 6,
+      "options": {
+        "content": "%%{init: {\"theme\":\"dark\", \"flowchart\":{\"nodeSpacing\":20,\"rankSpacing\":30}, \"themeVariables\":{\"fontSize\":\"18px\"}}}%%\nflowchart TB\n sw[\"Existing Swarm1\u20133, ns1, PVE<br/>Telegraf / 9273\"] --> prom[\"Edge Prometheus / 30900\"]\n edge[\"Edge kube1\u20133<br/>Telegraf + native exporters\"] --> prom\n private[\"Factory .130 + OpenStack host .240<br/>Telegraf / 9273\"] --> relay[\"ns1 / 19096 + 19097\"]\n relay --> prom\n rx[\"OKD rx OTel metrics / 30964\"] --> rrelay[\"ns1 / 19095\"]\n rrelay --> prom\n okd[\"OKD Prometheus / 30991\"] --> fed[\"ns1 / 19094<br/>TLS + read-only token\"]\n fed --> prom\n prom --> gf[\"Grafana dashboards\"]\n",
+        "escapeSpecialChars": false,
+        "maxDataRows": 100
+      },
+      "pluginVersion": "11.1.4",
+      "targets": [],
+      "title": "Collector paths across the network boundary",
+      "type": "neildengg-grafmaid-panel"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "mappings": [],
+          "max": 100,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 50
+              },
+              {
+                "color": "green",
+                "value": 75
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 119,
+        "w": 24,
+        "h": 20
+      },
+      "id": 7,
+      "options": {
+        "content": "%%{init: {\"theme\":\"dark\", \"flowchart\":{\"nodeSpacing\":20,\"rankSpacing\":30}, \"themeVariables\":{\"fontSize\":\"18px\"}}}%%\nflowchart TB\n browser[\"Browser / lab DNS\"] --> nginx[\"Edge Nginx / TLS\"]\n nginx --> bkc[\"Primary BKC / .232\"]\n nginx --> native[\"Native BKC + rx-demo / OKD\"]\n nginx --> gf[\"Grafana / kube1:30300\"]\n otel[\"rx-demo OTel\"] --> forward[\"Edge forwarding service<br/>Loki :3100 / OTLP :4319\"]\n forward --> loki[\"Loki / edge Kubernetes\"]\n forward --> tempo[\"Tempo / edge Kubernetes\"]\n portainer[\"Portainer CE / edge\"] --> pa[\"Edge Kubernetes agent / :30778\"]\n portainer --> osa[\"OpenStack agent / :9001 ingress\"]\n portainer --> ns1[\"ns1 / :19093\"]\n ns1 --> oa[\"OKD agent / :30778\"]\n",
+        "escapeSpecialChars": false,
+        "maxDataRows": 100
+      },
+      "pluginVersion": "11.1.4",
+      "targets": [],
+      "title": "Application access, log/trace forwarding and Portainer",
+      "type": "neildengg-grafmaid-panel"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "okd-lab-edge-publish",
+  "name": "Server2 OKD \u2014 Publish lab edge",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "okd-lab-edge-publish",
+  "resource_class": "normal",
+  "summary": "Stage and publish IPFire forwarding, lab DNS, nginx TLS, native console/OAuth routes, then verify every hop.",
+  "inputs": {
+    "action": {
+      "required": false,
+      "default": "publish",
+      "type": "select",
+      "options": [
+        "publish",
+        "verify"
+      ]
+    }
+  },
+  "stages": [
+    "route",
+    "dns",
+    "nginx",
+    "components",
+    "verify"
+  ]
+}

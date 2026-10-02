@@ -1,0 +1,6 @@
+{
+  "validation_id": "efl-aports-proof-r1",
+  "cleanup": false,
+  "workdir": "/var/lib/auzix-build/alpine-aports-e",
+  "container": "auzix-alpine-aports-e-shell"
+}

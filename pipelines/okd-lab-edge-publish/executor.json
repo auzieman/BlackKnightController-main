@@ -1,0 +1,53 @@
+{
+  "workflow": "okd-lab-edge-publish",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "route",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Running OKD edge route.",
+      "complete": "OKD edge route receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-lab-edge-publish\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-lab-edge-publish \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/publish.py\"; \"$snapshot/scripts/publish.py\" route",
+      "timeout": 600
+    },
+    {
+      "name": "dns",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Running OKD edge dns.",
+      "complete": "OKD edge dns receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-lab-edge-publish\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-lab-edge-publish \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/publish.py\"; \"$snapshot/scripts/publish.py\" dns",
+      "timeout": 600
+    },
+    {
+      "name": "nginx",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Running OKD edge nginx.",
+      "complete": "OKD edge nginx receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-lab-edge-publish\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-lab-edge-publish \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/publish.py\"; \"$snapshot/scripts/publish.py\" nginx",
+      "timeout": 600
+    },
+    {
+      "name": "components",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Running OKD edge components.",
+      "complete": "OKD edge components receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-lab-edge-publish\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-lab-edge-publish \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/publish.py\"; \"$snapshot/scripts/publish.py\" components",
+      "timeout": 600
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Running OKD edge verify.",
+      "complete": "OKD edge verify receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-lab-edge-publish\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-lab-edge-publish \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/publish.py\"; \"$snapshot/scripts/publish.py\" verify",
+      "timeout": 1200
+    }
+  ],
+  "complete_message": "OKD console and OAuth are published through IPFire/nginx with verified TLS."
+}

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from flask import Blueprint, redirect, render_template, request, url_for
+from flask import Blueprint, render_template
 from services.automation_runs import load_runs
 from services.integration_store import (
     load_ansible_snapshot,
@@ -516,6 +516,8 @@ def render_company_mind_resource_graph():
     fabric_cards = _fabric_cards()
     pipeline_cards = _pipeline_cards()
     elements = _beta_graph_elements(cytoscape_elements_from_resource_graph(graph), fabric_cards, pipeline_cards)
+    from services.kubernetes_inventory import project_workbench
+    elements = project_workbench(graph, elements)
     return render_template(
         "beta/home.html.j2",
         graph=graph,
@@ -541,8 +543,3 @@ def render_company_mind_resource_graph():
         fabric_cards=fabric_cards,
         fabric_cards_json=json.dumps(fabric_cards, sort_keys=True),
     )
-
-
-@beta_ui_blueprint.get("/beta")
-def beta_home():
-    return redirect(url_for("resource_graph.resource_graph", **request.args))

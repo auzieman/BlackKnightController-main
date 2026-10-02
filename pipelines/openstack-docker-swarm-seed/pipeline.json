@@ -7,6 +7,16 @@
   "status": "candidate",
   "tags": ["40-video", "candidate", "openstack", "docker-swarm", "cloud-init", "bkc-ssh", "fragments"],
   "summary": "Use the proven Server1 OpenStack API lane to create three Debian cloud VMs, install Docker, form a small swarm, validate it, and record reusable known-good fragments.",
+  "targets": {
+    "tenant": "tenant:lab",
+    "openstack_host": "node:host:r630-openstack-01",
+    "swarm": "node:cluster:docker-swarm-on-openstack",
+    "manager_1": "node:vm:bkc-swarm-mgr-01",
+    "manager_2": "node:vm:bkc-swarm-mgr-02",
+    "worker_1": "node:vm:bkc-swarm-worker-01",
+    "worker_2": "node:vm:bkc-swarm-worker-02",
+    "worker_3": "node:vm:bkc-swarm-worker-03"
+  },
   "inputs": {
     "tenant_slug": {"required": true, "default": "lab"},
     "enable_openstack_swarm_vms": {"required": false, "default": true},

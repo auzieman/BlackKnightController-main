@@ -179,28 +179,12 @@ def _lab_storage_known_hosts_prelude(hosts: str = LAB_STORAGE_ALL_HOSTS) -> str:
 
 
 def _refresh_inventory(run_id: str) -> None:
-    _set_stage(run_id, "inventory-refresh", "active", "Refreshing Docker and Ansible inventory snapshots.")
+    from services.pipeline_kind_loader import load_kind_runner
 
-    ansible_scan = scan_ansible_controller()
-    save_ansible_snapshot(ansible_scan)
-    parsed_ansible = parse_ansible_hosts(ansible_scan.get("inventory_content", ""))
-
-    docker_scan = scan_docker_controller()
-    save_docker_snapshot(docker_scan)
-
-    rules = load_rules()
-    ansible_result = sync_ansible_inventory_to_rules(rules, parsed_ansible)
-    docker_result = sync_docker_inventory_to_rules(rules, docker_scan)
-    reconcile = reconcile_rules_inventory(rules)
-    save_rules(rules)
-
-    summary = {
-        "ansible": ansible_result,
-        "docker": docker_result,
-        "clusters": reconcile.get("clusters"),
-    }
-    append_event(run_id, "info", "inventory-refresh", json.dumps(summary, sort_keys=True))
-    _set_stage(run_id, "inventory-refresh", "complete", "Docker and Ansible inventory refreshed.")
+    runner = load_kind_runner("inventory-refresh")
+    if runner is None:
+        raise PipelineExecutionError("inventory-refresh kind module is not loadable.")
+    runner(run_id, {"name": "inventory-refresh"}, None)
 
 
 WORKFLOW_DEFINITIONS = {
@@ -3246,6 +3230,47 @@ WORKFLOW_DEFINITIONS["trixie-openstack-host-prepare"] = {
     ],
     "complete_message": "Trixie OpenStack host preparation completed.",
 }
+WORKFLOW_DEFINITIONS["trixie-openshift-host-prepare"] = {
+    "supports_undeploy": False,
+    "settings_optional": True,
+    "stage_plan": [
+        {
+            "name": "load-openshift-host-intent",
+            "transport": "internal",
+            "kind": "folder-pipeline-review",
+            "pipeline_id": "trixie-openshift-host-prepare",
+            "active": "Reviewing Trixie OpenShift host intent.",
+            "complete": "Trixie OpenShift host intent reviewed.",
+            "timeout": 15,
+        },
+        {
+            "name": "validate-k8s-smoke",
+            "transport": "bkc-ssh",
+            "kind": "openshift-k8s-validate",
+            "pipeline_id": "trixie-openshift-host-prepare",
+            "active": "Validating kube1/2/3 smoke (API, nodes, dashboard, busybox).",
+            "complete": "OpenShift k8s smoke validation completed.",
+            "timeout": 180,
+        },
+    ],
+    "complete_message": "Trixie OpenShift host-prepare review/validate completed.",
+}
+WORKFLOW_DEFINITIONS["trixie-openshift-package-smoke"] = {
+    "supports_undeploy": False,
+    "settings_optional": True,
+    "stage_plan": [
+        {
+            "name": "load-smoke-intent",
+            "transport": "internal",
+            "kind": "folder-pipeline-review",
+            "pipeline_id": "trixie-openshift-package-smoke",
+            "active": "Reviewing PVE clone smoke intent. Clone/join already happened off-executor.",
+            "complete": "PVE clone smoke intent reviewed.",
+            "timeout": 15,
+        },
+    ],
+    "complete_message": "Trixie OpenShift package-smoke review completed.",
+}
 WORKFLOW_DEFINITIONS["openstack-lab-seed-and-validate"] = {
     "supports_undeploy": False,
     "settings_optional": True,
@@ -5551,12 +5576,46 @@ WORKFLOW_DEFINITIONS["auzix-vm-product-validation"] = {
 }
 
 
+_FOLDER_EXECUTOR_INDEX: dict[str, Path] | None = None
+_FOLDER_EXECUTOR_INDEX_AT = 0.0
+_FOLDER_EXECUTOR_INDEX_ROOT = ""
+
+
+def _folder_executor_index() -> dict[str, Path]:
+    """List executor.json folders once. Do not stat a missing path per workflow."""
+    global _FOLDER_EXECUTOR_INDEX, _FOLDER_EXECUTOR_INDEX_AT, _FOLDER_EXECUTOR_INDEX_ROOT
+    pipeline_root = Path(os.environ.get("BKC_PIPELINE_FOLDERS_PATH", "/app/runtime/pipelines"))
+    root = str(pipeline_root)
+    now = time.monotonic()
+    if (
+        _FOLDER_EXECUTOR_INDEX is not None
+        and _FOLDER_EXECUTOR_INDEX_ROOT == root
+        and (now - _FOLDER_EXECUTOR_INDEX_AT) < 5.0
+    ):
+        return _FOLDER_EXECUTOR_INDEX
+    found: dict[str, Path] = {}
+    try:
+        for child in pipeline_root.iterdir():
+            if not child.is_dir():
+                continue
+            plan_path = child / "executor.json"
+            if plan_path.is_file():
+                found[child.name.strip().lower()] = plan_path
+    except OSError:
+        found = {}
+    _FOLDER_EXECUTOR_INDEX = found
+    _FOLDER_EXECUTOR_INDEX_AT = now
+    _FOLDER_EXECUTOR_INDEX_ROOT = root
+    return found
+
+
 def _workflow_config(workflow: str) -> dict:
     """Load a filesystem workflow plan first, falling back to legacy Python definitions."""
     normalized = (workflow or "").strip().lower()
-    pipeline_root = Path(os.environ.get("BKC_PIPELINE_FOLDERS_PATH", "/app/runtime/pipelines"))
-    plan_path = pipeline_root / normalized / "executor.json"
-    if plan_path.is_file():
+    if not normalized:
+        return {}
+    plan_path = _folder_executor_index().get(normalized)
+    if plan_path is not None:
         try:
             plan = json.loads(plan_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
@@ -5570,7 +5629,10 @@ def _workflow_config(workflow: str) -> dict:
 
 
 def workflow_is_supported(workflow: str) -> bool:
-    return bool(_workflow_config(workflow))
+    try:
+        return bool(_workflow_config(workflow))
+    except Exception:
+        return False
 
 
 def workflow_job_timeout(workflow: str, action_mode: str = "deploy") -> int:
@@ -8993,69 +9055,12 @@ def _run_demo_k3s_add_node_reset_verify(run_id: str, stage_name: str) -> None:
 
 
 def _run_folder_pipeline_review_stage(run_id: str, stage: dict) -> None:
-    stage_name = str(stage["name"])
-    pipeline_id = str(stage.get("pipeline_id") or "").strip()
-    pipeline = pipeline_by_id(pipeline_id)
-    if not pipeline:
-        raise PipelineExecutionError(f"Pipeline '{pipeline_id}' is not available in the catalog.")
+    from services.pipeline_kind_loader import load_kind_runner
 
-    resolved = resolve_pipeline_dictionary(pipeline, run_inputs=_run_request_inputs(run_id))
-    missing = list(resolved.get("missing", []))
-    if missing:
-        raise PipelineExecutionError(f"Pipeline '{pipeline_id}' is missing required dictionary values: {', '.join(missing)}")
-
-    stage_spec = next(
-        (
-            item
-            for item in pipeline.get("stages", [])
-            if str(item.get("id") or item.get("name") or "").strip() == stage_name
-        ),
-        {},
-    )
-    item_spec = next(
-        (
-            item
-            for item in pipeline.get("items", [])
-            if str(item.get("id") or item.get("name") or "").strip() == stage_name
-        ),
-        {},
-    )
-    evidence = {
-        "pipeline_id": pipeline_id,
-        "pipeline_name": pipeline.get("name"),
-        "source_type": pipeline.get("source_type"),
-        "source_layers": [layer.get("source_type") for layer in pipeline.get("source_layers", [])],
-        "stage": {
-            "id": stage_spec.get("id") or stage_name,
-            "action": stage_spec.get("action") or item_spec.get("action"),
-            "transport": stage_spec.get("transport"),
-            "risk": stage_spec.get("risk") or item_spec.get("risk"),
-            "with": stage_spec.get("with", {}),
-            "produces": stage_spec.get("produces", []),
-        },
-        "dictionary": {
-            "keys": sorted(str(key) for key in resolved.get("values", {}).keys()),
-            "target_host": resolved.get("values", {}).get("target_host"),
-            "provisioning_interface": resolved.get("values", {}).get("provisioning_interface"),
-            "enable_dhcp_service": resolved.get("values", {}).get("enable_dhcp_service"),
-            "dhcp_range_start": resolved.get("values", {}).get("dhcp_range_start"),
-            "dhcp_range_end": resolved.get("values", {}).get("dhcp_range_end"),
-            "boot_image_name": resolved.get("values", {}).get("boot_image_name"),
-            "netboot_root": resolved.get("values", {}).get("netboot_root"),
-            "target_vmid": resolved.get("values", {}).get("target_vmid"),
-            "target_vm_name": resolved.get("values", {}).get("target_vm_name"),
-            "target_vm_boot_nic": resolved.get("values", {}).get("target_vm_boot_nic"),
-            "target_vm_boot_bridge": resolved.get("values", {}).get("target_vm_boot_bridge"),
-            "target_vm_management_nic": resolved.get("values", {}).get("target_vm_management_nic"),
-            "target_vm_management_bridge": resolved.get("values", {}).get("target_vm_management_bridge"),
-            "enable_vm_create": resolved.get("values", {}).get("enable_vm_create"),
-            "enable_pxe_boot": resolved.get("values", {}).get("enable_pxe_boot"),
-            "enable_install": resolved.get("values", {}).get("enable_install"),
-        },
-        "mode": "review-only",
-    }
-    append_event(run_id, "info", stage_name, json.dumps(evidence, sort_keys=True))
-    _set_stage(run_id, stage_name, "complete", str(stage.get("complete", "Folder pipeline review stage completed.")))
+    runner = load_kind_runner("folder-pipeline-review")
+    if runner is None:
+        raise PipelineExecutionError("folder-pipeline-review kind module is not loadable.")
+    runner(run_id, stage, None)
 
 
 def _auzix_current_iso_context(run_id: str) -> tuple[dict, dict, dict]:
@@ -13875,6 +13880,67 @@ def _run_openstack_host_neutron_validate(run_id: str, stage_name: str) -> None:
     append_event(run_id, "info", stage_name, json.dumps(results, sort_keys=True)[-4000:])
 
 
+def _openshift_host_context(run_inputs: dict | None = None) -> tuple[dict, dict, dict]:
+    return _folder_pipeline_context("trixie-openshift-host-prepare", run_inputs)
+
+
+def _openshift_target_hosts(values: dict) -> list[str]:
+    hosts = values.get("target_hosts")
+    if isinstance(hosts, list):
+        normalized = [str(host).strip() for host in hosts if str(host).strip()]
+    else:
+        normalized = [part.strip() for part in str(hosts or "").replace(",", " ").split() if part.strip()]
+    if not normalized:
+        raise PipelineExecutionError("trixie-openshift-host-prepare requires at least one target host.")
+    return normalized
+
+
+def _openshift_ssh_user(values: dict) -> str:
+    login = values.get("target_login") if isinstance(values.get("target_login"), dict) else {}
+    return str(login.get("automation_user") or "root").strip() or "root"
+
+
+def _run_openshift_k8s_validate(run_id: str, stage_name: str) -> None:
+    _, _, values = _openshift_host_context(_run_request_inputs(run_id))
+    if not _pipeline_value_truthy(values, "enable_k8s_validate"):
+        _set_stage(run_id, stage_name, "complete", "Skipped k8s smoke validation because enable_k8s_validate is false.")
+        append_event(run_id, "info", stage_name, "OpenShift k8s validate remains gated until enable_k8s_validate=true.")
+        return
+    pipeline, _, _ = _openshift_host_context()
+    folder = _repo_pipeline_folder(pipeline)
+    rel_path = str(values.get("validate_k8s_script") or "checks/validate-k8s-smoke.sh").strip()
+    script_path = (folder / rel_path).resolve()
+    if not script_path.exists() or folder not in script_path.parents:
+        raise PipelineExecutionError(f"Invalid OpenShift validate script: {script_path}")
+    expect_workers = "1" if _pipeline_value_truthy(values, "expect_workers") else "0"
+    environment = {
+        "BKC_K8S_EXPECT_WORKERS": expect_workers,
+        "BKC_K8S_ADVERTISE_ADDR": str(values.get("kube1_ip") or "192.168.1.14"),
+        "BKC_K8S_API_FQDN": str(values.get("kube1_fqdn") or "kube1.lab.auzietek.com"),
+    }
+    env_prefix = " ".join(f"{key}={shlex.quote(value)}" for key, value in environment.items())
+    results: dict[str, str] = {}
+    for host in _openshift_target_hosts(values):
+        remote_path = "/tmp/bkc-validate-k8s-smoke.sh"
+        upload_remote_bytes(
+            host=host,
+            user=_openshift_ssh_user(values),
+            remote_path=remote_path,
+            content=script_path.read_bytes(),
+            mode=0o700,
+            timeout=60,
+        )
+        results[host] = run_remote_command(
+            host=host,
+            user=_openshift_ssh_user(values),
+            command=f"set -e; {env_prefix} {remote_path}",
+            timeout=180,
+        )
+    _store_run_extra(run_id, {"openshift_k8s_validate": results})
+    _set_stage(run_id, stage_name, "complete", "OpenShift k8s smoke validated.")
+    append_event(run_id, "info", stage_name, json.dumps(results, sort_keys=True)[-4000:])
+
+
 def _run_openstack_host_image_cache(run_id: str, stage_name: str) -> None:
     _, _, values = _openstack_host_context(_run_request_inputs(run_id))
     if not _pipeline_value_truthy(values, "enable_image_cache"):
@@ -15383,6 +15449,11 @@ def _run_stage_plan(run_id: str, workflow: str, settings: dict[str, str], *, act
         kind = str(stage.get("kind", "remote-command"))
         _set_stage(run_id, stage_name, "active", str(stage.get("active", f"Running {stage_name}.")))
 
+        from services.pipeline_kind_loader import run_loaded_kind
+
+        if run_loaded_kind(kind, run_id, stage, settings, workflow=workflow):
+            continue
+
         if kind == "inventory-refresh":
             _refresh_inventory(run_id)
             continue
@@ -15522,6 +15593,10 @@ def _run_stage_plan(run_id: str, workflow: str, settings: dict[str, str], *, act
 
         if kind == "openstack-host-neutron-validate":
             _run_openstack_host_neutron_validate(run_id, stage_name)
+            continue
+
+        if kind == "openshift-k8s-validate":
+            _run_openshift_k8s_validate(run_id, stage_name)
             continue
 
         if kind == "openstack-host-image-cache":

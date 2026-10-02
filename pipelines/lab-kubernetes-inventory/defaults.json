@@ -1,0 +1,6 @@
+{
+  "clusters": [
+    {"id":"okd-server2","host":"10.20.0.130","cli":"/var/lib/bkc/okd/bin/oc","kubeconfig":"/var/lib/bkc/okd/cluster/auth/kubeconfig"},
+    {"id":"edge-kubernetes","host":"192.168.1.14","cli":"kubectl","kubeconfig":"/etc/kubernetes/admin.conf"}
+  ]
+}

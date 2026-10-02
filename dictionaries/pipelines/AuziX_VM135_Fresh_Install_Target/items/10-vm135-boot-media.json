@@ -2,6 +2,6 @@
   "id": "vm135-boot-media",
   "kind": "artifact",
   "summary": "Proxmox local ISO storage receives a VM135-named copy of the current AuziX install media.",
-  "source": "/mnt/swarm/AuziX/src/artifacts/auzix/auzix-strict-desktop-vm134.iso",
-  "target": "/var/lib/vz/template/iso/auzix-strict-desktop-vm135.iso"
+  "source": "/mnt/swarm/AuziX/src/artifacts/auzix/auzix-netinstall-express-20260810T020717Z.iso",
+  "target": "/var/lib/vz/template/iso/auzix-netinstall-express-vm135.iso"
 }

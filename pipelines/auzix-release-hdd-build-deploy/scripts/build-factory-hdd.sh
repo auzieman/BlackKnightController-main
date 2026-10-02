@@ -118,7 +118,7 @@ build_factory_repo() {
   write_receipt hdd_id="$HDD_ID" status=running source_root="$AUZIX_SOURCE_ROOT" config_list="$CONFIG_LIST" work="$WORK"
   ensure_builder
   start_container
-  run_factory_list || true
+  run_factory_list
   publish_repository
   if [[ -f "$PLAN/plan/factory/repository-receipt.json" && ! -f "$PLAN/plan/factory/factory-receipt.json" ]]; then
     cp "$PLAN/plan/factory/repository-receipt.json" "$PLAN/plan/factory/factory-receipt.json"
@@ -127,13 +127,16 @@ build_factory_repo() {
 import json, pathlib, sys, time
 source, repo, receipt = map(pathlib.Path, sys.argv[1:4])
 data = json.loads(source.read_text()) if source.exists() else {"format":"auzix-review-package-list-v1","status":"missing-review-receipt","packages":{},"apks":[],"apk_count":0,"hdd_ready":False}
+apks = list(pathlib.Path(repo).glob("*.apk")) + list((pathlib.Path(repo) / "x86_64").glob("*.apk"))
+if data.get("status") != "passed" or not apks:
+    raise SystemExit("factory receipt is not passed with APKs")
 data.update({"format":"auzix-factory-hdd-run-v1", "repository": str(repo), "updated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
 receipt.write_text(json.dumps(data, indent=2) + "\n")
 print(json.dumps(data, indent=2))
 PY
   log "REPO $REPO"
   log "RECEIPT $RECEIPT"
-  compose_strict_root || log "strict-root deferred or failed; see $WORK/logs/strict-root.log"
+  compose_strict_root
 }
 
 case "$MODE" in

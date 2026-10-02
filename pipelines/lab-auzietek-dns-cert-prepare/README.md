@@ -62,3 +62,28 @@ Then apply and validate the bounded lab map:
 The wrapper writes receipts to `/tmp/bkc-lab-dns-*.json` on ns1. Those receipts
 are suitable BKC evidence artifacts, but must be reviewed before committing
 because provider responses may contain record IDs.
+
+## OpenShift / OKD names
+
+Canonical metal matches the existing `openstack01` / `proxmox01` family:
+
+```text
+openshift01.lab.auzietek.com
+```
+
+Cluster installer names (`metadata.name=openshift01`) stay in the same
+map as A records. The operator web UI does **not** use those deep
+names in a browser:
+
+```text
+sft-console.lab.auzietek.com   CNAME swarm1   Let's Encrypt wildcard
+sft-oauth.lab.auzietek.com     CNAME swarm1   login, same cert
+```
+
+`*.lab.auzietek.com` covers `sft-console` and `openshift01`.
+Do not publish `apps.auzietek.com` or a public apps wildcard.
+The edge names are the cert path.
+
+`sft-kube1/2/3.lab.auzietek.com` are planned after Console exists.
+Add them to this map when those VMs have addresses. Do not touch
+production `auzietek.com`.

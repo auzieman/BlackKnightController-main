@@ -10,10 +10,11 @@
   "stack_name": "bkc-alt",
   "services": [
     "bkc-alt_bkc",
-    "bkc-alt_worker"
+    "bkc-alt_worker",
+    "bkc-alt_slow-worker"
   ],
-  "image": "192.168.1.15:5001/blackknightcontroller/bkc:pipeline-drawio-fontbind-20260802101739",
-  "expected_digest": "sha256:9c672d3ce63cebd50223fc144205a0d8ada2030622dc983e7f3496c06d56c536",
+  "image": "192.168.1.15:5001/blackknightcontroller/bkc:r730-ollama-webui-20260803",
+  "expected_digest": "sha256:70d2f4c4e9fa9c1533b514fedfbb30e09f1226c63eaba05299f8930ed0c2ca21",
   "edge_url": "https://bkc.lab.auzietek.com/",
   "expected_routes": {
     "/beta": 404,

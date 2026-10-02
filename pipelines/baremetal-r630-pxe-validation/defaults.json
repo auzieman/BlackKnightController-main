@@ -3,12 +3,15 @@
   "bmc_provider": "redfish",
   "dhcp_service_node_id": "node:service:ns1-dhcpd",
   "image_asset_node_id": "node:image_asset:debian-trixie-netboot-amd64",
-  "nic_mac": "b8:ca:3a:00:10:01",
+  "nic_mac": "80:18:44:de:fd:38",
   "nic_node_id": "node:network_interface:r630-01-lom1",
   "physical_node_id": "node:physical_machine:r630-01",
   "provisioning_network_node_id": "node:network:lab-provisioning",
   "provisioning_profile_node_id": "node:provisioning_profile:debian-trixie-server",
   "pxe_service_node_id": "node:service:ns1-pxe",
+  "storage_disk_profile": "three-approximately-1tb-mechanical-disks",
+  "storage_preferred_level": "raid5-for-current-three-disk-capacity",
+  "storage_fallback_mode": "post-os-software-raid",
   "target_power_action": "none",
   "validation_mode": "evidence-only"
 }

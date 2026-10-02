@@ -1,0 +1,93 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "trixie-openshift-package-smoke",
+  "name": "Trixie OpenShift Package Smoke",
+  "status": "draft",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "trixie-openshift-package-smoke",
+  "summary": "Today: PVE clone smoke for kube1/2/3.lab.auzietek.com. Later the same host-prep is reused on server2 PXE. Never mutate VM145.",
+  "tags": ["bkc", "debian", "trixie", "openshift", "smoke", "clone", "draft"],
+  "targets": {
+    "lead": "node:vm:trixie-openshift-smoke-147",
+    "next": "pipeline:baremetal-openshift-lab-prepare"
+  },
+  "inputs": {
+    "tenant_slug": {"required": true, "default": "lab"},
+    "smoke_mode": {"required": false, "default": true},
+    "enable_package_install": {"required": false, "default": true},
+    "enable_clone_members": {"required": false, "default": false},
+    "enable_k8s_standup": {"required": false, "default": false}
+  },
+  "stages": [
+    {
+      "id": "load-smoke-intent",
+      "action": "recipe.intent.load",
+      "transport": "internal",
+      "risk": "low",
+      "with": {"defaults": "defaults.json"}
+    },
+    {
+      "id": "keep-old-kube-vms-off",
+      "action": "proxmox.vm.onboot.set",
+      "transport": "bkc-ssh",
+      "risk": "low",
+      "with": {
+        "vmids": [118, 124, 120],
+        "onboot": false,
+        "note": "Old kube1/2/3 stay stopped. Do not start them."
+      }
+    },
+    {
+      "id": "clone-worker-members",
+      "action": "proxmox.vm.clone",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "with": {
+        "source_vmid": 137,
+        "never_source_vmid": 145,
+        "members": "${dictionary.members}",
+        "full": true,
+        "enabled": "${inputs.enable_clone_members}"
+      },
+      "timeout_seconds": 2400
+    },
+    {
+      "id": "prepare-smoke-host",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.prepare_script}",
+        "enabled": "${inputs.enable_package_install}",
+        "environment": {
+          "BKC_OPENSHIFT_PACKAGES": "${dictionary.openshift_host_packages}",
+          "BKC_OPENSHIFT_SMOKE_MODE": "true"
+        }
+      }
+    },
+    {
+      "id": "standup-or-join",
+      "action": "pipeline.invoke",
+      "transport": "internal",
+      "risk": "high",
+      "with": {
+        "pipeline": "trixie-openshift-host-prepare",
+        "enabled": "${inputs.enable_k8s_standup}"
+      }
+    },
+    {
+      "id": "validate-smoke-host",
+      "action": "ssh.script.run",
+      "transport": "bkc-ssh",
+      "risk": "low",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "script": "${dictionary.validate_script}",
+        "environment": {"BKC_OPENSHIFT_SMOKE_MODE": "true"}
+      }
+    }
+  ],
+  "notes": "Clone path only. Promote the same FQDNs onto server2 via baremetal-openshift-lab-prepare after 147 drops 10.20.0.114."
+}

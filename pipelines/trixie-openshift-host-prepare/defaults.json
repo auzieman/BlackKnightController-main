@@ -1,0 +1,61 @@
+{
+  "tenant_slug": "lab",
+  "target_hosts": [
+    "kube1.lab.auzietek.com"
+  ],
+  "target_login": {
+    "user": "auzieman",
+    "automation_user": "root",
+    "transport": "bkc-ssh"
+  },
+  "base_os_distribution": "debian",
+  "base_os_version": "trixie",
+  "smoke_mode": false,
+  "enable_package_install": false,
+  "enable_oc_clients": false,
+  "enable_swapoff": true,
+  "cluster_role": "lead",
+  "node_ip": "192.168.1.14",
+  "claim_member_ips": false,
+  "fqdn": "kube1.lab.auzietek.com",
+  "kube1_fqdn": "kube1.lab.auzietek.com",
+  "kube2_fqdn": "kube2.lab.auzietek.com",
+  "kube3_fqdn": "kube3.lab.auzietek.com",
+  "kube1_ip": "192.168.1.14",
+  "kube2_ip": "192.168.1.59",
+  "kube3_ip": "192.168.1.239",
+  "openshift_host_packages": [
+    "containerd",
+    "containernetworking-plugins",
+    "docker.io",
+    "docker-cli",
+    "uidmap",
+    "iptables",
+    "iproute2",
+    "curl",
+    "jq",
+    "ca-certificates",
+    "kubernetes-client"
+  ],
+  "optional_packages": [],
+  "kernel_modules": [
+    "overlay",
+    "br_netfilter"
+  ],
+  "sysctl_settings": {
+    "net.bridge.bridge-nf-call-iptables": "1",
+    "net.bridge.bridge-nf-call-ip6tables": "1",
+    "net.ipv4.ip_forward": "1"
+  },
+  "prepare_script": "scripts/prepare-openshift-host.sh",
+  "validate_script": "checks/validate-openshift-host.sh",
+  "root_login_script": "scripts/enable-root-login.sh",
+  "claim_lead_script": "scripts/claim-kube-slot.sh",
+  "standup_lead_script": "scripts/standup-single-node-k8s.sh",
+  "join_worker_script": "scripts/join-k8s-worker.sh",
+  "release_member_ip_script": "scripts/release-kube-member-ips.sh",
+  "release_114_script": "scripts/release-provisioning-114.sh",
+  "validate_k8s_script": "checks/validate-k8s-smoke.sh",
+  "build_host_defaults": "defaults-r730-build-host.json",
+  "build_host_refuse_script": "scripts/refuse-if-build-host.sh"
+}

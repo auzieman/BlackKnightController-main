@@ -37,6 +37,7 @@
   "target_vm_management_network_node_id": "node:network:lab-management",
   "target_vm_management_addressing": "dhcp",
   "target_vm_mac": "",
+  "netcfg_dhcp_timeout": 60,
   "target_install_hostname": "trixie-smoke-132",
   "target_install_domain": "lab.auzietek.com",
   "target_install_user": "auzieman",

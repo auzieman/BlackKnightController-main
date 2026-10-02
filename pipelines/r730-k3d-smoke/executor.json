@@ -1,0 +1,17 @@
+{
+  "workflow": "r730-k3d-smoke",
+  "supports_undeploy": false,
+  "settings_optional": true,
+  "stage_plan": [
+    {
+      "name": "run-r730-k3d",
+      "kind": "local-command",
+      "transport": "local->ssh+docker",
+      "active": "Running k3d status, create, or destroy on r730-ai-01.",
+      "complete": "R730 k3d action finished. Output is in this run.",
+      "command": "bash /app/runtime/pipelines/r730-k3d-smoke/scripts/run-r730-k3d.sh",
+      "timeout": 900
+    }
+  ],
+  "complete_message": "R730 k3d action completed."
+}

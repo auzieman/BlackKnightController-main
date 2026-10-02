@@ -31,3 +31,9 @@ and curses imports, Glances and htop under UID 1000, LibreOffice headless
 document conversion, and resolvable package-provided desktop launchers.
 
 The HDD lane remains locked until this stage writes a passing receipt.
+
+Intake aliases (`apk-alpha-source-audit`, `apk-alpha-prove-factory`,
+`apk-alpha-prove-enlightenment`) are first-class modes. They snapshot AUZiX
+source and run the matching proof script, then exit. They do not assemble
+zero/nginx/pre-hdd images. `apk-alpha-prove-factory` may finish as
+`completed-with-review`; that is leftover mapping, not an HDD trigger.

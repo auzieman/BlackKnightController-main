@@ -1,0 +1,37 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "bkc-theme-refresh",
+  "name": "BKC \u2014 BlackKnight / Auzietek theme refresh",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "bkc-theme-refresh",
+  "resource_class": "slow",
+  "summary": "Preview, apply and verify one shared theme across primary OpenStack, edge fallback and native OKD. Retains per-instance graph logic, snapshots originals and records hashes.",
+  "inputs": {
+    "action": {
+      "type": "select",
+      "default": "apply",
+      "options": [
+        "preview",
+        "apply",
+        "verify"
+      ]
+    },
+    "target": {
+      "type": "select",
+      "default": "all",
+      "options": [
+        "all",
+        "primary",
+        "edge",
+        "okd"
+      ]
+    }
+  },
+  "stages": [
+    "prepare",
+    "apply",
+    "verify"
+  ]
+}

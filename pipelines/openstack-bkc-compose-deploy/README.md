@@ -1,6 +1,11 @@
 # OpenStack BKC Compose Deploy
 
-This is the first “eat our own dogfood” deployment lane for BKC.
+This is the “eat our own dogfood” deployment lane for BKC.
+
+Current known-good lab state: the primary lab BKC lives on the OpenStack Docker
+Swarm as the existing `bkc-alt` stack. `bkc.lab.auzietek.com` proxies through
+lab-edge to `10.20.0.232:5000`. Do not create a second stack that publishes port
+5000 unless the old `bkc-alt` stack has intentionally been removed or renamed.
 
 It intentionally mimics what a regular operator would do:
 
@@ -15,8 +20,9 @@ It intentionally mimics what a regular operator would do:
 9. Validate `/ready`.
 10. Publish the edge pointer for the new controller.
 
-The pipeline keeps the first hop simple on purpose. Docker Swarm can come later
-once the single-VM Compose deployment is repeatable.
+The original first hop used single-VM Docker Compose on purpose. The promoted
+lab path is now OpenStack Docker Swarm, with this pipeline kept as the captured
+operator pattern and migration record.
 
 ## Required run inputs
 
@@ -51,26 +57,34 @@ accidental.
 
 ## Edge pointer
 
-The initial edge mode is `record-only`. It records the intended proxy/NAT edge
-URL and validated backend.
+The promoted edge mode is:
+
+```text
+bkc.lab.auzietek.com
+  -> lab-edge nginx
+  -> 10.20.0.232:5000
+  -> OpenStack Neutron floating/service IP
+  -> bkc-alt_bkc on the OpenStack Docker Swarm
+```
 
 Default label:
 
 ```text
-BlackKnightController — OpenStack
+BlackKnightController — OpenStack Primary
 ```
 
-Default edge slot:
+Legacy/fallback controller:
 
 ```text
-http://swarm1.lab.auzietek.com:8090/
+192.168.1.15:5000
 ```
 
-That edge should proxy or NAT to:
+Guardrail:
 
 ```text
-http://<target_host>:5000/
+Do not mistake .9/.15 edge utility services for the primary controller target.
 ```
 
-Do not replace the old/current BKC route while it is still acting as the launch
-controller. Promote the new route only after the OpenStack-side BKC validates.
+`.9` is the edge/utility server going forward: IPFire, ns1, NFS, Grafana/edge
+helpers, and low-power wake/control duties. OpenStack/server1 is the main
+BlackKnightController home.

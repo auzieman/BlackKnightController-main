@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+[[ "$(hostname)" = openshift01 ]]
+mountpoint -q /var/hpvolumes
+[[ "$(findmnt -n -o SOURCE --target /var/hpvolumes)" = /dev/mapper/bkc_storage-vm_disks ]]
+{% for ns, name in claims %}
+install -d -m 0777 /var/hpvolumes/apps/{{ ns }}/{{ name }}
+chcon -t container_file_t /var/hpvolumes/apps/{{ ns }}/{{ name }}
+{% endfor %}
+df -hT /var/hpvolumes

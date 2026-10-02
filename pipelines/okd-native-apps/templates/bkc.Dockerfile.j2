@@ -1,0 +1,8 @@
+FROM {{ base }}
+USER 0
+WORKDIR /app
+COPY . /app/
+RUN pip install --no-cache-dir -r requirements.txt && mkdir -p /app/runtime/home /app/keys /app/dictionaries && chgrp -R 0 /app && chmod -R g=u /app
+ENV HOME=/app/runtime/home PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+USER 1001
+CMD ["python", "bkc_server.py"]

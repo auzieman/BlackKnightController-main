@@ -11,13 +11,31 @@
   "package_repo_publish_dir": "/srv/http/auzix/repo",
   "artifact_handoff_path": "/mnt/ns1/auzix/handoff/stripped-iso",
   "candidate_iso_path": "/srv/bkc/auzix/src/artifacts/auzix/auzix-strict-shell.iso",
+  "iso_profile": "live-installer-demo",
+  "iso_profile_file": "packages/live-installer-demo.profile.json",
+  "iso_package_profile_file": "profiles/packages/auzix-live-installer-demo.packages",
+  "public_mirror_candidate": {
+    "service": "auzietek-ionos",
+    "enabled_after_lab_blessing": true,
+    "free_space_observed": "roughly 200 GiB free on each Auzietek/IONOS host",
+    "paths": {
+      "repo_current": "/auzix/repo/current/",
+      "repo_snapshots": "/auzix/repo/snapshots/",
+      "iso_current": "/auzix/iso/current/",
+      "iso_archive": "/auzix/iso/archive/",
+      "receipts": "/auzix/receipts/"
+    }
+  },
+  "r730_runner": "scripts/run-auzix-live-build-r730.sh",
+  "build_target": "workstation-packages",
+  "make_target": "auzix-workstation-package-rebuild",
   "report_dir": "/var/lib/bkc/receipts/auzix-package-repo-stripped-iso",
   "bkc_channel_progress_path": "/home/auzieman/Projects/bkc-channel/notes",
   "ollama_host": "10.20.0.130",
   "ollama_model": "qwen2.5-coder:1.5b",
   "ollama_input_policy": "receipts-only-no-secrets",
-  "enable_package_build": false,
-  "enable_package_publish": false,
+  "enable_package_build": true,
+  "enable_package_publish": true,
   "enable_stripped_iso_build": false,
   "enable_vm135_install_validation": false,
   "enable_bkc_channel_post": false,
@@ -57,7 +75,7 @@
       "/home",
       "/root"
     ],
-    "default": "invalid",
+    "default": "compat",
     "breakfix_required_fields": [
       "path",
       "owner",
@@ -66,17 +84,21 @@
     ]
   },
   "required_receipts": [
+    "out/package-rebuild/workstation-package-rebuild-*.summary",
     "out/package-bot/*.report.json",
     "artifacts/auzix/repo/index.json",
+    "artifacts/auzix/package-metadata-risk.json",
     "out/package-bot/repository-publish.report.json",
     "out/flatpak-strict-proof/audit-report.txt",
     "artifacts/auzix/*.iso.sha256"
   ],
   "notes": [
-    "Default run is proof-only: validate JSON, rebuild repository from existing receipts, run strict-root audit, and send only receipts to Ollama.",
-    "Package builds are enabled only after queue/source catalog entries agree and the operator flips enable_package_build.",
-    "Repository publish is separate from repository build so the package repo can be reviewed before it changes a served path.",
+    "Current default run is package-factory mode: rebuild/repack workstation packages on r730, run runtime audit, then publish the package repo.",
+    "ISO rebuild remains disabled by default; it is a separate gate after package runtime audits are clean.",
+    "Repository publish is separate from ISO rebuild so VM135 can consume repaired packages without another media spin.",
     "The stripped ISO gate requires no classic top-level directories unless a break-fix fragment declares the compatibility debt.",
+    "The next ISO gate should use the live-installer-demo profile: graphical installer, xterm rescue terminal, browser, file manager, SSH, and debug/internet tools without the full workstation payload.",
+    "Auzietek/IONOS has enough free space for a blessed public repo/ISO shelf, but public mirror happens after lab validation, not as the build authority.",
     "Ollama reviews receipts and chooses the smallest next package/root-contract fix; it must not receive keys, env dumps, private certs, or raw secrets.",
     "VM135 validation is intentionally gated because it may consume or reset the disposable AUZiX proof VM."
   ]

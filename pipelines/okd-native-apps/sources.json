@@ -1,0 +1,12 @@
+{
+  "bkc": {
+    "git_commit": "3fb2fe20311b273d193d7cd75be174f1db90b40f",
+    "bundle_sha256": "cc7ab4addcecf9a4c581603902b73b9e3e94b6c35514e76b02131a99cc5d1fe5",
+    "dirty": true
+  },
+  "rx-demo": {
+    "git_commit": "90594fe1ad259618efc14e0a612a51b3758fadec",
+    "bundle_sha256": "301c33d2e766a58144e22ae995a0b85bad54d835905597436717e3b9eb0fccf0",
+    "dirty": false
+  }
+}

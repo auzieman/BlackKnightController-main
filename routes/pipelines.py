@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import hashlib
+import os
 import re
 import shlex
 import time
@@ -72,7 +73,7 @@ def pipeline_explain_api():
         }
         latest = _pipeline_latest_run(pipeline, latest_runs_by_pipeline_key)
     model = str(payload.get("model") or "qwen2.5-coder:1.5b")
-    host = str(payload.get("ollama_host") or "10.20.0.240")
+    host = str(payload.get("ollama_host") or os.environ.get("BKC_OLLAMA_HOST") or "10.20.0.130")
     try:
         explanation = _explain_pipeline_with_ollama(pipeline, latest, model=model, host=host)
         source = "ollama"
@@ -536,24 +537,54 @@ def _pipeline_tags(pipeline: dict, *, supported: bool) -> list[str]:
     return sorted(tags)
 
 
+def _search_terms(query: str) -> list[str]:
+    """Normalize catalog search into forgiving operator-style terms.
+
+    `*` and `#` are treated as wildcard/separator hints so searches like
+    `MICROBLOG*20`, `#microblog`, or `10#video` match the same way an operator
+    expects from quick filter muscle memory.
+    """
+
+    normalized = str(query or "").strip().lower()
+    for marker in ("*", "#"):
+        normalized = normalized.replace(marker, " ")
+    return [part for part in normalized.split() if part]
+
+
+def _search_terms_match(haystack: str, terms: list[str]) -> bool:
+    for term in terms:
+        if term.isdigit():
+            if not re.search(rf"(?<!\d){re.escape(term)}(?!\d)", haystack):
+                return False
+            continue
+        if term not in haystack:
+            return False
+    return True
+
+
 def _matches_search(pipeline: dict, query: str) -> bool:
-    if not query:
+    terms = _search_terms(query)
+    if not terms:
         return True
     haystack = " ".join(
         [
+            str(pipeline.get("id", "")),
             str(pipeline.get("name", "")),
             str(pipeline.get("repo", "")),
             str(pipeline.get("workflow", "")),
             str(pipeline.get("description", "")),
+            str(pipeline.get("summary", "")),
             str(pipeline.get("notes", "")),
             " ".join(str(stage) for stage in pipeline.get("stages", [])),
+            " ".join(str(tag) for tag in pipeline.get("tags", [])),
         ]
     ).lower()
-    return query in haystack
+    return _search_terms_match(haystack, terms)
 
 
 def _run_matches_search(run: dict, query: str) -> bool:
-    if not query:
+    terms = _search_terms(query)
+    if not terms:
         return True
     extra = run.get("extra", {}) or {}
     pipeline = None
@@ -577,7 +608,7 @@ def _run_matches_search(run: dict, query: str) -> bool:
             " ".join(str(tag) for tag in (pipeline.get("tags", []) if pipeline else [])),
         ]
     ).lower()
-    return query in haystack
+    return _search_terms_match(haystack, terms)
 
 
 def _run_tags(run: dict) -> list[str]:
@@ -662,7 +693,14 @@ def _pipeline_run_map(pipeline: dict | None, latest_run: dict | None) -> dict:
     if not pipeline:
         return {"run": None, "stages": []}
     workflow = str(pipeline.get("workflow", ""))
-    pipeline_stage_names = [str(stage_name) for stage_name in pipeline.get("stages", [])]
+    pipeline_stage_names = []
+    for stage_name in pipeline.get("stages", []):
+        if isinstance(stage_name, dict):
+            name = str(stage_name.get("id") or stage_name.get("name") or "").strip()
+        else:
+            name = str(stage_name).strip()
+        if name:
+            pipeline_stage_names.append(name)
     run_stages = list((latest_run or {}).get("stages") or [])
     if run_stages and pipeline_stage_names:
         run_stage_names = {str(stage.get("name") or "") for stage in run_stages}
@@ -931,17 +969,19 @@ def _candidate_catalog() -> list[dict]:
 
 
 def _candidate_matches(candidate: dict, query: str) -> bool:
-    if not query:
+    terms = _search_terms(query)
+    if not terms:
         return True
     haystack = " ".join(
         [
+            str(candidate.get("id", "")),
             str(candidate.get("name", "")),
             str(candidate.get("kind", "")),
             str(candidate.get("source", "")),
             str(candidate.get("summary", "")),
         ]
     ).lower()
-    return query in haystack
+    return _search_terms_match(haystack, terms)
 
 
 def _starter_lane_from_candidate(candidate: dict) -> dict:

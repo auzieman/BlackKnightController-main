@@ -11,15 +11,12 @@ subnet 10.20.0.0 netmask 255.255.255.0 {
   option subnet-mask 255.255.255.0;
   option broadcast-address 10.20.0.255;
   option routers 10.20.0.10;
-  next-server 10.20.0.10;
-
-  if exists user-class and option user-class = "iPXE" {
-    if substring(hardware, 1, 6) = ${dictionary.target_vm_mac} {
+  if substring(hardware, 1, 6) = ${dictionary.target_vm_mac} {
+    next-server 10.20.0.10;
+    if exists user-class and option user-class = "iPXE" {
       filename "http://${dictionary.pxe_http_host}/pxe/windows10.ipxe";
     } else {
-      filename "http://${dictionary.pxe_http_host}/pxe/debian-trixie.ipxe";
+      filename "undionly.kpxe";
     }
-  } else {
-    filename "undionly.kpxe";
   }
 }

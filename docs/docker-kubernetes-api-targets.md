@@ -13,6 +13,15 @@ docker context use auzix-swarm
 kubectl config use-context auzix-k3s
 ```
 
+Current lab-oriented names should be explicit enough to survive growth:
+
+```sh
+docker --context bkc-edge-swarm ps
+docker --context bkc-esxi-swarm node ls
+docker --context bkc-openstack-swarm node ls
+kubectl --context bkc-esxi-k3s get all -A
+```
+
 The Docker CLI can also bypass context state for a single command:
 
 ```sh
@@ -28,34 +37,43 @@ repeatable. Use Docker contexts for an operator shell.
 The operator workstation usually does **not** have a direct route to
 `10.20.0.0/24` or OpenStack tenant networks. Do not build Docker contexts that
 assume those routes exist. Use SSH aliases that jump through the reachable lab
-edge host.
+edge host. Today that is usually `ns1` or the existing edge swarm. As IPFire
+takes over NAT/VPN duties, keep the same names and move the underlying path
+rather than teaching operators new random addresses.
 
 Example `~/.ssh/config` entries:
 
 ```sshconfig
-Host bkc-edge
-  HostName swarm1.lab.auzietek.com
+Host lab-ns1
+  HostName 192.168.1.10
   User root
 
-Host bkc-esxi-swarm-mgr-01
+Host lab-edge
+  HostName 192.168.1.15
+  User root
+
+Host lab-esxi-swarm-mgr
   HostName 10.20.0.121
   User admin-deploy
-  ProxyJump bkc-edge
+  ProxyJump lab-ns1
 
-Host bkc-openstack-swarm-mgr-01
-  HostName 172.24.10.182
+Host lab-openstack-swarm-mgr
+  HostName 10.20.0.232
   User admin-deploy
-  ProxyJump bkc-edge,root@10.20.0.240
+  ProxyJump lab-ns1
 ```
 
 Then create workstation Docker contexts against those SSH aliases:
 
 ```sh
+docker context create bkc-edge-swarm \
+  --docker "host=ssh://lab-edge"
+
 docker context create bkc-esxi-swarm \
-  --docker "host=ssh://bkc-esxi-swarm-mgr-01"
+  --docker "host=ssh://lab-esxi-swarm-mgr"
 
 docker context create bkc-openstack-swarm \
-  --docker "host=ssh://bkc-openstack-swarm-mgr-01"
+  --docker "host=ssh://lab-openstack-swarm-mgr"
 ```
 
 Validation:
@@ -65,9 +83,17 @@ docker --context bkc-esxi-swarm node ls
 docker --context bkc-openstack-swarm node ls
 ```
 
-For the OpenStack swarm, prefer a floating IP or an explicit routed management
-network once the video path graduates from lab proof to daily-use operations.
-Until then, treat the Server1 jump as the documented lab route.
+For the OpenStack swarm, prefer the floating/service lane (`10.20.0.232`) or an
+IPFire NAT/VPN rule over one-off laptop routes. If direct SSH to the manager is
+not keyed yet, use Portainer Agent or BKC-side SSH until the key is installed.
+
+Helper files:
+
+```text
+ops/workstation-ssh/bkc-lab.conf
+ops/workstation-ssh/install-bkc-lab-ssh-profile.sh
+ops/workstation-ssh/setup-lab-contexts.sh
+```
 
 ## Portainer Edge Endpoints
 

@@ -35,9 +35,17 @@
       "required": false,
       "default": false
     },
+    "enable_image_cache": {
+      "required": false,
+      "default": false
+    },
     "smoke_mode": {
       "required": false,
       "default": false
+    },
+    "enable_base_normalize": {
+      "required": false,
+      "default": true
     }
   },
   "gates": [
@@ -78,6 +86,65 @@
         "fact:openstack_host_packages"
       ],
       "timeout_seconds": 15
+    },
+    {
+      "id": "validate-firstboot-login",
+      "action": "ssh.command.check",
+      "transport": "bkc-ssh",
+      "risk": "low",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "automation_user": "${dictionary.target_login.automation_user}",
+        "expected_login_user": "${dictionary.target_login.user}",
+        "expected_password_ref": "${dictionary.target_login.password_ref}",
+        "commands": [
+          "hostname",
+          "id auzieman",
+          "sudo -n true",
+          "systemctl is-active ssh",
+          "ip -brief addr"
+        ]
+      },
+      "produces": [
+        "event:firstboot.login_validated",
+        "evidence:bkc_ssh"
+      ],
+      "timeout_seconds": 90
+    },
+    {
+      "id": "normalize-firstboot-baseline",
+      "action": "ssh.command.normalize",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "automation_user": "${dictionary.target_login.automation_user}",
+        "expected_hostname": "${dictionary.expected_hostname}",
+        "admin_user": "${dictionary.target_login.user}",
+        "packages": "${dictionary.base_normalize_packages}",
+        "enabled": "${inputs.enable_base_normalize}"
+      },
+      "produces": [
+        "event:firstboot.baseline_normalized",
+        "evidence:lldp",
+        "artifact:/var/lib/bkc/openstack-firstboot-baseline.json"
+      ],
+      "timeout_seconds": 600
+    },
+    {
+      "id": "validate-network-sides",
+      "action": "network.intent.validate",
+      "transport": "bkc-ssh",
+      "risk": "low",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "network_context": "${dictionary.physical_network_context}"
+      },
+      "produces": [
+        "event:openstack_host.network_sides_validated",
+        "evidence:network_context"
+      ],
+      "timeout_seconds": 90
     },
     {
       "id": "prepare-neutron-host-packages",
@@ -124,6 +191,38 @@
         "node:validation_evidence"
       ],
       "timeout_seconds": 180
+    },
+    {
+      "id": "cache-openstack-image-assets",
+      "action": "ssh.asset.cache",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "with": {
+        "hosts": "${dictionary.target_hosts}",
+        "assets": "${dictionary.openstack_image_assets}",
+        "cache_dir": "${dictionary.image_cache_dir}",
+        "enabled": "${inputs.enable_image_cache}"
+      },
+      "produces": [
+        "artifact:openstack-image-cache",
+        "event:openstack_images.cached"
+      ],
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "validate-openstack-web-target",
+      "action": "http.validation.plan",
+      "transport": "internal",
+      "risk": "low",
+      "with": {
+        "targets": "${dictionary.validation_targets}",
+        "enabled": "${inputs.enable_network_config}"
+      },
+      "produces": [
+        "event:openstack_web.validation_planned",
+        "artifact:openstack-web-validation-target"
+      ],
+      "timeout_seconds": 30
     },
     {
       "id": "record-openstack-network-profile",

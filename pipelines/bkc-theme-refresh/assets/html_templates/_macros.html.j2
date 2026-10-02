@@ -1,0 +1,27 @@
+{% macro csrf_field() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+{%- endmacro %}
+
+{% macro theme_switch(compact=false) -%}
+<div class="theme-switch{% if compact %} theme-switch-rail{% endif %}" data-theme-switch>
+    {% if not compact %}
+    <span class="theme-switch-kicker">Theme</span>
+    {% endif %}
+    <button type="button" class="theme-switch-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Color theme">
+        <img class="theme-mark theme-mark-bk" src="{{ url_for('static', filename='brand/blackknight-shield-dark.png') }}" alt="">
+        <img class="theme-mark theme-mark-at" src="{{ url_for('static', filename='brand/auzietek-crest-mark.png') }}" alt="">
+        {% if not compact %}<span data-theme-label>BlackKnight</span>{% endif %}
+        <span class="theme-chevron" aria-hidden="true"></span>
+    </button>
+    <div class="theme-menu" role="listbox" hidden>
+        <button type="button" class="theme-option" role="option" data-theme-value="blackknight-dark" aria-selected="true">
+            <img class="theme-mark" src="{{ url_for('static', filename='brand/blackknight-shield-dark.png') }}" alt="">
+            BlackKnight
+        </button>
+        <button type="button" class="theme-option" role="option" data-theme-value="auzietek-light" aria-selected="false">
+            <img class="theme-mark" src="{{ url_for('static', filename='brand/auzietek-crest-mark.png') }}" alt="">
+            Auzietek
+        </button>
+    </div>
+</div>
+{%- endmacro %}

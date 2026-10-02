@@ -1,39 +1,85 @@
 {
   "tenant_slug": "lab",
   "source_platform": "platform:vmware",
-  "requires_pipeline": "baremetal-vmware-trial-prepare",
+  "requires_pipeline": "esxi-docker-swarm-seed",
   "reused_pipeline": "rx-demo-k3s-redeploy-from-git",
-  "dns_zone": "lab.morgans.home.arpa",
-  "management_network_node_id": "node:network:lab-management",
-  "services_network_node_id": "node:network:lab-services",
-  "registry_node_id": "node:service:lab-registry",
+  "dns_zone": "lab.auzietek.com",
+  "esxi_management_host": "10.20.0.114",
+  "esxi_username": "root",
+  "esxi_password_ref": "secret:vmware/r630-vmware-01/root-password",
+  "esxi_datastore": "datastore1",
+  "esxi_network": "VM Network",
+  "esxi_template_name": "bkc-trixie-base",
+  "guest_admin_user": "admin-deploy",
+  "guest_admin_password_ref": "secret:lab/demo-admin-password",
+  "guest_admin_demo_password": "changeme123",
+  "known_good_base_contract": "bkc-trixie-base exists on ESXi with EFI firmware, vmxnet3 NIC, SATA boot disk, clean cloud-init state, admin-deploy/changeme123 sudo access after first boot.",
   "vmware_cluster_node_id": "node:cluster:vmware-lab",
-  "k3s_cluster_node_id": "node:cluster:k3s-on-vmware-lab",
+  "k3s_cluster_node_id": "node:cluster:k3s-on-esxi-lab",
+  "kubernetes_context": "bkc-esxi-k3s",
+  "kubeconfig_target_path": "/app/runtime/kube/bkc-esxi-k3s.yaml",
+  "registry_node_id": "node:service:lab-registry",
+  "registry_host": "swarm1.lab.auzietek.com:5001",
   "k3s_nodes": [
     {
-      "node_id": "node:vm:k3s-vmw-01",
-      "name": "k3s-vmw-01",
+      "node_id": "node:vm:kube1-esx",
+      "name": "kube1-esx",
+      "fqdn": "kube1-esx.lab.auzietek.com",
       "role": "server",
-      "management_address": "10.1.1.61",
-      "service_address": "10.1.2.61"
+      "management_address": "10.20.0.126",
+      "memory_mb": 8192,
+      "num_cpus": 4,
+      "disk_gb": 80
     },
     {
-      "node_id": "node:vm:k3s-vmw-02",
-      "name": "k3s-vmw-02",
+      "node_id": "node:vm:kube2-esx",
+      "name": "kube2-esx",
+      "fqdn": "kube2-esx.lab.auzietek.com",
       "role": "agent",
-      "management_address": "10.1.1.62",
-      "service_address": "10.1.2.62"
+      "management_address": "10.20.0.127",
+      "memory_mb": 8192,
+      "num_cpus": 4,
+      "disk_gb": 80
     },
     {
-      "node_id": "node:vm:k3s-vmw-03",
-      "name": "k3s-vmw-03",
+      "node_id": "node:vm:kube3-esx",
+      "name": "kube3-esx",
+      "fqdn": "kube3-esx.lab.auzietek.com",
       "role": "agent",
-      "management_address": "10.1.1.63",
-      "service_address": "10.1.2.63"
+      "management_address": "10.20.0.128",
+      "memory_mb": 8192,
+      "num_cpus": 4,
+      "disk_gb": 80
     }
   ],
+  "workstation_contexts": {
+    "docker_reference": "bkc-esxi-swarm",
+    "kubernetes_context": "bkc-esxi-k3s",
+    "ssh_jump": "lab-ns1"
+  },
+  "legacy_proxmox_kube_vms": [
+    {
+      "vmid": 118,
+      "name": "kube1.lab.auzietek.com"
+    },
+    {
+      "vmid": 124,
+      "name": "kube2.lab.auzietek.com"
+    },
+    {
+      "vmid": 120,
+      "name": "kube3.lab.auzietek.com"
+    }
+  ],
+  "legacy_cleanup_policy": {
+    "enabled_by_default": false,
+    "requires_context_ready": "bkc-esxi-k3s",
+    "requires_manual_approval": true,
+    "purpose": "Free Proxmox .9 disk space after ESXi k3s replacement is validated."
+  },
   "reuse_bindings": {
-    "kubernetes_cluster": "node:cluster:k3s-on-vmware-lab",
+    "kubernetes_cluster": "node:cluster:k3s-on-esxi-lab",
+    "kubernetes_context": "bkc-esxi-k3s",
     "target_platform": "platform:vmware",
     "registry_node_id": "node:service:lab-registry",
     "namespace": "rx-demo"

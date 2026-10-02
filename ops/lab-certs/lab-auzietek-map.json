@@ -189,7 +189,7 @@
       "type": "A",
       "content": "10.20.0.114",
       "ttl": 300,
-      "purpose": "server2 ESXi management address"
+      "purpose": "retired server2 ESXi address; do not use for OKD"
     },
     {
       "name": "esxi01.lab.auzietek.com",
@@ -201,9 +201,9 @@
     {
       "name": "server2.lab.auzietek.com",
       "type": "CNAME",
-      "content": "esx01.lab.auzietek.com",
+      "content": "openshift01.lab.auzietek.com",
       "ttl": 300,
-      "purpose": "physical server2 alias"
+      "purpose": "physical server2 alias (OKD metal, was ESXi)"
     },
     {
       "name": "swarm1-esx.lab.auzietek.com",
@@ -351,6 +351,69 @@
       "content": "swarm1-os.lab.auzietek.com",
       "ttl": 300,
       "purpose": "Portainer edge for OpenStack Docker swarm"
+    },
+    {
+      "name": "kube1.lab.auzietek.com",
+      "type": "A",
+      "content": "192.168.1.14",
+      "ttl": 300,
+      "purpose": "PVE kube1 smoke lead; do not steal for OKD metal"
+    },
+    {
+      "name": "kube2.lab.auzietek.com",
+      "type": "A",
+      "content": "192.168.1.59",
+      "ttl": 300,
+      "purpose": "PVE kube2 smoke worker"
+    },
+    {
+      "name": "kube3.lab.auzietek.com",
+      "type": "A",
+      "content": "192.168.1.239",
+      "ttl": 300,
+      "purpose": "PVE kube3 smoke worker"
+    },
+    {
+      "name": "openshift01.lab.auzietek.com",
+      "type": "A",
+      "content": "10.20.0.241",
+      "ttl": 300,
+      "purpose": "canonical server2 OKD/SCOS metal, same family as openstack01"
+    },
+    {
+      "name": "r630-openshift-01.lab.auzietek.com",
+      "type": "CNAME",
+      "content": "openshift01.lab.auzietek.com",
+      "ttl": 300,
+      "purpose": "OS/inventory hostname alias"
+    },
+    {
+      "name": "api.openshift01.lab.auzietek.com",
+      "type": "A",
+      "content": "10.20.0.241",
+      "ttl": 300,
+      "purpose": "OKD SNO Kubernetes API (cluster name openshift01)"
+    },
+    {
+      "name": "api-int.openshift01.lab.auzietek.com",
+      "type": "A",
+      "content": "10.20.0.241",
+      "ttl": 300,
+      "purpose": "OKD SNO internal API"
+    },
+    {
+      "name": "sft-console.lab.auzietek.com",
+      "type": "CNAME",
+      "content": "swarm1.lab.auzietek.com",
+      "ttl": 300,
+      "purpose": "OKD Console edge UI; covered by *.lab.auzietek.com Let's Encrypt"
+    },
+    {
+      "name": "sft-oauth.lab.auzietek.com",
+      "type": "CNAME",
+      "content": "swarm1.lab.auzietek.com",
+      "ttl": 300,
+      "purpose": "OKD oauth edge so login stays on the lab wildcard cert"
     }
   ]
 }

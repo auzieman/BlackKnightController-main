@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 from urllib.parse import quote
 
@@ -9,7 +10,7 @@ from services import bkc_db
 from services.access_control import Perm, require_perm
 from services.ai_graph_layout import AIGraphLayoutError, propose_cytoscape_layout
 from services.automation_pipeline import create_automation_run, mark_run_blocked, mark_run_queued
-from services.graph_drawio_export import export_visible_scene
+from services.graph_drawio_export import create_export_job, export_visible_scene, load_export_job, render_export_job
 from services.job_queue import enqueue_job, job_queue_enabled
 from services.pipeline_catalog import pipeline_by_id
 from services.pipeline_executor import workflow_is_supported, workflow_job_timeout
@@ -148,7 +149,7 @@ def ai_resource_graph_layout():
     try:
         proposal = propose_cytoscape_layout(
             elements,
-            host=str(payload.get("ollama_host") or "10.20.0.240"),
+            host=str(payload.get("ollama_host") or os.environ.get("BKC_OLLAMA_HOST") or "10.20.0.130"),
             model=str(payload.get("model") or "qwen2.5-coder:1.5b"),
             width=float(payload.get("width") or 1800),
             height=float(payload.get("height") or 1200),
@@ -191,6 +192,68 @@ def export_resource_graph_drawio():
     result["tenant_slug"] = get_effective_tenant_slug()
     result["mode"] = str(payload.get("mode") or "operational")
     return jsonify(result)
+
+
+@resource_graph_blueprint.post("/resources/graph/export-drawio/jobs")
+@require_perm(Perm.INVENTORY_WRITE)
+def create_resource_graph_drawio_job():
+    tenant_id = get_current_tenant_id()
+    if tenant_id is None:
+        return jsonify({"error": "tenant_required"}), 403
+    payload = request.get_json(silent=True) or {}
+    elements = payload.get("elements")
+    if not isinstance(elements, dict):
+        return jsonify({"error": "elements_required"}), 400
+    static_dir = Path(current_app.static_folder or "static")
+    tenant_slug = get_effective_tenant_slug()
+    job = create_export_job(
+        payload,
+        static_dir,
+        tenant_slug=tenant_slug,
+        queued_by=f"user:{getattr(current_user, 'id', 'unknown')}",
+    )
+    queued = False
+    if job_queue_enabled():
+        try:
+            rq_job = enqueue_job(
+                "services.job_tasks.resource_graph_drawio_export_job",
+                (job["id"], tenant_slug),
+                job_timeout=300,
+                meta={
+                    "kind": "resource_graph_drawio_export",
+                    "job_id": job["id"],
+                    "tenant_slug": tenant_slug,
+                    "scene_hash": job.get("scene_hash"),
+                },
+            )
+            job["queue_job_id"] = rq_job.id
+            queued = True
+        except Exception as exc:
+            current_app.logger.warning("Draw.io export queue unavailable; rendering inline: %s", exc)
+    if not queued:
+        try:
+            job = render_export_job(static_dir, job["id"], tenant_slug=tenant_slug)
+        except Exception as exc:
+            current_app.logger.exception("Failed to render resource graph Draw.io export")
+            return jsonify({"error": "drawio_export_failed", "detail": str(exc), "job": job}), 500
+    job["tenant_slug"] = tenant_slug
+    job["queued"] = queued
+    return jsonify(job), (202 if queued else 200)
+
+
+@resource_graph_blueprint.get("/resources/graph/export-drawio/jobs/<job_id>")
+@require_perm(Perm.INVENTORY_WRITE)
+def get_resource_graph_drawio_job(job_id: str):
+    tenant_id = get_current_tenant_id()
+    if tenant_id is None:
+        return jsonify({"error": "tenant_required"}), 403
+    clean_job_id = "".join(ch for ch in str(job_id) if ch.isalnum())
+    if clean_job_id != job_id or not clean_job_id:
+        return jsonify({"error": "invalid_job_id"}), 400
+    job = load_export_job(Path(current_app.static_folder or "static"), clean_job_id)
+    if not job:
+        return jsonify({"error": "job_not_found"}), 404
+    return jsonify(job)
 
 
 def _pipeline_from_node_id(node_id: str):

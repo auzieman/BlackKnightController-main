@@ -1,0 +1,20 @@
+{
+  "action": "status",
+  "tenant_slug": "lab",
+  "cluster_context": "bkc-sft-k8s",
+  "lead_fqdn": "sft-kube1.lab.auzietek.com",
+  "worker_fqdns": [
+    "sft-kube2.lab.auzietek.com",
+    "sft-kube3.lab.auzietek.com"
+  ],
+  "forbidden_ips": [
+    "192.168.1.14",
+    "192.168.1.59",
+    "192.168.1.239",
+    "10.20.0.114"
+  ],
+  "apps": [
+    "rx-demo",
+    "suitecrm"
+  ]
+}

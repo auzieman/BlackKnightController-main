@@ -2,9 +2,9 @@
 set -euo pipefail
 
 MODE="${1:-preflight}"
-RELEASE_ID="${AUZIX_RELEASE_ID:-trixie-consolidated-20260826-r1}"
-VALIDATION_ID="${AUZIX_VALIDATION_ID:-container-proof-r1}"
-IMAGE="${AUZIX_VALIDATION_IMAGE:-auzix/release-validation:trixie-r1}"
+RELEASE_ID="${AUZIX_RELEASE_ID:-trixie-consolidated-20260826-r4}"
+VALIDATION_ID="${AUZIX_VALIDATION_ID:-container-proof-r10}"
+IMAGE="${AUZIX_VALIDATION_IMAGE:-auzix/release-validation:trixie-r4}"
 RELEASE_ROOT="${AUZIX_RELEASE_ROOT:-/var/lib/auzix-build/releases/${RELEASE_ID}}"
 REPO="${RELEASE_ROOT}/repo"
 WORK="${RELEASE_ROOT}/validation/${VALIDATION_ID}"

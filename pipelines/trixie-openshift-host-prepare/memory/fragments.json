@@ -1,0 +1,230 @@
+{
+  "fragments": [
+    {
+      "id": "docker-cli-required",
+      "status": "known-good-observed",
+      "date": "2026-09-05",
+      "source_paths": [
+        "pipelines/trixie-openshift-host-prepare/scripts/prepare-openshift-host.sh",
+        "pipelines/trixie-openshift-host-prepare/checks/validate-openshift-host.sh"
+      ],
+      "contract": "Trixie docker.io with --no-install-recommends does not pull docker-cli. The required package set must name docker-cli.",
+      "why_it_matters": "147 host-prep validate failed after a clean docker.io install because the docker command was missing."
+    },
+    {
+      "id": "cri-tools-absent-from-trixie",
+      "status": "known-good-observed",
+      "date": "2026-09-05",
+      "contract": "cri-tools is not in Debian Trixie. kubernetes-client provides kubectl. kubeadm/kubelet/cri-tools come from pkgs.k8s.io.",
+      "why_it_matters": "Do not wait for a Trixie cri-tools package or treat its absence as a host-prep failure."
+    },
+    {
+      "id": "kubeadm.node-name-fqdn",
+      "status": "known-good-observed",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/trixie-openshift-host-prepare/scripts/standup-single-node-k8s.sh",
+        "pipelines/trixie-openshift-host-prepare/scripts/join-k8s-worker.sh"
+      ],
+      "contract": "kubeadm nodeRegistration.name and hostnamectl must be kube1.lab.auzietek.com / kube2.lab.auzietek.com / kube3.lab.auzietek.com, not the short names.",
+      "why_it_matters": "The first init was killed because the node name was short kube1 while the cert and LE wildcard expect the FQDN.",
+      "do_not_repeat": "Do not kubeadm init before hostnamectl set-hostname <fqdn>."
+    },
+    {
+      "id": "kubeadm.single-node-untaint",
+      "status": "known-good-observed",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/trixie-openshift-host-prepare/scripts/standup-single-node-k8s.sh"
+      ],
+      "contract": "After kubeadm init on the lead, remove node-role.kubernetes.io/control-plane:NoSchedule so busybox, dashboard, and later workers' example pods can schedule.",
+      "why_it_matters": "Standup exit 1: API was up, node Ready, bkc-busybox stayed Pending on the control-plane taint.",
+      "do_not_repeat": "Do not treat a Pending busybox as a CNI failure before checking taints."
+    },
+    {
+      "id": "cri.containerd-cni-bin-dir",
+      "status": "known-good-observed",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/trixie-openshift-host-prepare/scripts/standup-single-node-k8s.sh",
+        "pipelines/trixie-openshift-host-prepare/scripts/join-k8s-worker.sh"
+      ],
+      "contract": "Debian containerd defaults bin_dir to /usr/lib/cni. Flannel and kubernetes-cni install plugins in /opt/cni/bin. Point containerd at /opt/cni/bin and keep a /usr/lib/cni/flannel symlink.",
+      "why_it_matters": "CoreDNS stayed ContainerCreating: plugin type=flannel failed (add): failed to find plugin flannel in path [/usr/lib/cni].",
+      "do_not_repeat": "Do not reinstall flannel YAML to fix a missing binary path."
+    },
+    {
+      "id": "flannel.pin-lan-not-114",
+      "status": "required-gate",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/trixie-openshift-host-prepare/scripts/standup-single-node-k8s.sh"
+      ],
+      "contract": "Pass --iface=${BKC_K8S_ADVERTISE_ADDR} (192.168.1.14) to kube-flannel-ds. Do not let flannel pick the default route.",
+      "why_it_matters": "On 147 the default iface was ens18 10.20.0.114, which is server2 ESXi. That breaks later PXE cutover and worker overlay.",
+      "do_not_repeat": "Do not leave 10.20.0.114 in certSANs or as flannel's external address once 147 releases it."
+    },
+    {
+      "id": "ssh.root-login-hashes-stale",
+      "status": "known-good-observed",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/trixie-openshift-host-prepare/scripts/enable-root-login.sh"
+      ],
+      "contract": "Trixie clones from 137 keep July 11 sha512 hashes that do not match changeme123, and sshd is PermitRootLogin without-password. Reset root and auzieman, set PermitRootLogin yes, and add 127.0.1.1 <hostname> for sudo.",
+      "why_it_matters": "Password failed both ways until enable-root-login.sh. The preseed crypted hash is not what 137/147 actually had.",
+      "do_not_repeat": "Do not assume the demo password works on a CRM-stripped clone."
+    },
+    {
+      "id": "net.147-dual-nic",
+      "status": "required-gate",
+      "date": "2026-09-06",
+      "contract": "147 ens18/vmbr20 is DHCP and currently 10.20.0.114. ens19/vmbr0 is the LAN for 192.168.1.14/59/239. kubeadm advertise and flannel --iface use the LAN, never ens18.",
+      "why_it_matters": "Same box holds server2's documented ESXi IP. Workers and later PXE both need that address gone.",
+      "do_not_repeat": "Do not SSH to kube1 via 10.20.0.114 as if that were its identity."
+    },
+    {
+      "id": "tls.lab-wildcard-reuse",
+      "status": "known-good-observed",
+      "date": "2026-09-06",
+      "contract": "Use the existing ns1 *.lab.auzietek.com cert at /etc/ssl/lab.auzietek.com. Do not mint a new LE cert for kube1/2/3.",
+      "why_it_matters": "DNS and wildcard already exist. The smoke only needed the files copied onto 147."
+    },
+    {
+      "id": "role.workers-join-only",
+      "status": "operator-locked-2026-09-06",
+      "contract": "kube2 and kube3 run kubelet/CNI and kubeadm join. They do not run kubeadm init, etcd, apiserver, or dashboard.",
+      "do_not_repeat": "Do not copy standup-single-node-k8s.sh onto a worker."
+    },
+    {
+      "id": "proof.ns1-hop-is-not-bkc-run",
+      "status": "known-risk-observed",
+      "date": "2026-09-06",
+      "contract": "Until OpenStack BKC is back, mutations over lab-ns1 are local receipts only. Do not mark fragments known-good-proven without a bkc-cli run id.",
+      "why_it_matters": "kube1 is up, but the paper trail is a laptop hop, not a catalog run."
+    },
+    {
+      "id": "workload.rx-demo-is-the-first-real-app",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/rx-demo-k3s-redeploy-from-git/pipeline.json",
+        "dictionaries/pipelines/Rx_Demo_K3s_Deploy/pipeline.json",
+        "docs/rx-demo-youtube-demo.md"
+      ],
+      "contract": "After kube1 API/busybox is decent, the first real workload is the existing rx-demo k3s lanes, not a new app. Deploy, smoke, observe, redeploy-from-git, undeploy. Do not rewrite rx-demo in BKC.",
+      "why_it_matters": "BKC already owns apply-kustomize, registry, NodePorts, CloudEvents-in-Loki, and undeploy. OpenShift/kubeadm has to become a substrate those lanes can target.",
+      "do_not_repeat": "Do not invent an OpenShift-specific rx-demo overlay while k8s/overlays/k3s-demo still works with kubectl apply -k."
+    },
+    {
+      "id": "workload.rx-demo-cluster-gates",
+      "status": "required-gate",
+      "date": "2026-09-06",
+      "contract": "rx-demo-k3s-redeploy-from-git requires >=2 Ready nodes, a reachable registry (swarm1:5001), NFS /mnt/swarm/shared/rx-demo, namespace rx-demo + rx-observability, and NodePorts 30080/30081/30300/30090/30100/30200. 147 is 2CPU/4G/32G and one node. That is not an rx-demo host.",
+      "why_it_matters": "The YouTube demo published those ports on 192.168.1.239. The ESXi k3s plan sized kube* at 4 vCPU / 8 GB / 80 GB. Busybox on 147 does not imply rx-demo will schedule.",
+      "do_not_repeat": "Do not apply k8s/overlays/k3s-demo onto 147."
+    },
+    {
+      "id": "workload.rx-demo-239-is-kube3",
+      "status": "required-gate",
+      "date": "2026-09-06",
+      "contract": "Published rx-demo links use http://192.168.1.239:30080 and friends. That address is kube3.lab.auzietek.com. 147 must release .239 before a worker or the old k3s node owns it again.",
+      "why_it_matters": "Eating auzix-k3s and standing kube3 on the same IP is the same slot. Holding .239 on the lead hides whether the app is still on old k3s or on the new cluster.",
+      "do_not_repeat": "Do not treat 192.168.1.239 as a disposable extra IP on kube1."
+    },
+    {
+      "id": "workload.rx-demo-uses-kubectl-not-k3s-binary",
+      "status": "candidate",
+      "date": "2026-09-06",
+      "contract": "Dictionary items still say `k3s kubectl apply -k k8s/overlays/k3s-demo`. The OpenShift/kubeadm substrate must accept kubectl + a context (kube1.lab.auzietek.com), not the k3s wrapper. Executor K3S_LIVE_NODES already lists .14/.59/.239 with those FQDNs.",
+      "why_it_matters": "The app overlay is reusable. The transport string is not. Eating kube1 means a context switch in the existing lanes, not a new pipeline folder.",
+      "do_not_repeat": "Do not copy Rx_Demo_K3s_Deploy into an OpenShift-named folder just to change k3s kubectl to kubectl."
+    },
+    {
+      "id": "leave-vmware.crm-becomes-namespace",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/small-office-foobar-app-vms/pipeline.json",
+        "pipelines/small-office-foobar-services/defaults.json"
+      ],
+      "contract": "On the bare-metal OpenShift cut, convert small-office-foobar-app-vms + services for foobar-crm-01 (VMID 137, SuiteCRM) into a namespace and pods. Same intent, different substrate. Kanboard 138 is the same shape when we get to it. Do not V2V the CRM disk.",
+      "why_it_matters": "137 is already a Trixie apache/php/mariadb box. That is rx-demo class, not workstation class. Leaving VMware means the CRM pipeline stops cloning a VM.",
+      "do_not_repeat": "Do not treat 147 (CRM-stripped clone of 137) as the future CRM runtime. Do not run a Broadcom converter against foobar-crm-01."
+    },
+    {
+      "id": "leave-vmware.workstations-stay-full-vms",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/small-office-foobar-reference/defaults.json"
+      ],
+      "contract": "foobar-helpdesk-win-01/02 and foobar-dev-linux-01/02 stay full VMs. The convert is the hypervisor model: windows10-pxe-smoke / ns1-trixie-pxe-smoke + personalize become OpenShift Virtualization VirtualMachines, not PVE/ESXi clones. Virt waits for a real cluster on bare metal. A VM cannot usefully host VMs.",
+      "why_it_matters": "Leaving VMware is not 'no VMs'. Helpdesk and developer boxes still need a desktop, Chrome, LibreOffice, VS Code, RustDesk. KubeVirt is the later provider, not this 147 smoke.",
+      "do_not_repeat": "Do not containerize the workstations. Do not nest them on 147."
+    },
+    {
+      "id": "ops.clonezilla-after-personalize",
+      "status": "candidate",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/windows10-pxe-smoke/pipeline.json",
+        "pipelines/trixie-workstation-personalize/pipeline.json"
+      ],
+      "contract": "After a workstation personalize proves Chrome/LibreOffice/VS Code/RustDesk, capture a Clonezilla image on ns1. Later restores boot Clonezilla from the existing PXE path and write the gold disk to a virt VM or a physical box. No AI, no telemetry loop, no new app overlay.",
+      "why_it_matters": "PXE+personalize is the first proof. The second helpdesk box should not rerun WinPE and Chocolatey. Leaving VMware still needs a dumb image for full VMs. CRM stays a namespace; Clonezilla is not for 137.",
+      "do_not_repeat": "Do not Clonezilla the kube nodes or the CRM VM. Do not wrap this in an Ollama/receipt picker."
+    },
+    {
+      "id": "ui.dashboard-lan-not-clusterip",
+      "status": "known-good-observed",
+      "date": "2026-09-06",
+      "contract": "Kubernetes Dashboard on this smoke must use KUBERNETES_SERVICE_HOST=192.168.1.14 and PORT=6443. Do not leave it on ClusterIP 10.96.0.1 for the LAN UI. Keep the in-cluster CA; do not use --apiserver-host (that skips the CA and crashes).",
+      "why_it_matters": "LAN users hitting kube1.lab.auzietek.com got 500: dial tcp 10.96.0.1:443 connection refused while the API on .14:6443 was fine or recovering from PVE clone I/O.",
+      "do_not_repeat": "Do not tell the operator to open 10.96.0.1. Do not --apiserver-host without a kubeconfig/CA."
+    },
+    {
+      "id": "next.bkc-cli-validate-then-rx-demo",
+      "status": "required-gate",
+      "date": "2026-09-06",
+      "contract": "After the PVE clone smoke, the next paper-trail is bkc-cli trigger-pipeline trixie-openshift-host-prepare with enable_k8s_validate=true expect_workers=true. Then rx-demo-k3s-deploy. No more ns1 hops for this cut. Do not trigger baremetal-openshift-lab-prepare while 147 holds 10.20.0.114.",
+      "why_it_matters": "Weekend hops left local receipts only. Operator asked to return to pipelines/bkc-cli for the next stage.",
+      "do_not_repeat": "Do not invent proxmox.vm.clone in the executor. Do not alias server2 PXE onto baremetal-openshift-lab-deploy."
+    },
+    {
+      "id": "r730.build-host-host-prep-only",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "source_paths": [
+        "pipelines/trixie-openshift-host-prepare/defaults-r730-build-host.json",
+        "pipelines/trixie-openshift-host-prepare/scripts/refuse-if-build-host.sh",
+        "pipelines/trixie-openshift-host-prepare/scripts/prepare-openshift-host.sh"
+      ],
+      "contract": "r730-ai-01 / 10.20.0.130 is the live AUZiX build host (Docker, Ollama). Before server2 wipe, OpenShift logic may add host-prep only. Refuse kubeadm, kube1/2/3 IP claim, join, root password reset, swapoff, Debian docker.io replace, and Ansible decrm. Reuse the running docker.",
+      "why_it_matters": "Server1/2 Debian is a later rerun. Vetting the deploy pattern on R730 Trixie must not take down the factory or steal the kube1 slot.",
+      "do_not_repeat": "Do not point standup-single-node-k8s.sh at 10.20.0.130. Do not apt install docker.io over docker-ce."
+    },
+    {
+      "id": "leave-vmware.effort-rank",
+      "status": "operator-locked-2026-09-06",
+      "date": "2026-09-06",
+      "contract": "Server1 and server2 are the same R630 class. Laying Debian on server2 is last because it is a rerun of proven Trixie PXE, not because it is hard. Medium work is the OpenShift deploy pattern (documented; reuse rx-demo apply -k). ESXi filesystem to OpenShift is small: services are already CaC. The only theoretical hard bit is a database move. Do not V2V disks.",
+      "why_it_matters": "Consulting estimates pad metal and converters. The path is a compose. Guest filesystems are not the project.",
+      "do_not_repeat": "Do not schedule a week for Debian on server2. Do not treat ESXi datastore copy as the migration."
+    },
+    {
+      "id": "leave-vmware.identity-still-undecided",
+      "status": "candidate",
+      "date": "2026-09-06",
+      "contract": "foobar-id-01 (OpenLDAP + Samba homes) was not assigned. Decide later: namespace vs virt VM. Do not silently fold it into the CRM pod convert.",
+      "why_it_matters": "Samba homes are closer to a file server than to SuiteCRM."
+    },
+    {
+      "id": "apt.gnupg-for-pkgs-k8s-io",
+      "status": "known-good-observed",
+      "date": "2026-09-06",
+      "contract": "standup and join must install gnupg before dearmoring the pkgs.k8s.io Release.key.",
+      "why_it_matters": "First standup died with gpg: command not found on a Trixie --no-install-recommends host."
+    }
+  ]
+}

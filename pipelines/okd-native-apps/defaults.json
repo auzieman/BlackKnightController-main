@@ -1,0 +1,12 @@
+{
+  "cluster_id": "0853f2a8-3d00-4054-a6f0-c2196a442b17",
+  "factory": "root@10.20.0.130",
+  "node": "core@10.20.0.241",
+  "edge": "root@192.168.1.15",
+  "ns1": "root@192.168.1.10",
+  "registry_host": "default-route-openshift-image-registry.apps.openshift01.morgans.lan",
+  "bkc_host": "bkc-okd.lab.auzietek.com",
+  "rx_host": "rx-okd.lab.auzietek.com",
+  "api_host": "rx-api-okd.lab.auzietek.com",
+  "bkc_base": "192.168.1.15:5001/blackknightcontroller/bkc@sha256:767f323e507aaa514f57a975de892468a6cc752b1b87e16553454a867891777a"
+}

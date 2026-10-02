@@ -1,0 +1,64 @@
+{
+  "tenant_slug": "lab",
+  "path": "pve-clone-now",
+  "later_path": "pipeline:baremetal-openshift-lab-prepare",
+  "source_template_vmid": 137,
+  "source_template_name": "foobar-crm-01",
+  "source_template_node": "pve",
+  "never_touch_vmid": 145,
+  "old_kube_vmids": [118, 124, 120],
+  "old_kube_onboot": 0,
+  "lead": {
+    "vmid": 147,
+    "name": "trixie-openshift-smoke-147",
+    "fqdn": "kube1.lab.auzietek.com",
+    "ip": "192.168.1.14",
+    "role": "lead"
+  },
+  "members": [
+    {
+      "vmid": 148,
+      "name": "trixie-openshift-smoke-148",
+      "fqdn": "kube2.lab.auzietek.com",
+      "ip": "192.168.1.59",
+      "role": "worker"
+    },
+    {
+      "vmid": 149,
+      "name": "trixie-openshift-smoke-149",
+      "fqdn": "kube3.lab.auzietek.com",
+      "ip": "192.168.1.239",
+      "role": "worker"
+    }
+  ],
+  "target_hosts": [
+    "kube1.lab.auzietek.com"
+  ],
+  "target_node_id": "node:vm:trixie-openshift-smoke-147",
+  "reuse_warning": "147 was cloned from 137. 148/149 are the worker clones. Do not touch 145. Old kube VMs 118/124/120 stay stopped.",
+  "conflict_warning": "147 currently DHCP'd 10.20.0.114 on vmbr20, which is server2-esxi. Release that address before the later PXE cut.",
+  "later_pxe_pipeline": "baremetal-openshift-lab-prepare",
+  "later_pxe_mac": "20:04:0f:e9:70:40",
+  "later_pxe_lease": "10.20.0.241",
+  "later_pxe_forbidden_ip": "10.20.0.114",
+  "release_114_script": "../trixie-openshift-host-prepare/scripts/release-provisioning-114.sh",
+  "prepare_script": "../trixie-openshift-host-prepare/scripts/prepare-openshift-host.sh",
+  "validate_script": "../trixie-openshift-host-prepare/checks/validate-openshift-host.sh",
+  "host_prepare_pipeline": "trixie-openshift-host-prepare",
+  "smoke_mode": true,
+  "enable_swapoff": true,
+  "openshift_host_packages": [
+    "containerd",
+    "containernetworking-plugins",
+    "docker.io",
+    "docker-cli",
+    "uidmap",
+    "iptables",
+    "iproute2",
+    "curl",
+    "jq",
+    "ca-certificates",
+    "kubernetes-client"
+  ],
+  "optional_packages": []
+}

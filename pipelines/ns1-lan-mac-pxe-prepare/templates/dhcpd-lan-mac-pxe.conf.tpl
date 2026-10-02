@@ -1,11 +1,11 @@
 # BKC managed temporary LAN-side PXE fragment.
 # MAC-only bring-up path. Do not add a general range here.
 not authoritative;
-deny unknown-clients;
 
 option architecture-type code 93 = unsigned integer 16;
 
 subnet ${dictionary.lan_subnet} netmask ${dictionary.lan_netmask} {
+  deny unknown-clients;
   option subnet-mask ${dictionary.lan_netmask};
   option routers ${dictionary.lan_router};
   option domain-name-servers ${dictionary.lan_dns_servers};

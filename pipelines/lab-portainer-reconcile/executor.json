@@ -1,0 +1,44 @@
+{
+  "workflow": "lab-portainer-reconcile",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "agents",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Portainer: agents",
+      "complete": "Portainer agents receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-portainer-reconcile\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-portainer-reconcile \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" agents",
+      "timeout": 1800
+    },
+    {
+      "name": "paths",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Portainer: paths",
+      "complete": "Portainer paths receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-portainer-reconcile\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-portainer-reconcile \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" paths",
+      "timeout": 1800
+    },
+    {
+      "name": "register",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Portainer: register",
+      "complete": "Portainer register receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-portainer-reconcile\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-portainer-reconcile \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" register",
+      "timeout": 1800
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Portainer: verify",
+      "complete": "Portainer verify receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-portainer-reconcile\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-portainer-reconcile \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" verify",
+      "timeout": 1800
+    }
+  ],
+  "complete_message": "Portainer inventory reconciled; inspect any retained offline environment warnings."
+}

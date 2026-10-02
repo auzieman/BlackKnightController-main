@@ -17,12 +17,15 @@
   "bootstrap_admin_password": "",
   "bkc_public_port": 5000,
   "bkc_internal_url": "http://127.0.0.1:5000",
-  "bkc_edge_label": "BlackKnightController — OpenStack",
-  "bkc_edge_public_port": 8090,
-  "bkc_edge_url": "http://swarm1.lab.auzietek.com:8090/",
+  "bkc_edge_label": "BlackKnightController — OpenStack Primary",
+  "bkc_edge_public_port": 443,
+  "bkc_edge_url": "https://bkc.lab.auzietek.com/",
   "bkc_edge_mode": "proxy-or-nat",
+  "current_openstack_stack": "bkc-alt",
+  "current_openstack_bkc_upstream": "http://10.20.0.232:5000/",
+  "legacy_edge_bkc_upstream": "http://192.168.1.15:5000/",
   "swarm_placement_constraint": "node.role == worker",
   "enable_edge_pointer": true,
-  "edge_pointer_mode": "record-only",
-  "edge_notes": "Use a new edge port for the OpenStack-side BKC. Do not replace the original BKC edge until the new controller is validated."
+  "edge_pointer_mode": "promoted-openstack-primary",
+  "edge_notes": "Known-good current state: bkc.lab.auzietek.com proxies to the existing OpenStack Docker Swarm stack bkc-alt at 10.20.0.232:5000. Do not deploy a duplicate stack on port 5000. The old 192.168.1.15:5000 controller is edge/fallback only."
 }

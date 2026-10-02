@@ -1,0 +1,179 @@
+---
+- name: Trixie OpenShift host prepare
+  hosts: openshift_hosts
+  become: true
+  vars:
+    decrm: false
+    smoke_mode: false
+    enable_swapoff: true
+    cluster_role: "{{ lookup('env', 'BKC_OPENSHIFT_ROLE') | default('lead', true) }}"
+    enable_oc_clients: false
+    openshift_packages:
+      - containerd
+      - containernetworking-plugins
+      - docker.io
+      - docker-cli
+      - uidmap
+      - iptables
+      - iproute2
+      - curl
+      - jq
+      - ca-certificates
+      - kubernetes-client
+    decrm_packages:
+      - apache2
+      - apache2-bin
+      - apache2-data
+      - apache2-utils
+      - libapache2-mod-php
+      - libapache2-mod-php8.4
+      - php
+      - php-common
+      - php-curl
+      - php-gd
+      - php-intl
+      - php-ldap
+      - php-mbstring
+      - php-mysql
+      - php-soap
+      - php-xml
+      - php-zip
+      - php8.4
+      - php8.4-cli
+      - php8.4-common
+      - php8.4-curl
+      - php8.4-gd
+      - php8.4-intl
+      - php8.4-ldap
+      - php8.4-mbstring
+      - php8.4-mysql
+      - php8.4-opcache
+      - php8.4-readline
+      - php8.4-soap
+      - php8.4-xml
+      - php8.4-zip
+      - mariadb-server
+      - mariadb-client
+      - mariadb-client-core
+      - mariadb-server-core
+      - mariadb-common
+      - mysql-common
+  tasks:
+    - name: Refuse CRM purge on the build host
+      ansible.builtin.fail:
+        msg: "decrm is forbidden on r730/build-host"
+      when: (decrm | bool) and (cluster_role in ['build-host', 'r730', 'r730-ai-01'] or inventory_hostname is search('r730'))
+
+    - name: Stop leftover CRM services
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: stopped
+        enabled: false
+      loop:
+        - apache2
+        - mariadb
+      failed_when: false
+      when: decrm | bool
+
+    - name: Purge CRM package set
+      ansible.builtin.apt:
+        name: "{{ decrm_packages }}"
+        state: absent
+        purge: true
+        autoremove: true
+        update_cache: true
+      when: decrm | bool
+
+    - name: Remove leftover CRM trees
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /var/www
+        - /var/lib/mysql
+        - /etc/mysql
+        - /etc/php
+        - /etc/apache2
+      when: decrm | bool
+
+    - name: Install host-prep packages
+      ansible.builtin.apt:
+        name: "{{ openshift_packages }}"
+        state: present
+        update_cache: true
+        install_recommends: false
+
+    - name: Load overlay and br_netfilter at boot
+      ansible.builtin.copy:
+        dest: /etc/modules-load.d/bkc-openshift-host.conf
+        mode: "0644"
+        content: |
+          overlay
+          br_netfilter
+
+    - name: Load modules now
+      ansible.builtin.modprobe:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - overlay
+        - br_netfilter
+      ignore_errors: "{{ smoke_mode | bool }}"
+
+    - name: Forwarding and bridge netfilter
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-bkc-openshift-host.conf
+        mode: "0644"
+        content: |
+          net.bridge.bridge-nf-call-iptables = 1
+          net.bridge.bridge-nf-call-ip6tables = 1
+          net.ipv4.ip_forward = 1
+      notify: Reload sysctl
+
+    - name: Disable swap
+      when: (enable_swapoff | bool) and cluster_role not in ['build-host', 'r730', 'r730-ai-01']
+      block:
+        - name: swapoff now
+          ansible.builtin.command: swapoff -a
+          changed_when: true
+          failed_when: false
+        - name: Comment swap in fstab
+          ansible.builtin.replace:
+            path: /etc/fstab
+            regexp: '^([^#].*[ \t]swap[ \t].*)$'
+            replace: '# bkc-openshift \1'
+            backup: true
+
+    - name: Enable containerd and docker
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: started
+        enabled: true
+      loop:
+        - containerd
+        - docker
+
+    - name: Ensure BKC state dir
+      ansible.builtin.file:
+        path: /var/lib/bkc
+        state: directory
+        mode: "0755"
+
+    - name: Record host-prep marker
+      ansible.builtin.copy:
+        dest: /var/lib/bkc/openshift-host-prep.json
+        mode: "0644"
+        content: |
+          {
+            "smoke_mode": "{{ smoke_mode | string | lower }}",
+            "swapoff": "{{ enable_swapoff | string | lower }}",
+            "oc_clients": "{{ enable_oc_clients | string | lower }}",
+            "cluster_bootstrap": "deferred-to-openshift-provider",
+            "capabilities": ["containerd", "docker-swarm", "cni", "kubectl-if-present"],
+            "path": "ansible"
+          }
+
+  handlers:
+    - name: Reload sysctl
+      ansible.builtin.command: sysctl --system
+      changed_when: true

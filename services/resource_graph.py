@@ -712,6 +712,9 @@ def build_resource_graph() -> dict:
         if repo and repo_id in graph["resources_by_id"]:
             _add_relationship(graph, action_id, "pulls", repo_id, "Run source repository.")
 
+    from services.kubernetes_inventory import add_inventory
+    add_inventory(graph, _add_resource, _add_relationship)
+
     resources_by_kind = defaultdict(list)
     for resource in graph["resources"]:
         resources_by_kind[resource["kind"]].append(resource)

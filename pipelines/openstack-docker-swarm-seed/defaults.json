@@ -4,34 +4,97 @@
   "admin_openrc": "/root/admin-openrc",
   "project": "bkc-demo",
   "network": "lab-internal",
+  "service_interface": {
+    "server": "bkc-swarm-mgr-01",
+    "network": "lab-service-provider",
+    "subnet": "lab-service-provider-v4",
+    "port": "bkc-swarm-mgr-01-service",
+    "address": "10.20.0.230",
+    "prefix_length": 24,
+    "mac_address": "fa:16:3e:6f:2c:6f",
+    "operator_route": "10.20.0.10/32"
+  },
   "base_image": "debian-13-genericcloud",
   "keypair": "bkc-demo-key",
   "admin_user": "admin-deploy",
   "console_password": "changeme123",
   "docker_static_url": "https://download.docker.com/linux/static/stable/x86_64/docker-28.3.3.tgz",
   "flavor": {
-    "name": "bkc.swarm.small",
-    "ram_mb": 2048,
-    "disk_gb": 20,
-    "vcpus": 2
+    "name": "bkc.swarm.worker",
+    "ram_mb": 16384,
+    "disk_gb": 500,
+    "vcpus": 8
+  },
+  "manager_flavor": {
+    "name": "bkc.swarm.manager",
+    "ram_mb": 4096,
+    "disk_gb": 100,
+    "vcpus": 4
   },
   "security_group": {
     "name": "bkc-openstack-swarm-allow",
     "rules": [
-      {"protocol": "icmp", "remote_ip_prefix": "10.20.0.0/24"},
-      {"protocol": "tcp", "dst_port": 22, "remote_ip_prefix": "10.20.0.0/24"},
-      {"protocol": "icmp", "remote_ip_prefix": "172.24.10.0/24"},
-      {"protocol": "tcp", "dst_port": 22, "remote_ip_prefix": "172.24.10.0/24"},
-      {"protocol": "tcp", "dst_port": 2377, "remote_ip_prefix": "172.24.10.0/24"},
-      {"protocol": "tcp", "dst_port": 7946, "remote_ip_prefix": "172.24.10.0/24"},
-      {"protocol": "udp", "dst_port": 7946, "remote_ip_prefix": "172.24.10.0/24"},
-      {"protocol": "udp", "dst_port": 4789, "remote_ip_prefix": "172.24.10.0/24"}
+      {
+        "protocol": "icmp",
+        "remote_ip_prefix": "10.20.0.0/24"
+      },
+      {
+        "protocol": "tcp",
+        "dst_port": 22,
+        "remote_ip_prefix": "10.20.0.0/24"
+      },
+      {
+        "protocol": "icmp",
+        "remote_ip_prefix": "172.24.10.0/24"
+      },
+      {
+        "protocol": "tcp",
+        "dst_port": 22,
+        "remote_ip_prefix": "172.24.10.0/24"
+      },
+      {
+        "protocol": "tcp",
+        "dst_port": 2377,
+        "remote_ip_prefix": "172.24.10.0/24"
+      },
+      {
+        "protocol": "tcp",
+        "dst_port": 7946,
+        "remote_ip_prefix": "172.24.10.0/24"
+      },
+      {
+        "protocol": "udp",
+        "dst_port": 7946,
+        "remote_ip_prefix": "172.24.10.0/24"
+      },
+      {
+        "protocol": "udp",
+        "dst_port": 4789,
+        "remote_ip_prefix": "172.24.10.0/24"
+      }
     ]
   },
   "nodes": [
-    {"name": "bkc-swarm-01", "role": "manager"},
-    {"name": "bkc-swarm-02", "role": "worker"},
-    {"name": "bkc-swarm-03", "role": "worker"}
+    {
+      "name": "bkc-swarm-mgr-01",
+      "role": "manager"
+    },
+    {
+      "name": "bkc-swarm-mgr-02",
+      "role": "manager"
+    },
+    {
+      "name": "bkc-swarm-worker-01",
+      "role": "worker"
+    },
+    {
+      "name": "bkc-swarm-worker-02",
+      "role": "worker"
+    },
+    {
+      "name": "bkc-swarm-worker-03",
+      "role": "worker"
+    }
   ],
   "fedora_image": {
     "name": "fedora-44-cloud-candidate",

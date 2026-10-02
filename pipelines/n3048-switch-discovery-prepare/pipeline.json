@@ -1,16 +1,16 @@
 {
   "format": "bkc-pipeline-v1",
   "id": "n3048-switch-discovery-prepare",
-  "name": "N3048 Switch Discovery Prepare",
+  "name": "N2024 Switch Discovery Prepare",
   "status": "draft",
   "owner": "bkc",
   "repo": "BlackKnightController",
-  "summary": "Prepare read-only discovery for the Dell PowerConnect N3048 so switch ports, VLAN intent, LLDP/MAC observations, and PXE evidence can be linked to physical nodes.",
+  "summary": "Prepare read-only discovery for the Dell Networking N2024/E04W switch so switch ports, VLAN intent, LLDP/MAC observations, and PXE evidence can be linked to physical nodes.",
   "tags": [
     "bkc",
     "switch",
     "dell",
-    "n3048",
+    "n2024",
     "pxe",
     "discovery",
     "network",
@@ -19,7 +19,7 @@
   ],
   "targets": {
     "tenant": "tenant:lab",
-    "switch": "node:switch:n3048-lab",
+    "switch": "node:switch:n2024-lab",
     "management_network": "node:network:lab-management",
     "provisioning_network": "node:network:lab-provisioning"
   },

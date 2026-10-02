@@ -1,11 +1,13 @@
 {
   "format": "bkc-pipeline-v1",
   "id": "baremetal-vmware-trial-prepare",
-  "name": "Bare Metal VMware Trial Prepare",
-  "status": "draft",
+  "name": "50 VIDEO — Server2 ESXi Vendor ISO Handoff",
+  "status": "candidate",
+  "workflow": "baremetal-vmware-trial-prepare",
+  "resource_class": "slow",
   "owner": "bkc",
   "repo": "BlackKnightController",
-  "summary": "Prepare the incoming R630-class hardware for a VMware evaluation track through physical identity, operator-supplied installer media, PXE readiness, first boot validation, and optional vCenter registration.",
+  "summary": "Prepare the second R630 as an experimental ESXi exploration host using operator-supplied VMware installer media.",
   "tags": [
     "bkc",
     "bare-metal",
@@ -15,6 +17,7 @@
     "esxi",
     "r630",
     "validation",
+    "50-video",
     "draft"
   ],
   "targets": {
@@ -36,6 +39,14 @@
       "default": false
     },
     "enable_vcenter_registration": {
+      "required": false,
+      "default": false
+    },
+    "enable_vmware_asset_render": {
+      "required": false,
+      "default": false
+    },
+    "enable_vmware_media_stage": {
       "required": false,
       "default": false
     }
@@ -171,6 +182,13 @@
       "with": {
         "profile": "${dictionary.vmware_profile_node_id}",
         "hosts": "${dictionary.physical_hosts}",
+        "boot_cfg_template": "templates/esxi-boot.cfg.tpl",
+        "ks_template": "templates/esxi-ks.cfg.tpl",
+        "firstboot_template": "templates/bkc-esxi-firstboot.sh.tpl",
+        "boot_cfg_target_path": "${dictionary.vmware_boot_cfg_path}",
+        "ks_target_path": "${dictionary.vmware_ks_path}",
+        "firstboot_target_path": "${dictionary.vmware_firstboot_path}",
+        "enabled": "${inputs.enable_vmware_asset_render}",
         "one_shot": true,
         "management_network": "${dictionary.management_network_node_id}"
       },
@@ -181,9 +199,28 @@
       "timeout_seconds": 30
     },
     {
+      "id": "plan-stage-vmware-installer-media",
+      "action": "vmware.esxi.media.stage",
+      "transport": "bkc-ssh",
+      "risk": "medium",
+      "with": {
+        "source_path": "${dictionary.vmware_operator_media.source_path}",
+        "iso_stage_path": "${dictionary.vmware_iso_stage_path}",
+        "iso_mount_path": "${dictionary.vmware_iso_mount_path}",
+        "pxe_root": "${dictionary.vmware_pxe_root}",
+        "enabled": "${inputs.enable_vmware_media_stage}",
+        "commit_policy": "${dictionary.vmware_operator_media.commit_policy}"
+      },
+      "produces": [
+        "event:vmware.media_stage_planned",
+        "artifact:operator-supplied-esxi-media-staging-plan"
+      ],
+      "timeout_seconds": 60
+    },
+    {
       "id": "plan-esxi-install",
-      "action": "provisioning.install.plan",
-      "transport": "internal",
+      "action": "vmware.esxi.vendor_iso.handoff",
+      "transport": "pxe+http+redfish",
       "risk": "high",
       "with": {
         "hosts": "${dictionary.physical_hosts}",
@@ -205,6 +242,8 @@
         "checks": [
           "bmc reachable",
           "one-shot pxe state cleared",
+          "boot.cfg references ks.cfg URL",
+          "ks.cfg enables SSH and firstboot marker",
           "management endpoint reachable",
           "management NIC configured",
           "datastore visible",
@@ -217,6 +256,21 @@
         "node:validation_evidence"
       ],
       "timeout_seconds": 120
+    },
+    {
+      "id": "validate-esxi-web-target",
+      "action": "http.validation.plan",
+      "transport": "internal",
+      "risk": "low",
+      "with": {
+        "targets": "${dictionary.validation_targets}",
+        "enabled": "${inputs.enable_destructive_install}"
+      },
+      "produces": [
+        "event:esxi_web.validation_planned",
+        "artifact:esxi-web-validation-target"
+      ],
+      "timeout_seconds": 30
     },
     {
       "id": "plan-vcenter-registration",
@@ -236,5 +290,5 @@
       "timeout_seconds": 60
     }
   ],
-  "notes": "Delivery-day VMware evaluation track. Do not commit VMware media, license keys, or secrets; only commit sanitized image references and validation expectations."
+  "notes": "Experimental ESXi exploration track for the second R630. Do not commit VMware media, license keys, or secrets; only commit sanitized image references, boot intent, and validation expectations."
 }

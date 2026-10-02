@@ -7,7 +7,9 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     {% endif %}
     <title>{% block title %}BlackKnightController{% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='brand/blackknight-shield-dark.png') }}">
+    <script src="{{ url_for('static', filename='js/theme-init.js', v='lancelot-20260907') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='main.css', v='lancelot-20260907') }}">
     {% block head_extra %}{% endblock %}
 </head>
 <body>
@@ -16,19 +18,25 @@
     <div class="shell {% if request.endpoint == 'auth.login' %}shell-login{% endif %} {% if workspace_wide %}shell-workspace{% endif %}">
         {% if request.endpoint != 'auth.login' %}
         <aside class="app-rail">
-            <a class="rail-mark" href="{{ url_for('index.index') }}" title="Overview">BKC</a>
+            <a class="rail-mark" href="{{ url_for('index.index') }}" title="Overview">
+                <img class="rail-logo rail-logo-bk" src="{{ url_for('static', filename='brand/blackknight-shield-dark.png') }}" alt="BlackKnightController">
+                <img class="rail-logo rail-logo-at" src="{{ url_for('static', filename='brand/auzietek-crest-mark.png') }}" alt="Auzietek">
+            </a>
             <nav class="rail-nav" aria-label="Primary">
                 <a class="{% if request.endpoint == 'resource_graph.resource_graph' %}active{% endif %}" href="{{ url_for('resource_graph.resource_graph') }}" title="Resource Graph">RG</a>
                 <a class="{% if request.endpoint == 'inventory_console.inventory_console' %}active{% endif %}" href="{{ url_for('inventory_console.inventory_console') }}" title="Inventory">IN</a>
                 <a class="{% if request.endpoint and request.endpoint.startswith('pipelines.') %}active{% endif %}" href="{{ url_for('pipelines.pipelines') }}" title="Pipelines">PL</a>
                 <a class="{% if request.endpoint == 'integrations.integrations' %}active{% endif %}" href="{{ url_for('integrations.integrations') }}" title="Integrations">API</a>
             </nav>
+            {% from '_macros.html.j2' import theme_switch %}{{ theme_switch(compact=true) }}
         </aside>
         <aside class="sidebar">
             <div class="brand-block">
-                <p class="eyebrow">BlackKnightController CE</p>
-                <h1>Resource Ops</h1>
-                <div class="status-chip">Graph-linked console</div>
+                <img class="brand-crest brand-crest-bk" src="{{ url_for('static', filename='brand/blackknight-shield-dark.png') }}" alt="BlackKnightController shield">
+                <img class="brand-crest brand-crest-at" src="{{ url_for('static', filename='brand/auzietek-crest-mark.png') }}" alt="Auzietek griffin shield">
+                <p class="eyebrow" data-brand-eyebrow>BlackKnightController CE</p>
+                <h1 data-brand-title>Resource Ops</h1>
+                <div class="status-chip" data-brand-chip>Graph-linked console</div>
             </div>
             <nav>
                 <ul class="nav-list">
@@ -85,6 +93,7 @@
                     <h2>{% block page_heading %}Flight Deck{% endblock %}</h2>
                 </div>
                 <div class="topbar-actions">
+                    {% from '_macros.html.j2' import theme_switch %}{{ theme_switch() }}
                     {% if current_user.is_authenticated %}
                         {% if bkc_memberships|length > 1 or (bkc_user and bkc_user.is_superuser) %}
                             <form method="post" action="{{ url_for('auth.switch_tenant') }}" class="tenant-switch">
@@ -119,6 +128,9 @@
                     <p class="eyebrow">Session</p>
                     <h2>Sign in</h2>
                 </div>
+                <div class="topbar-actions">
+                    {% from '_macros.html.j2' import theme_switch %}{{ theme_switch() }}
+                </div>
             </header>
             {% endif %}
             {% with messages = get_flashed_messages(with_categories=true) %}
@@ -133,6 +145,7 @@
             {% block content %}{% endblock %}
         </main>
     </div>
+    <script src="{{ url_for('static', filename='js/theme.js', v='lancelot-20260907') }}"></script>
     <script src="{{ url_for('static', filename='js/ui_polish.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>

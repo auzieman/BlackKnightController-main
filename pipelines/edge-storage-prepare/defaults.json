@@ -1,0 +1,12 @@
+{
+  "pve_host": "192.168.1.9",
+  "pool": "local-lvm",
+  "minimum_free_gib_after_allocation": 400,
+  "nodes": [
+    {"vmid":147,"vm_name":"trixie-openshift-smoke-147","host":"192.168.1.14","hostname":"kube1.lab.auzietek.com","uuid":"6f96a560-4fff-4a07-a54f-4e261af2ef2b","slot":"scsi1","serial":"bkc-edge-kube1","size_gib":128,"role":"local","volumes":{"prometheus":80,"grafana":8}},
+    {"vmid":148,"vm_name":"trixie-openshift-smoke-148","host":"192.168.1.59","hostname":"kube2.lab.auzietek.com","uuid":"2ae215ad-1ca0-410a-b1aa-12e0b1536ac7","slot":"scsi1","serial":"bkc-edge-kube2","size_gib":128,"role":"local","volumes":{"loki":96,"tempo":16}},
+    {"vmid":149,"vm_name":"trixie-openshift-smoke-149","host":"192.168.1.239","hostname":"kube3.lab.auzietek.com","uuid":"9c82774c-20c8-420b-bdf6-e4eb3d33d855","slot":"scsi1","serial":"bkc-edge-kube3","size_gib":128,"role":"local","volumes":{"gitea":96,"gitea-db":16}},
+    {"vmid":129,"vm_name":"ns1.lab.auzietek.com","host":"192.168.1.10","hostname":"ns1.lab.auzietek.com","uuid":"90926e8e-2207-40ab-ace3-b228173f0cc2","slot":"scsi2","serial":"bkc-edge-nfs","size_gib":256,"role":"nfs","volumes":{"artifacts":96,"backups":96,"debian-cache":48}},
+    {"vmid":129,"vm_name":"ns1.lab.auzietek.com","host":"192.168.1.10","hostname":"ns1.lab.auzietek.com","uuid":"90926e8e-2207-40ab-ace3-b228173f0cc2","slot":"scsi3","serial":"bkc-ns1-relief","size_gib":64,"role":"root-relief","volumes":{}}
+  ]
+}

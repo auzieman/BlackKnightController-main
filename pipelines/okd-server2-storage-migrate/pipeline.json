@@ -1,0 +1,35 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "okd-server2-storage-migrate",
+  "name": "Server2 OKD \u2014 Rescue storage migration",
+  "repo": "BlackKnightController",
+  "workflow": "okd-server2-storage-migrate",
+  "owner": "bkc",
+  "status": "ready",
+  "resource_class": "slow",
+  "summary": "Prepare verified rescue PXE media and migrate server2 storage only after an offline backup and trial restore.",
+  "inputs": {
+    "action": {
+      "required": false,
+      "default": "prepare"
+    },
+    "resume_from": {
+      "required": false,
+      "default": ""
+    }
+  },
+  "stages": [
+    "prepare",
+    "rescue-smoke",
+    "backup-etcd",
+    "boot-rescue",
+    "backup-filesystem",
+    "trial-restore",
+    "repartition",
+    "restore-root",
+    "storage-layout",
+    "boot-installed",
+    "persist-storage",
+    "verify"
+  ]
+}

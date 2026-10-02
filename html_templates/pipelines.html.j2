@@ -308,16 +308,29 @@
                                 Commit
                                 <input type="text" name="commit" placeholder="optional commit sha">
                             </label>
-                            {% for input_name, input_spec in selected_pipeline.inputs.items() %}
+                            {% for input_name, input_spec in selected_pipeline.get('inputs', {}).items() %}
+                                {% set input_label = input_spec.label or input_name|replace('_', ' ') %}
                                 {% if input_spec.default in [true, false] %}
                                     <label class="pipeline-boolean-input">
                                         <input type="checkbox" name="input__{{ input_name }}" value="true" {% if input_spec.default %}checked{% endif %}>
-                                        {{ input_name|replace('_', ' ') }}
+                                        {{ input_label }}
+                                        {% if input_spec.help %}<small class="pipeline-input-help">{{ input_spec.help }}</small>{% endif %}
+                                    </label>
+                                {% elif input_spec.allowed %}
+                                    <label>
+                                        {{ input_label }}
+                                        <select name="input__{{ input_name }}" {% if input_spec.required %}required{% endif %}>
+                                            {% for option in input_spec.allowed %}
+                                                <option value="{{ option }}" {% if option == input_spec.default %}selected{% endif %}>{{ option }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        {% if input_spec.help %}<small class="pipeline-input-help">{{ input_spec.help }}</small>{% endif %}
                                     </label>
                                 {% elif input_name != 'tenant_slug' %}
                                     <label>
-                                        {{ input_name|replace('_', ' ') }}
+                                        {{ input_label }}
                                         <input type="text" name="input__{{ input_name }}" value="{{ input_spec.default }}" {% if input_spec.required %}required{% endif %}>
+                                        {% if input_spec.help %}<small class="pipeline-input-help">{{ input_spec.help }}</small>{% endif %}
                                     </label>
                                 {% endif %}
                             {% endfor %}
@@ -346,6 +359,13 @@
                                 <a class="button button-quiet" href="{{ url_for('pipelines.pipeline_edit', pipeline_id=selected_pipeline.id) }}">Edit Lane</a>
                             </div>
                         </form>
+                        {% if latest and latest.events %}
+                            <div class="pipeline-last-output-wrap">
+                                <p class="eyebrow">Last output · {{ latest.status }} · {{ latest.id[:8] }}</p>
+                                <pre class="terminal-log compact-terminal pipeline-last-output">{% for event in latest.events %}{% if event.stage not in ['pipeline', 'queue'] %}{{ event.message }}
+{% endif %}{% endfor %}</pre>
+                            </div>
+                        {% endif %}
                     </section>
 
                     <div class="pipeline-inline-links">

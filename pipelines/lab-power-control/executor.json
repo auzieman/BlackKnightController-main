@@ -1,0 +1,17 @@
+{
+  "workflow": "lab-power-control",
+  "supports_undeploy": false,
+  "settings_optional": true,
+  "stage_plan": [
+    {
+      "name": "run-lab-power-action",
+      "kind": "local-command",
+      "transport": "local->ssh+ipmi",
+      "active": "Running lab power status, start, or stop.",
+      "complete": "Lab power action finished. Output is in this run.",
+      "command": "bash /app/runtime/pipelines/lab-power-control/scripts/run-lab-power.sh",
+      "timeout": 1200
+    }
+  ],
+  "complete_message": "Lab power action completed."
+}

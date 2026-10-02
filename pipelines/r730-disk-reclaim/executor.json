@@ -1,0 +1,17 @@
+{
+  "workflow": "r730-disk-reclaim",
+  "supports_undeploy": false,
+  "settings_optional": true,
+  "stage_plan": [
+    {
+      "name": "run-r730-disk-reclaim",
+      "kind": "local-command",
+      "transport": "local->ssh+docker",
+      "active": "Listing or pruning old R730 factory residue.",
+      "complete": "R730 disk reclaim action finished. Output is in this run.",
+      "command": "bash /app/runtime/pipelines/r730-disk-reclaim/scripts/run-r730-disk-reclaim.sh",
+      "timeout": 1800
+    }
+  ],
+  "complete_message": "R730 disk reclaim action completed."
+}

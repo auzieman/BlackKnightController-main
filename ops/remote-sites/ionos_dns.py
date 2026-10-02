@@ -96,9 +96,9 @@ class IonosDns:
 
     def patch_record(self, zone_id: str, record_id: str, record: dict[str, Any]) -> Any:
         return self.request(
-            "PATCH",
+            "PUT",
             f"/zones/{urllib.parse.quote(zone_id)}/records/{urllib.parse.quote(record_id)}",
-            record,
+            {key: value for key, value in record.items() if key in {"disabled", "content", "ttl", "prio"}},
         )
 
     def delete_record(self, zone_id: str, record_id: str) -> Any:

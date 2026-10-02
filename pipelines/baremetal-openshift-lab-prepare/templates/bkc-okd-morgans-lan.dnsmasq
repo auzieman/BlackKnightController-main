@@ -1,0 +1,16 @@
+# BKC OKD house zone. Not IONOS. Not a public zone.
+# OKD SNO guide: api, api-int, *.apps → cluster IP, plus PTR.
+# Tokens: {% ns1_lab %} {% ns1_lan %} {% lease %} {% edge %} {% base_domain %}
+port=53
+bind-interfaces
+listen-address=10.20.0.10
+listen-address=192.168.1.10
+no-dhcp-interface=ens18
+no-dhcp-interface=ens19
+local=/openshift01.morgans.lan/
+host-record=openshift01.morgans.lan,10.20.0.241
+address=/apps.openshift01.morgans.lan/10.20.0.241
+host-record=api.openshift01.morgans.lan,10.20.0.241
+host-record=api-int.openshift01.morgans.lan,10.20.0.241
+address=/sft-console.morgans.lan/192.168.1.15
+address=/sft-oauth.morgans.lan/192.168.1.15

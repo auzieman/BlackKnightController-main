@@ -1,0 +1,17 @@
+{
+  "workflow": "edge-storage-status",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "status",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Inspecting edge storage and PVCs",
+      "complete": "Storage status receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/edge-storage-prepare\"; mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/edge-storage-prepare \"$snapshot\" && chmod 0755 \"$snapshot/scripts/dispatch.py\" && \"$snapshot/scripts/dispatch.py\" status",
+      "timeout": 600
+    }
+  ],
+  "complete_message": "Read-only storage inventory recorded. Review capacity warnings in stage output."
+}

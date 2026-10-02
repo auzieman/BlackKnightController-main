@@ -14,17 +14,52 @@ def _app():
     return bkc_server.app
 
 
+def resource_graph_drawio_export_job(job_id: str, tenant_slug: str):
+    import os
+    from pathlib import Path
+
+    os.environ["BKC_TENANT_SLUG"] = tenant_slug
+    from services.graph_drawio_export import render_export_job
+
+    app = _app()
+    with app.app_context():
+        static_dir = Path(app.static_folder or "static")
+        return render_export_job(static_dir, job_id, tenant_slug=tenant_slug)
+
+
 def pull_proxmox_inventory_job(tenant_slug: str, tenant_id: int | None, user_id: int | None, remote_ip: str | None):
     import os
+    from datetime import datetime, timezone
 
     os.environ["BKC_TENANT_SLUG"] = tenant_slug
     from services import bkc_db
-    from services.integration_store import save_proxmox_snapshot
+    from services.integration_store import load_proxmox_snapshot, save_proxmox_snapshot
     from services.proxmox import ProxmoxClient, load_proxmox_config, summarize_inventory
 
     app = _app()
     with app.app_context():
-        inv = summarize_inventory(ProxmoxClient(load_proxmox_config()))
+        cfg = load_proxmox_config()
+        try:
+            inv = summarize_inventory(ProxmoxClient(cfg))
+        except Exception as exc:
+            existing = load_proxmox_snapshot() or {}
+            existing.update(
+                {
+                    "refresh_status": "unreachable",
+                    "refresh_error": str(exc),
+                    "last_refresh_attempt_at": datetime.now(timezone.utc).isoformat(),
+                    "configured_endpoint": cfg.get("api_url"),
+                }
+            )
+            save_proxmox_snapshot(existing)
+            raise
+        inv.update(
+            {
+                "refresh_status": "ok",
+                "last_refreshed_at": datetime.now(timezone.utc).isoformat(),
+                "configured_endpoint": cfg.get("api_url"),
+            }
+        )
         save_proxmox_snapshot(inv)
         bkc_db.append_audit(
             user_id,
@@ -47,17 +82,39 @@ def pull_proxmox_inventory_job(tenant_slug: str, tenant_id: int | None, user_id:
 
 def sync_proxmox_inventory_job(tenant_slug: str, tenant_id: int | None, user_id: int | None, remote_ip: str | None):
     import os
+    from datetime import datetime, timezone
 
     os.environ["BKC_TENANT_SLUG"] = tenant_slug
     from services import bkc_db
-    from services.integration_store import save_proxmox_snapshot
+    from services.integration_store import load_proxmox_snapshot, save_proxmox_snapshot
     from services.inventory_model import reconcile_rules_inventory
     from services.proxmox import ProxmoxClient, load_proxmox_config, summarize_inventory, sync_inventory_to_rules
     from services.rules_store import load_rules, save_rules
 
     app = _app()
     with app.app_context():
-        inv = summarize_inventory(ProxmoxClient(load_proxmox_config()))
+        cfg = load_proxmox_config()
+        try:
+            inv = summarize_inventory(ProxmoxClient(cfg))
+        except Exception as exc:
+            existing = load_proxmox_snapshot() or {}
+            existing.update(
+                {
+                    "refresh_status": "unreachable",
+                    "refresh_error": str(exc),
+                    "last_refresh_attempt_at": datetime.now(timezone.utc).isoformat(),
+                    "configured_endpoint": cfg.get("api_url"),
+                }
+            )
+            save_proxmox_snapshot(existing)
+            raise
+        inv.update(
+            {
+                "refresh_status": "ok",
+                "last_refreshed_at": datetime.now(timezone.utc).isoformat(),
+                "configured_endpoint": cfg.get("api_url"),
+            }
+        )
         save_proxmox_snapshot(inv)
         rules = load_rules()
         result = sync_inventory_to_rules(rules, inv)

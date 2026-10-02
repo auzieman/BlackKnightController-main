@@ -1,0 +1,52 @@
+[
+  {
+    "name": "bkc-shared-services",
+    "zone": "shared-services",
+    "title": "Shared services",
+    "description": "rx-demo, local Git, SuiteCRM and a future Kanboard relocation",
+    "quota": {
+      "requests.cpu": "4",
+      "requests.memory": "8Gi",
+      "limits.cpu": "8",
+      "limits.memory": "12Gi",
+      "requests.storage": "400Gi",
+      "persistentvolumeclaims": "20",
+      "pods": "40"
+    },
+    "container_defaults": true
+  },
+  {
+    "name": "bkc-operations",
+    "zone": "operations",
+    "title": "Operations",
+    "description": "BKC web/API, pipeline workers and operational tooling",
+    "quota": {
+      "requests.cpu": "4",
+      "requests.memory": "8Gi",
+      "limits.cpu": "8",
+      "limits.memory": "12Gi",
+      "requests.storage": "300Gi",
+      "persistentvolumeclaims": "20",
+      "pods": "40"
+    },
+    "container_defaults": true
+  },
+  {
+    "name": "bkc-workstations",
+    "zone": "workstations",
+    "title": "Remote workstations",
+    "description": "Persistent developer desktop, office tools and RustDesk access",
+    "quota": {
+      "requests.cpu": "6",
+      "requests.memory": "10Gi",
+      "limits.cpu": "8",
+      "limits.memory": "12Gi",
+      "requests.storage": "200Gi",
+      "persistentvolumeclaims": "8",
+      "pods": "12",
+      "count/virtualmachines.kubevirt.io": "2",
+      "count/virtualmachineinstances.kubevirt.io": "1"
+    },
+    "container_defaults": false
+  }
+]

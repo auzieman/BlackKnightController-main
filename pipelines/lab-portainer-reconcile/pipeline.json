@@ -1,0 +1,16 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "lab-portainer-reconcile",
+  "name": "Lab \u2014 reconcile Portainer environments",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "lab-portainer-reconcile",
+  "summary": "Restore edge Kubernetes agent, add server2 OKD, repair OpenStack agent publication, tag environments and verify actual API inventory.",
+  "stages": [
+    "agents",
+    "paths",
+    "register",
+    "verify"
+  ]
+}

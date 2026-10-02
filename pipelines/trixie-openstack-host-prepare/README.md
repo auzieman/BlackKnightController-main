@@ -18,3 +18,8 @@ The first implementation target is intentionally modest:
 The Neutron agent service should stay disabled until the control plane, message
 bus, credentials, and final ML2/OVS configuration are declared by the OpenStack
 installer provider.
+
+For the current single-host lab, this post pipeline also owns the optional
+10.1.1.x lab-control alias and guest image cache. The LAN address remains the
+real SSH, Horizon, Keystone, and BKC control path until a multi-host network
+layout is justified.

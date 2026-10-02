@@ -3,6 +3,74 @@
 This is the quick scan file for Codex/operator sessions before touching lab
 power, BKC runners, SSH tunnels, or private lab services.
 
+## Current lab services — September 7, 2026
+
+This is a dated acceptance snapshot, not a substitute for checking live state.
+The former server2 ESXi environment was replaced by native OKD; do not treat its
+old .114/.121 endpoints as a new outage or power it on to repair Portainer.
+
+| Area | Current role | Operator entry point |
+| --- | --- | --- |
+| Server1 / OpenStack | Primary BKC and OpenStack Swarm | https://bkc.lab.auzietek.com/ |
+| Server2 / OKD | Native BKC, rx-demo, persistent image registry, KubeVirt | https://sft-console.lab.auzietek.com/ |
+| Native BKC | PVC-backed source/state, web reload, normal/slow workers | https://bkc-okd.lab.auzietek.com/ |
+| rx-demo | Native workflow app, SQL, RabbitMQ, Redis, telemetry collector | https://rx-okd.lab.auzietek.com/ |
+| Edge Kubernetes | Three Trixie kubeadm nodes, monitoring tier | https://grafana.lab.auzietek.com/d/bkc-kubernetes-lab |
+| Edge Swarm | Landing page/TLS proxies, Portainer, old registry, fallback BKC | http://192.168.1.15:8080/ |
+| Portainer | Four active environments: edge Swarm, edge kube, OpenStack Swarm, OKD | https://portainer.lab.auzietek.com/ |
+| ns1 / Proxmox | DNS, PXE, NFS, management access and durable guest disks | Existing lab aliases and BKC storage pipelines |
+
+The edge cluster is plain kubeadm/Trixie despite historical OpenShift pipeline
+names: kube1 .14, kube2 .59, kube3 .239 on 192.168.1.0/24. Server2 is native OKD,
+node openshift01, management10.20.0.241 and service192.168.2.241. The laptop's
+okd-server2 context uses its persistent API tunnel; the factory retains cluster
+admin tooling. Do not expose kubeconfigs, credentials or backup contents on OBS.
+
+### Storage and monitoring
+
+- Edge: 128GiB new local disk per kube node; ns1 256GiB new NFS plus 64GiB root
+  relief. Nine Retain PVCs were accepted. Monitoring occupies Grafana8GiB,
+  Prometheus80GiB, Loki96GiB, Tempo16GiB; Gitea/shared-service claims are prepared.
+- Server2: 384GiB root, 2TiB application/VM filesystem, about919GiB VG free at
+  initial acceptance. Static bkc-app-local PVs hold registry40GiB, BKC100GiB,
+  BKC Redis8GiB, SQL20GiB, RabbitMQ8GiB, rx Redis4GiB. VM class remains bkc-local.
+- These are local retained volumes, not replicated storage or hard directory quotas.
+- Monitoring moved to edge Kubernetes. Prometheus, Loki and Tempo keep seven
+  days of active telemetry. Grafana retained20 dashboards and one folder, plus
+  the new Kubernetes overview. Old Swarm data/partial copies remain for later
+  cleanup and do not expire under the new services' retention.
+- All22 active scrape targets passed after removing retired ESXi/K3s jobs. Nine
+  new edge node/kubelet/cAdvisor targets and read-only OKD federation are included.
+  Loki log and Tempo trace write/query checks passed. No cluster-wide Kubernetes
+  log shipping agent was added; rx uses the retained Loki/Tempo endpoint URLs.
+
+### Management paths and pipeline receipts
+
+Primary bkc.lab currently reaches10.20.0.232, not the fallback192.168.1.15:5000.
+A BKC worker reaching its own OpenStack floating IP must go through ns1; direct
+hairpin SSH times out. OpenStack Portainer agent9001 uses Swarm ingress so agent
+task placement does not invalidate the fixed manager endpoint. OKD agent TLS is
+forwarded via ns1:19093, metrics via ns1:19094, with scoped firewalld rules and
+supervised socat relays. Failed systemd socket listeners are disabled.
+
+- okd-native-apps: deployment, registry, routes, topology grouping and functional
+  approval/native-worker checks. Original acceptance5ede25bb-ffb4-47cc-b3ab-7d69c5f3ad00;
+  topology1d05cc28-444b-45ba-af09-7b450c9ea85e.
+- edge-monitoring-migrate: seven-day telemetry, collectors, stable public ports.
+  Final active-target cleanup eb30b537-83e9-4465-879f-f2dc01fb6ee7.
+- lab-portainer-reconcile: healthy agents, meaningful names/tags, retired ESXi.
+  Final run ff6d5366-f435-4919-b8c9-ecf3568b47bc.
+- lab-edge-catalog: current landing-page links and disabled retired destinations.
+- edge-storage-prepare/status: disk/PVC acceptance and read-only capacity checks.
+
+Gitea/package hosting, BKC Git hooks/NFS mapper integration, SuiteCRM, possible
+Kanboard relocation and the sample OKD workstation VM remain planned. Do not
+present storage preparation or template availability as those apps being deployed.
+
+See [walkthrough](weekend-lab-walkthrough-2026-09-07.md),
+[monitoring pipeline](../pipelines/edge-monitoring-migrate/README.md), and
+[Portainer pipeline](../pipelines/lab-portainer-reconcile/README.md).
+
 ## First rule
 
 Do not infer the active control surface from memory. Check the runner and the
@@ -20,17 +88,34 @@ IPMI is always spoken from `ns1` into the lab-management side. Do not try to
 infer BMC state from the laptop, edge BKC, public DNS, OpenStack, or Docker
 contexts.
 
-The pattern is deliberately boring:
+The pattern is deliberately boring, but the ipmitool transport is an observed
+per-BMC detail, not a lab identity rule:
 
 ```text
 operator/current BKC runner
   -> ssh root@192.168.1.10  # ns1
-      -> ipmitool -I lanplus -H <bmc-ip> -U root ...
+      -> ipmitool -I <observed-transport> -H <bmc-ip> -U root ...
 ```
 
 `ns1` is also the truth source for DHCP leases, ARP/neighbors, and which host
 claimed which address. If an OS IP is reachable but the BMC/IPMI IP is not,
 state that split plainly; do not invent a different power-control story.
+
+Observed 2026-08-23:
+
+- `server1` / `10.20.0.119`: BMC reachable; `ipmitool -I lanplus` with the
+  shared lab IPMI secret reports chassis state. Basic `lan` failed.
+- `server2` / `10.20.0.102`: BMC reachable; `ipmitool -I lanplus` with the
+  shared lab IPMI secret reports chassis state. Basic `lan` failed.
+- `r730-ai-01` OS / `10.20.0.130`: reachable; SSH, Docker, and Ollama can be
+  healthy even when the BMC is dark.
+- `r730-ai-01` BMC / `10.20.0.115`: dedicated iDRAC/BMC link. On 2026-08-23
+  it was dark because of a loose cable; ns1 had no ARP and both `lan` and
+  `lanplus` failed below authentication. After reseating, `.115` answered ping,
+  22, 80, 443 and appeared as MAC `44:a8:42:3f:52:bc`; `ipmitool -I lanplus`
+  reported chassis power on. Do not chase credentials while `.115` is
+  unreachable; verify cable/link/ARP first. The OS side at `.130` can be alive
+  while the BMC side is unplugged.
 
 Use the current BlackKnightController checkout on the laptop or a current BKC
 runner image. A stale edge BKC container may have an older `/app` checkout and
@@ -165,3 +250,32 @@ Do not do these without explicit repair mode:
 - wipe or repartition disks;
 - change firewall ownership/policy;
 - rewrite DHCP reservations.
+
+### Monitoring refresh and detailed topology — September 7, 2026
+
+- Grafana topology: `https://grafana.lab.auzietek.com/d/bkc-lab-topology`, with focused diagrams for entry points, edge/PVC placement, OpenStack VMs/BKC, OKD projects, rx application flow, metric relays and access/log/trace paths. BKC activity keeps UID `bfppoy5unfpxcf` and links to the detailed map. Planned Gitea/mirror/package services, SuiteCRM, Kanboard migration and a workstation VM remain explicitly planned; retired ESXi is not an active target.
+- `edge-monitoring-migrate`, `action=apply`, `start_at=collectors` now owns additional host enrollment, rx metrics connectivity, dashboard JSON and plugin pre-init. Earlier accepted refresh `f91ae63b-c038-4a65-afca-5c2c320fc8fd` verified 28/28 Prometheus targets and an rx approval through its read model. Run `a5fedf64-95d7-442f-a567-87db235a96ef` added live HTTPS readiness probes for primary BKC, native BKC, rx UI and rx API, all returning HTTP 200.
+- Five added Telegrafs: kube1 `.14`, kube2 `.59`, kube3 `.239`, AI factory `10.20.0.130`, physical OpenStack `10.20.0.240`. Service `bkc-telegraf`, UID `bkc-telegraf`, config `/etc/bkc-telegraf/telegraf.conf`, binary `/opt/bkc/telegraf/1.38.3/telegraf`. Existing ns1, PVE and Swarm agents remain intact. This covers the physical OpenStack host; it does not add per-container metrics for every OpenStack guest.
+- ns1 scoped metrics relays: `bkc-metrics-rx.service` LAN port 19095 → OKD 30964; `bkc-metrics-factory.service` 19096 → factory 9273; `bkc-metrics-openstack.service` 19097 → OpenStack host 9273. ns1 uses source `10.20.0.10` on the management network. OKD application metrics service: `bkc-edge-rx-metrics` in `bkc-shared-services`.
+- Prometheus jobs `bkc-telegraf-hosts` and `rx-demo-okd-otel` retain host/cluster identity. Authenticated OKD federation now also exports BKC project readiness, CPU and memory. Rx dashboards use `cluster="okd-server2"`; synthetic-load panels are optional, with no loadgen deployed. No Kubernetes-wide log agent has been added.
+- Grafana retains version 11.1.4. Required Grafmaid 1.0.6 and Flow 1.20.1 plugins are declared in pipeline defaults. SHA-256-pinned archives from the original retained deployment are cached at `/srv/bkc-pv/grafana/bkc-plugin-cache`; the non-root init container installs missing plugins from that cache. This matters because the Grafana pod currently has no public-internet route. The old SingleStat/pie-chart dashboard uses native panels now, retaining its UID.
+- Dashboard assets live under `pipelines/edge-monitoring-migrate/assets/`; ConfigMap projection and Grafana's 30-second provisioning scan can delay visible updates. Acceptance must inspect rendered Mermaid content as well as missing-plugin messages: an absent optional loadgen previously left an unquoted placeholder that broke Mermaid parsing.
+- Final dashboard-only acceptance `6fc225a3-70eb-4268-b4bb-53861ccabf12` completed. It verified all staged dashboards through Grafana's API (including legacy UID-less files), both plugin archives with an empty-directory installation, 28 healthy scrape targets, and a completed synthetic rx approval. Earlier failed attempts remain in BKC with their template-helper / legacy-UID diagnostics.
+
+### Shared BKC theme — September 7, 2026
+
+`bkc-theme-refresh` completed run `4cf3019f-bec7-44ff-83ba-5fe8ebb8d95f` across primary OpenStack, edge fallback and native OKD. All three now serve the shared BlackKnight/Auzietek · Lancelot theme, including `/resources`. Swarm web presentation files are immutable Docker configs; native files persist on its code PVC. Each instance retained its own resource-graph module with a marked theme hook. Workers/executors were not replaced.
+
+Source: `static/`, `html_templates/`, and the theme pipeline's corresponding `assets/`. Update the packaged assets with future theme edits. Pipeline inputs support preview/apply/verify and all/primary/edge/okd. Private original files, service snapshots and receipts are under `/var/tmp/bkc-theme/<run-id>/` on each management host. See `notes/lancelot-theme-rollout-2026-09-07.md` for validation details. Resource inventory descriptions were not changed by this visual rollout.
+
+### 2026-09-07 — OpenShift / Kubernetes inventory feed
+
+Primary BKC now consumes a separate tenant `kubernetes_inventory.json` through `services/kubernetes_inventory.py` and the resource graph. Pipeline `lab-kubernetes-inventory` performs collect → publish → enable → verify. It reads server2 OKD through the factory's existing `oc`/kubeconfig and plain edge Kubernetes through kube1's `kubectl`/admin.conf. Remote collectors use environment configuration and are removed after capture. Both clusters must succeed before atomic publication. Secret/config contents and pod environment/specs are excluded.
+
+First successful run `3e9aec07-5ff4-46fa-9244-d31aa4dd1ee7`: OKD 704 objects (1 node, 80 namespaces, 151 pods, 9 PVCs/9 PVs, 16 routes); edge 95 objects (3 nodes, 10 namespaces, 23 pods, 9 PVCs/9 PVs). No live KubeVirt VMs returned. Counts are observations, not fixed expected totals. Cluster-scoped UID identities and actual owner, placement, route and storage relations prevent cross-cluster name collisions. Full inventory is browsable at `/inventory?q=okd-server2` and `/inventory?q=edge-kubernetes`; resource/PVC inspection uses the existing tree/relationship views. The overview canvas remains a reduced projection.
+
+Primary web gets two immutable Docker configs for the graph integration, with per-run service-spec/source backups on the management host and rollback on acceptance failure. Ordinary refreshes need no web restart. This does not synchronize edge fallback/native BKC instance databases. Snapshots are currently on demand and show stale after 24 hours. This does not turn pods into SSH host-rule entries. See `pipelines/lab-kubernetes-inventory/README.md` for receipts and limitations.
+
+Inventory acceptance: corrected rollout `fde10539-6b0f-4c3a-bac3-d2fdf8a84bd3` COMPLETE; unchanged repeat `84ddce73-a52a-4934-81d1-bf507b0e51bb` COMPLETE with primary web container `b84b7298dc5a` unchanged. Four inventory unit/regression tests and two existing Cytoscape checks passed; four UI routes rendered 200. All 18 observed PVCs were Bound. Failed intermediate run `8c628a3a-9591-40e1-8b1c-24895aed1077` exposed config removal by ID and unguarded rollback; use config name for replacement, and rollback only when the service spec actually changed. Regression test preserves prior service on rejected updates.
+
+Cytoscape follow-up: the first inventory feed only reached the inventory tree. The workbench had both a type filter/display cap and stale hard-coded expansion packs. `project_workbench` now adds explicit Server2 OKD / Edge Kubernetes roots after the cap and generates expansion packs from inventory relationships. Cluster groups divide nodes, application/system namespaces, storage and operators; object expansion shows containment, ownership, placement, mounts and bindings. All 801 observed records are reachable from the two roots. A small marker-delimited JS hook merges these packs into the existing workbench, replaces server2's ESXi expansion with OKD, and sends inventory object inspection links to `/inventory`. Pipeline enable preserves and patches live `routes/beta_ui.py` and `static/beta/beta.js`, retaining original backups and theme hooks. Initial projection rollout failed its UI acceptance on a colliding Service `type` fact; corrected by keeping graph type separate from resourceType, with fixture coverage and complete live-snapshot validation.

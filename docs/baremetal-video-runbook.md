@@ -50,10 +50,24 @@ it by installing an empty file at the same path rather than deleting it.
 - Landing page: `http://swarm1.lab.auzietek.com:8080/`
 - Proxmox: `http://swarm1.lab.auzietek.com:8081/`
 - Horizon: `http://swarm1.lab.auzietek.com:8082/`
-- Dell switch: `http://swarm1.lab.auzietek.com:8083/`
+- Dell N2024 switch: `http://swarm1.lab.auzietek.com:8083/`
 - BlackKnightController: `http://swarm1.lab.auzietek.com:8084/`
 - Grafana: `http://swarm1.lab.auzietek.com:8085/`
 - Portainer: `http://swarm1.lab.auzietek.com:8086/`
+- VMware ESXi: `https://swarm1.lab.auzietek.com:8443/`
+- OpenWebUI/Ollama: `http://swarm1.lab.auzietek.com:8088/`
+- OpenStack noVNC: `http://swarm1.lab.auzietek.com:8089/vnc_auto.html`
+
+## Lab-only demo access notes
+
+- Switch: `admin / changeme123`
+- ESXi: `root / changeme123@44`
+- Proxmox: `root / changeme123`
+- OpenStack Horizon: `admin / changeme123`
+- Portainer: existing lab admin account
+
+Do not present these as production credentials. They are lab-only recording
+shortcuts so the video can focus on the control model.
 
 ## One-shot parent readiness
 

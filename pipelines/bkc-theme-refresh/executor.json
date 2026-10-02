@@ -1,0 +1,35 @@
+{
+  "workflow": "bkc-theme-refresh",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "prepare",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "BKC theme: prepare",
+      "complete": "Theme prepare receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/bkc-theme-refresh\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/bkc-theme-refresh \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" prepare",
+      "timeout": 1800
+    },
+    {
+      "name": "apply",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "BKC theme: apply",
+      "complete": "Theme apply receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/bkc-theme-refresh\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/bkc-theme-refresh \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" apply",
+      "timeout": 1800
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "BKC theme: verify",
+      "complete": "Theme verify receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/bkc-theme-refresh\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/bkc-theme-refresh \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" verify",
+      "timeout": 1800
+    }
+  ],
+  "complete_message": "Selected BKC instances verified; theme receipts retained."
+}

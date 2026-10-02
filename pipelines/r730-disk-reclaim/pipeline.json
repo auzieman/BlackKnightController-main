@@ -1,0 +1,35 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "r730-disk-reclaim",
+  "name": "R730 — disk reclaim (old factory residue)",
+  "repo": "BlackKnightController",
+  "workflow": "r730-disk-reclaim",
+  "resource_class": "small",
+  "status": "ready",
+  "tags": [
+    "lab",
+    "r730",
+    "disk",
+    "auzix"
+  ],
+  "summary": "Drop AUZiX ISOs, unused Docker tags, and dated residue older than two weeks on r730-ai-01.",
+  "operator_rule": "Keeps running containers, newest unlock-r11 tags, official bases, HDD dirs, /home, and /srv/auzix. Does not kubeadm or touch Ollama.",
+  "targets": {
+    "r730_ai": "node:host:r730-ai-01"
+  },
+  "inputs": {
+    "action": {
+      "required": true,
+      "default": "status",
+      "label": "Action",
+      "allowed": [
+        "status",
+        "prune"
+      ]
+    }
+  },
+  "stages": [
+    "run-r730-disk-reclaim"
+  ],
+  "notes": "Cutoff is 14 days. status lists candidates. prune deletes them."
+}

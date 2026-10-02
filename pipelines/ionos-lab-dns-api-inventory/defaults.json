@@ -72,6 +72,18 @@
       "type": "CNAME",
       "content": "swarm1.lab.auzietek.com",
       "purpose": "managed switch edge"
+    },
+    {
+      "name": "sft-console.lab.auzietek.com",
+      "type": "CNAME",
+      "content": "swarm1.lab.auzietek.com",
+      "purpose": "OKD Console edge; Let's Encrypt wildcard"
+    },
+    {
+      "name": "sft-oauth.lab.auzietek.com",
+      "type": "CNAME",
+      "content": "swarm1.lab.auzietek.com",
+      "purpose": "OKD oauth edge; Let's Encrypt wildcard"
     }
   ],
   "write_guard": {

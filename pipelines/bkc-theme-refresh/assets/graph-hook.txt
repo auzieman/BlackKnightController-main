@@ -1,0 +1,15 @@
+    // BKC_THEME_GRAPH_BEGIN
+    const originalThemeStyles = cy.style().json();
+    function syncGraphTheme() {
+        const light = document.documentElement.dataset.theme === "auzietek-light";
+        const additions = light ? [
+            { selector: "edge", style: { color: "#334155", "text-background-color": "#fffdf8", "text-outline-color": "#fffdf8" } },
+            { selector: "edge:not(:selected):not(.focus-neighbor):not(.focus-root):not(.search-path)", style: { "line-color": "#65758a", "target-arrow-color": "#65758a" } },
+            { selector: ":parent", style: { "border-color": "#566b80", "border-opacity": 0.6 } },
+            { selector: ":parent.focus-neighbor, :parent.focus-root", style: { color: "#334155", "text-outline-color": "#fffdf8", "text-opacity": 1 } }
+        ] : [];
+        cy.style().fromJson(originalThemeStyles.concat(additions)).update();
+    }
+    syncGraphTheme();
+    document.addEventListener("bkc:themechange", syncGraphTheme);
+    // BKC_THEME_GRAPH_END

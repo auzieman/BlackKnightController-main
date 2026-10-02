@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>BKC Resource Workbench</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='beta/beta.css') }}">
+    <script src="{{ url_for('static', filename='js/theme-init.js', v='lancelot-20260907') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='beta/beta.css', v='lancelot-20260907') }}">
     <script src="https://unpkg.com/cytoscape@3.28.1/dist/cytoscape.min.js"></script>
 </head>
 <body>
@@ -50,6 +51,12 @@
                 <p>Primary resource shell using existing BKC auth, graph, pipeline, and integration data.</p>
             </div>
             <div class="top-actions">
+                <label class="beta-theme-picker">Theme
+                    <select data-theme-select aria-label="Theme">
+                        <option value="blackknight-dark">BlackKnight</option>
+                        <option value="auzietek-light">Auzietek · Lancelot</option>
+                    </select>
+                </label>
                 <span class="tenant-pill">{{ bkc_tenant_slug }}</span>
                 <button class="action-pill action-button" type="button" id="beta-command-button">Command</button>
                 <select class="action-pill action-button" id="beta-ai-model" aria-label="AI layout model">
@@ -254,6 +261,7 @@
         </section>
     </main>
 </div>
-<script src="{{ url_for('static', filename='beta/beta.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js', v='lancelot-20260907') }}"></script>
+<script src="{{ url_for('static', filename='beta/beta.js', v='lancelot-20260907') }}"></script>
 </body>
 </html>

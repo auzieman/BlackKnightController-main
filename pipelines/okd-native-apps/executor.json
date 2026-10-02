@@ -1,0 +1,98 @@
+{
+  "workflow": "okd-native-apps",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "prepare",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: prepare",
+      "complete": "Native OKD prepare receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" prepare",
+      "timeout": 6000
+    },
+    {
+      "name": "storage",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: storage",
+      "complete": "Native OKD storage receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" storage",
+      "timeout": 6000
+    },
+    {
+      "name": "registry",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: registry",
+      "complete": "Native OKD registry receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" registry",
+      "timeout": 6000
+    },
+    {
+      "name": "images",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: images",
+      "complete": "Native OKD images receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" images",
+      "timeout": 6000
+    },
+    {
+      "name": "bkc",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: bkc",
+      "complete": "Native OKD bkc receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" bkc",
+      "timeout": 6000
+    },
+    {
+      "name": "rx-demo",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: rx-demo",
+      "complete": "Native OKD rx-demo receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" rx-demo",
+      "timeout": 6000
+    },
+    {
+      "name": "routes",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: routes",
+      "complete": "Native OKD routes receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" routes",
+      "timeout": 6000
+    },
+    {
+      "name": "expose",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: expose",
+      "complete": "Native OKD expose receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" expose",
+      "timeout": 6000
+    },
+    {
+      "name": "topology",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: topology",
+      "complete": "Native OKD topology receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" topology",
+      "timeout": 6000
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Native OKD: verify",
+      "complete": "Native OKD verify receipt recorded.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/okd-native-apps\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/okd-native-apps \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/dispatch.py\"; \"$snapshot/scripts/dispatch.py\" verify",
+      "timeout": 6000
+    }
+  ],
+  "complete_message": "BKC and rx-demo native OKD acceptance passed; existing BKC endpoint remains separate."
+}

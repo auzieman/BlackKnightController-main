@@ -143,10 +143,48 @@ Company Mind Standby — Local
 Recommended preset behavior:
 
 ```text
-Base model: qwen2.5-coder:1.5b
+Base model: llama3.2:3b
+Pinned coding fallback: qwen2.5-coder:1.5b
 Pinned deeper model: qwen3.8:latest
 Knowledge: Company Mind Standby
 Instruction: answer from workspace/cache/git/BKC evidence; if live state is needed, say so.
+```
+
+## If Workspace shows no models
+
+OpenWebUI has two model layers:
+
+```text
+Ollama base models
+  -> raw model picker
+
+Workspace Models
+  -> custom presets wrapped around a base model
+```
+
+An empty Workspace model page usually means no custom presets exist yet; it does
+not necessarily mean Ollama is empty. Current free/local standby choices:
+
+```text
+llama3.2:3b              default small chat model
+qwen2.5-coder:1.5b       small coding fallback
+qwen3.8:latest           slower/deeper local review
+nomic-embed-text:latest  RAG embeddings
+```
+
+Persistent OpenWebUI DB settings can override stack environment defaults. Use
+the bootstrap helper as a dry-run first:
+
+```bash
+docker cp bootstrap-company-mind-defaults.py openwebui-os_openwebui.1.<task>:/tmp/
+docker exec openwebui-os_openwebui.1.<task> python3 /tmp/bootstrap-company-mind-defaults.py
+```
+
+Apply only after reviewing the diff:
+
+```bash
+docker exec openwebui-os_openwebui.1.<task> python3 /tmp/bootstrap-company-mind-defaults.py --apply
+docker service update --force openwebui-os_openwebui
 ```
 
 Deploy:

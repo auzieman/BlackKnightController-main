@@ -43,6 +43,7 @@ Naming rule:
 canonical infrastructure
   -> proxmox01.lab.auzietek.com
   -> openstack01.lab.auzietek.com
+  -> openshift01.lab.auzietek.com
   -> esx01.lab.auzietek.com
   -> ns1.lab.auzietek.com
 
@@ -61,6 +62,7 @@ human service entry points
   -> portainer.lab.auzietek.com
   -> portainer-esx.lab.auzietek.com
   -> microblog.lab.auzietek.com
+  -> sft-console.lab.auzietek.com
 ```
 
 Keep this bounded. `lab.auzietek.com` is safe, but it should not become a
@@ -127,7 +129,8 @@ ns1.lab.auzietek.com      A      192.168.1.10
 proxmox01.lab.auzietek.com A     192.168.1.9
 pve1.lab.auzietek.com     CNAME  proxmox01.lab.auzietek.com
 openstack01.lab.auzietek.com A   10.20.0.240
-esx01.lab.auzietek.com    A      10.20.0.114
+openshift01.lab.auzietek.com A   10.20.0.241
+esx01.lab.auzietek.com    A      10.20.0.114  (retired ESXi)
 
 bkc.lab.auzietek.com      CNAME  swarm1.lab.auzietek.com
 edge.lab.auzietek.com     CNAME  swarm1.lab.auzietek.com
@@ -139,6 +142,11 @@ esxi.lab.auzietek.com     CNAME  swarm1.lab.auzietek.com
 switch.lab.auzietek.com   CNAME  swarm1.lab.auzietek.com
 openwebui.lab.auzietek.com CNAME swarm1.lab.auzietek.com
 microblog.lab.auzietek.com CNAME swarm1.lab.auzietek.com
+sft-console.lab.auzietek.com CNAME swarm1.lab.auzietek.com
+sft-oauth.lab.auzietek.com CNAME swarm1.lab.auzietek.com
+
+api.openshift01.lab.auzietek.com A     10.20.0.241
+api-int.openshift01.lab.auzietek.com A 10.20.0.241
 
 ipfire.lab.auzietek.com   A      192.168.1.82
 
@@ -168,6 +176,10 @@ First certificate:
 lab.auzietek.com
 *.lab.auzietek.com
 ```
+
+That wildcard covers one label: `sft-console.lab.auzietek.com` and
+`openshift01.lab.auzietek.com`. Browsers use those edge names.
+Do not publish `apps.auzietek.com`. The IONOS zone is `lab.auzietek.com` only.
 
 Method:
 

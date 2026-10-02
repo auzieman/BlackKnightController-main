@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+test "$(hostname)" = '{{ hostname }}'
+test "$(uname -m)" = x86_64
+install -d -m 0755 /opt/bkc/telegraf/{{ version }} /etc/bkc-telegraf
+if systemctl is-active --quiet telegraf; then
+ echo 'Existing unmanaged Telegraf is active; refusing to replace it' >&2
+ exit 1
+fi
+getent passwd bkc-telegraf >/dev/null || useradd --system --no-create-home --shell /usr/sbin/nologin bkc-telegraf
+changed=0
+cmp -s '{{ base }}/telegraf.conf' /etc/bkc-telegraf/telegraf.conf || changed=1
+install -m 0644 '{{ base }}/telegraf.conf' /etc/bkc-telegraf/telegraf.conf
+cat > /etc/systemd/system/bkc-telegraf.service <<'UNIT'
+[Unit]
+Description=BKC host metrics (Telegraf {{ version }})
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=bkc-telegraf
+Group=bkc-telegraf
+ExecStart=/opt/bkc/telegraf/{{ version }}/telegraf --config /etc/bkc-telegraf/telegraf.conf
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+MemoryMax=256M
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable bkc-telegraf.service
+if [ "$changed" = 1 ]; then systemctl restart bkc-telegraf.service; else systemctl start bkc-telegraf.service; fi
+systemctl is-active --quiet bkc-telegraf.service

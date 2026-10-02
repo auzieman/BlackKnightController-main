@@ -1,0 +1,103 @@
+{
+  "edge": "192.168.1.15",
+  "control": "192.168.1.14",
+  "nodes": [
+    "192.168.1.14",
+    "192.168.1.59",
+    "192.168.1.239"
+  ],
+  "services": {
+    "grafana": {
+      "host": "192.168.1.14",
+      "uid": 472,
+      "image": "grafana/grafana:11.1.4",
+      "source": "/mnt/swarm/shared/monitoring/grafana",
+      "mount": "/var/lib/grafana",
+      "port": 3000,
+      "nodeport": 30300,
+      "memory": "512Mi"
+    },
+    "prometheus": {
+      "host": "192.168.1.14",
+      "uid": 65534,
+      "image": "prom/prometheus:v2.53.1",
+      "source": "/mnt/swarm/shared/monitoring/prometheus",
+      "mount": "/prometheus",
+      "port": 9090,
+      "nodeport": 30900,
+      "memory": "1Gi"
+    },
+    "loki": {
+      "host": "192.168.1.59",
+      "uid": 10001,
+      "image": "grafana/loki:3.1.1",
+      "source": "/mnt/swarm/shared/monitoring/loki",
+      "mount": "/loki",
+      "port": 3100,
+      "nodeport": 30310,
+      "memory": "1Gi"
+    },
+    "tempo": {
+      "host": "192.168.1.59",
+      "uid": 10001,
+      "image": "grafana/tempo:2.6.1",
+      "source": "/srv/tempo/data",
+      "mount": "/var/tempo",
+      "port": 3200,
+      "nodeport": 30320,
+      "memory": "768Mi"
+    }
+  },
+  "preserve_telemetry_history": false,
+  "retired_scrape_jobs": [
+    "esxi-swarm-telegraf-hosts",
+    "micro-blog-esxi-swarm",
+    "k3s-cadvisor",
+    "k3s-telegraf-hosts",
+    "rx-demo-k3s-otel"
+  ],
+  "telegraf": {
+    "sha256": "d4baa4bbb9f393ff16bd14200c180d68b624134a3a062f7393ca71c2ba1ff5c6",
+    "version": "1.38.3",
+    "hosts": [
+      {
+        "address": "192.168.1.14",
+        "hostname": "kube1.lab.auzietek.com",
+        "cluster": "edge-trixie",
+        "target": "192.168.1.14:9273"
+      },
+      {
+        "address": "192.168.1.59",
+        "hostname": "kube2.lab.auzietek.com",
+        "cluster": "edge-trixie",
+        "target": "192.168.1.59:9273"
+      },
+      {
+        "address": "192.168.1.239",
+        "hostname": "kube3.lab.auzietek.com",
+        "cluster": "edge-trixie",
+        "target": "192.168.1.239:9273"
+      },
+      {
+        "address": "10.20.0.130",
+        "hostname": "r730-ai-01",
+        "cluster": "ai-factory",
+        "target": "192.168.1.10:19096"
+      },
+      {
+        "address": "10.20.0.240",
+        "hostname": "r630-openstack-01",
+        "cluster": "openstack-host",
+        "target": "192.168.1.10:19097"
+      }
+    ]
+  },
+  "grafana_plugins": {
+    "neildengg-grafmaid-panel": "1.0.6",
+    "andrewbmchugh-flow-panel": "1.20.1"
+  },
+  "grafana_plugin_archives": {
+    "neildengg-grafmaid-panel": "d0166e721121e5e0ab536eb9741b527e4edd23012a3127840e196554fcaf7b15",
+    "andrewbmchugh-flow-panel": "579bf0deef50e2ff8e260bb8d632b7cb714ea1eb4ddb57eca0c92bb68798c923"
+  }
+}

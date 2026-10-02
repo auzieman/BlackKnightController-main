@@ -1,0 +1,91 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "baremetal-openshift-lab-prepare",
+  "name": "Server2 OKD \u2014 Console + Virtualization",
+  "status": "ready",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "workflow": "baremetal-openshift-lab-prepare",
+  "resource_class": "slow",
+  "summary": "DNS, agent image, PXE boot, verified installation, Virtualization and console. Finish resumes after an existing agent boot.",
+  "tags": [
+    "lab",
+    "bare-metal",
+    "openshift",
+    "okd",
+    "server2",
+    "pxe"
+  ],
+  "targets": {
+    "physical_machine": "node:physical_machine:r630-vmware-01",
+    "bmc": "node:bmc:r630-vmware-01-idrac"
+  },
+  "inputs": {
+    "action": {
+      "required": false,
+      "default": "standup",
+      "label": "Action",
+      "allowed": [
+        "standup",
+        "status",
+        "reset",
+        "prove",
+        "host-prep",
+        "dns",
+        "virt",
+        "console",
+        "build-iso",
+        "build-pxe",
+        "boot-pxe",
+        "finish",
+        "service-network",
+        "install-status",
+        "install-debug",
+        "storage"
+      ],
+      "help": "Standup builds and boots server2, then validates installation, Virtualization and console. Finish resumes after an existing agent boot. Other actions repair individual boundaries."
+    },
+    "cluster_provider": {
+      "required": false,
+      "default": "okd",
+      "label": "Cluster provider",
+      "allowed": [
+        "okd",
+        "ocp"
+      ],
+      "help": "OKD is the open-source show. OCP refuses without a pull-secret."
+    },
+    "enable_destructive_okd": {
+      "required": false,
+      "default": false,
+      "label": "Destructive OKD reimage",
+      "help": "Required for the boot stage. Unchecked standup still applies DNS and builds the ISO, then refuses the cycle."
+    }
+  },
+  "stages": [
+    "apply-lab-dns",
+    "build-okd-agent-iso",
+    "boot-okd-metal",
+    "configure-service-network",
+    "wait-okd-install",
+    "enable-okd-virt",
+    "configure-okd-storage",
+    "verify-okd-console",
+    "publish-okd-edge"
+  ],
+  "actions": [
+    "standup",
+    "status",
+    "reset",
+    "prove",
+    "host-prep",
+    "dns",
+    "virt",
+    "console",
+    "build-iso",
+    "build-pxe",
+    "boot-pxe",
+    "finish"
+  ],
+  "notes": "Queue Run is standup. Not kube1 dashboard. Not libvirt. Not 145. Factory is R730. Bookmark is sft-console.lab.auzietek.com."
+}

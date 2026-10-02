@@ -1,0 +1,44 @@
+{
+  "workflow": "lab-kubernetes-inventory",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "collect",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Cluster inventory: collect",
+      "complete": "Inventory collect complete.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-kubernetes-inventory\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-kubernetes-inventory \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/run.py\"; \"$snapshot/scripts/run.py\" collect",
+      "timeout": 1200
+    },
+    {
+      "name": "publish",
+      "kind": "local-command",
+      "transport": "local",
+      "active": "Cluster inventory: publish",
+      "complete": "Inventory publish complete.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-kubernetes-inventory\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-kubernetes-inventory \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/run.py\"; \"$snapshot/scripts/run.py\" publish",
+      "timeout": 1200
+    },
+    {
+      "name": "enable",
+      "kind": "local-command",
+      "transport": "local->ssh",
+      "active": "Enable cluster inventory in primary BKC",
+      "complete": "Resource graph adapter verified.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-kubernetes-inventory\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-kubernetes-inventory \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/run.py\"; \"$snapshot/scripts/run.py\" enable",
+      "timeout": 1200
+    },
+    {
+      "name": "verify",
+      "kind": "local-command",
+      "transport": "local",
+      "active": "Cluster inventory: verify",
+      "complete": "Inventory verify complete.",
+      "command": "snapshot=\"/tmp/bkc-runs/${BKC_RUN_ID}/lab-kubernetes-inventory\"; if [ ! -d \"$snapshot\" ]; then mkdir -p \"${snapshot%/*}\" && cp -a /app/runtime/pipelines/lab-kubernetes-inventory \"$snapshot\" || exit; fi; chmod 0755 \"$snapshot/scripts/run.py\"; \"$snapshot/scripts/run.py\" verify",
+      "timeout": 1200
+    }
+  ],
+  "complete_message": "Both cluster inventories published and verified."
+}

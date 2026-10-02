@@ -4,9 +4,9 @@ services:
   nginx:
     image: nginx:1.27-alpine
     configs:
-      - source: lab_edge_nginx_v30
+      - source: lab_edge_nginx_v33
         target: /etc/nginx/nginx.conf
-      - source: lab_edge_index_v20
+      - source: lab_edge_index_v22
         target: /usr/share/nginx/html/index.html
       - source: lab_edge_proxmoxlib_v1
         target: /usr/share/nginx/proxmox-edge/proxmoxlib.js
@@ -72,8 +72,16 @@ services:
         published: 8091
         protocol: tcp
         mode: ingress
+      - target: 8092
+        published: 8092
+        protocol: tcp
+        mode: ingress
       - target: 8443
         published: 8443
+        protocol: tcp
+        mode: ingress
+      - target: 902
+        published: 902
         protocol: tcp
         mode: ingress
       - target: 19091
@@ -93,9 +101,9 @@ services:
         condition: on-failure
 
 configs:
-  lab_edge_nginx_v30:
+  lab_edge_nginx_v33:
     file: ./nginx.conf
-  lab_edge_index_v20:
+  lab_edge_index_v22:
     file: ./index.html
   lab_edge_proxmoxlib_v1:
     file: ./proxmoxlib.js

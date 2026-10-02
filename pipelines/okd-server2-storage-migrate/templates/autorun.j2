@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+# Rescue enrollment only. This script never mounts or writes an installed disk.
+hostnamectl set-hostname bkc-server2-rescue
+install -d -m 0700 /root/.ssh
+cat >/root/.ssh/authorized_keys <<'KEYS'
+{{ operator_key }}
+{{ factory_key }}
+KEYS
+chmod 0600 /root/.ssh/authorized_keys
+install -d /etc/ssh/sshd_config.d
+printf 'PermitRootLogin prohibit-password\nPasswordAuthentication no\n' >/etc/ssh/sshd_config.d/10-bkc-rescue.conf
+ssh-keygen -A
+systemctl restart sshd
+# SystemRescue defaults to dropping inbound connections; allow managed SSH sources.
+for source in 10.20.0.130 10.20.0.10 192.168.1.15 10.0.2.2; do
+ iptables -C INPUT -s "$source/32" -p tcp --dport 22 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -s "$source/32" -p tcp --dport 22 -j ACCEPT
+done
+printf '%s\n' '{{ migration }}' >/run/bkc-storage-rescue
