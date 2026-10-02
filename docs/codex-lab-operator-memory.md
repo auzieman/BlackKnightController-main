@@ -37,12 +37,26 @@ unreachable. Catalog lists the R730 and disables retired or unrestored links.
 Gitea stays on edge Kubernetes. Existing pipelines still assuming factory .130
 or retired OpenStack need adaptation before execution.
 
-Ollama GPU VM is deferred. RTX 3060 Ti (03:00.0, audio 03:00.1) is detected,
-but IOMMU groups are absent; verify VT-d/kernel settings and isolation before
-passthrough. The 500 GiB LLM mirror is preserved, inactive under OKD, and was
-72.07% through initial synchronization before Debian shutdown. Resume and verify
-it before attaching data to a VM. Do not reclaim Debian until backup and other
-needed files are relocated and the new runtime is accepted.
+Ollama VM preparation is now active. `ai-services/ollama` is staged with
+runStrategy Halted, 12 vCPUs, 32 GiB RAM, an imported 80 GiB Ubuntu 24.04 boot
+disk and the old address 10.20.0.130. Secondary OVN localnet uses the existing
+physnet:br-ex mapping. Preserved vg_llm/data (500 GiB) is active, unmounted,
+resynchronizing (31.85% last observed) and reserved as a Retain raw-block PVC.
+All 11 model manifests and referenced blob sizes were checked read-only.
+
+HCO permits RTX 3060 Ti 10de:2486 and audio 10de:228b. IOMMU groups are still
+absent until a host reboot. The precise MachineConfig is staged and dry-run
+validated at /var/lib/bkc/ollama-vm-20261002/machineconfig.json, NOT applied.
+The user was asked asynchronously to approve the single-node outage; approval
+is pending. Do not infer approval from elapsed time. Its binding service checks
+PCI identities and refuses groups containing anything except the two GPU
+functions. A fresh etcd/static-resource backup is in the adjacent private
+pre-reboot-backup directory. VM startup and Ollama/WebUI validation are pending.
+Guest bootstrap targets Ollama v0.35.1 and Open WebUI v0.11.4, with a generated
+root-only initial WebUI admin password and signups disabled. The edge WebUI
+upstream has NOT been switched. Do not reclaim the original Debian disk.
+Reusable source: ops/lab-recovery/ollama-vm-20261002/; render scripts expect
+GPU_SCRIPT or PUBLIC_KEY/GUEST_SCRIPT supplied by the caller as documented.
 
 Receipts: operator workspace `lab/consolidation-20261002/`; repeatable recovery
 scripts under `ops/lab-recovery/20261002/`. Private seeds and keys stay off Git.
