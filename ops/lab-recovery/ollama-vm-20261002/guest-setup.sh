@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+printf 'Acquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/99-bkc-ipv4
 apt-get update
 apt-get install -y qemu-guest-agent docker.io curl ca-certificates zstd python3 ubuntu-drivers-common linux-headers-generic
 systemctl enable --now qemu-guest-agent docker
@@ -18,8 +19,8 @@ if [ ! -e /usr/share/ollama/.ollama ]; then ln -s /srv/llm/ollama /usr/share/oll
 install -d -m 0700 /var/lib/bkc-ai-setup
 cd /var/lib/bkc-ai-setup
 release=https://github.com/ollama/ollama/releases/download/v0.35.1
-curl -fL --retry 3 "$release/sha256sum.txt" -o sha256sum.txt
-curl -fL --retry 3 "$release/ollama-linux-amd64.tar.zst" -o ollama-linux-amd64.tar.zst
+curl -4 -fL --retry 3 "$release/sha256sum.txt" -o sha256sum.txt
+curl -4 -fL --retry 3 "$release/ollama-linux-amd64.tar.zst" -o ollama-linux-amd64.tar.zst
 grep -E ' [*]?ollama-linux-amd64.tar.zst$' sha256sum.txt > selected.sha256
 test -s selected.sha256
 sha256sum -c selected.sha256

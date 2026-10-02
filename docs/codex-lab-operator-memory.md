@@ -37,26 +37,31 @@ unreachable. Catalog lists the R730 and disables retired or unrestored links.
 Gitea stays on edge Kubernetes. Existing pipelines still assuming factory .130
 or retired OpenStack need adaptation before execution.
 
-Ollama VM preparation is now active. `ai-services/ollama` is staged with
-runStrategy Halted, 12 vCPUs, 32 GiB RAM, an imported 80 GiB Ubuntu 24.04 boot
-disk and the old address 10.20.0.130. Secondary OVN localnet uses the existing
-physnet:br-ex mapping. Preserved vg_llm/data (500 GiB) is active, unmounted,
-fully synchronized before reboot and reserved as a Retain raw-block PVC.
+Ollama VM `ai-services/ollama` is running with runStrategy Always, 12 vCPUs,
+32 GiB RAM, an imported 80 GiB Ubuntu 24.04 boot disk and 10.20.0.130.
+Secondary OVN localnet uses the existing physnet:br-ex mapping. Preserved
+vg_llm/data (500 GiB) was fully synchronized before reboot and is attached
+as a Retain raw-block PVC. Never mount it on the host while the VM runs.
 All 11 model manifests and referenced blob sizes were checked read-only.
 
-HCO permits RTX 3060 Ti 10de:2486 and audio 10de:228b. IOMMU groups are still
-absent until a host reboot. The user explicitly approved the remote reboot, and MachineConfig
-99-master-ollama-vfio was applied (rendered-master-0159729fb30470b68ee05e07e8dabcb4).
-The node dropped SSH and responds to ping with the expected R730 MAC, but
-TCP 22/443/6443 still refuse connections. A console observation was requested
-from the user; no forced shutdown/power cycle has been attempted. Edge BKC
-remains HTTP 200. Do not start the VM until host/API and GPU recovery pass. Its binding service checks
-PCI identities and refuses groups containing anything except the two GPU
-functions. A fresh etcd/static-resource backup is in the adjacent private
-pre-reboot-backup directory. VM startup and Ollama/WebUI validation are pending.
+The approved R730 reboot completed successfully. Master MCP is Updated,
+not Degraded; both RTX 3060 Ti functions are bound to vfio-pci and allocated
+to the guest. IOMMU groups contain only the expected GPU/audio functions.
+MachineConfig 99-master-ollama-vfio rendered as
+rendered-master-0159729fb30470b68ee05e07e8dabcb4. No forced power cycle was needed.
+The fresh etcd/static-resource backup remains in the private pre-reboot-backup
+directory. The guest sees the GPU and preserved ext4 model volume.
+
+Initial cloud-init apt update stalled on IPv6 advertised by the shared LAN.
+Guest netplan now disables RA/DHCPv6 and apt forces IPv4. The initial stalled
+apt was terminated; setup is rerunning under bkc-ai-setup-retry.service with
+/var/log/bkc-ai-setup-retry.log. Cloud-init may retain that initial error.
 Guest bootstrap targets Ollama v0.35.1 and Open WebUI v0.11.4, with a generated
-root-only initial WebUI admin password and signups disabled. The edge WebUI
-upstream has NOT been switched. Do not reclaim the original Debian disk.
+root-only initial WebUI admin password and signups disabled. Software setup,
+GPU inference and authenticated WebUI verification remain pending. The edge
+WebUI upstream has NOT been switched. Do not reclaim the original Debian disk.
+Guest SSH uses auzieman and the BKC key, with separate known-hosts file
+/app/runtime/ollama-vm-known-hosts in the edge BKC worker.
 Reusable source: ops/lab-recovery/ollama-vm-20261002/; render scripts expect
 GPU_SCRIPT or PUBLIC_KEY/GUEST_SCRIPT supplied by the caller as documented.
 
