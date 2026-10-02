@@ -41,14 +41,16 @@ Ollama VM preparation is now active. `ai-services/ollama` is staged with
 runStrategy Halted, 12 vCPUs, 32 GiB RAM, an imported 80 GiB Ubuntu 24.04 boot
 disk and the old address 10.20.0.130. Secondary OVN localnet uses the existing
 physnet:br-ex mapping. Preserved vg_llm/data (500 GiB) is active, unmounted,
-resynchronizing (31.85% last observed) and reserved as a Retain raw-block PVC.
+fully synchronized before reboot and reserved as a Retain raw-block PVC.
 All 11 model manifests and referenced blob sizes were checked read-only.
 
 HCO permits RTX 3060 Ti 10de:2486 and audio 10de:228b. IOMMU groups are still
-absent until a host reboot. The precise MachineConfig is staged and dry-run
-validated at /var/lib/bkc/ollama-vm-20261002/machineconfig.json, NOT applied.
-The user was asked asynchronously to approve the single-node outage; approval
-is pending. Do not infer approval from elapsed time. Its binding service checks
+absent until a host reboot. The user explicitly approved the remote reboot, and MachineConfig
+99-master-ollama-vfio was applied (rendered-master-0159729fb30470b68ee05e07e8dabcb4).
+The node dropped SSH and responds to ping with the expected R730 MAC, but
+TCP 22/443/6443 still refuse connections. A console observation was requested
+from the user; no forced shutdown/power cycle has been attempted. Edge BKC
+remains HTTP 200. Do not start the VM until host/API and GPU recovery pass. Its binding service checks
 PCI identities and refuses groups containing anything except the two GPU
 functions. A fresh etcd/static-resource backup is in the adjacent private
 pre-reboot-backup directory. VM startup and Ollama/WebUI validation are pending.
