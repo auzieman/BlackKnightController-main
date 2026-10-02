@@ -8,9 +8,11 @@ power, BKC runners, SSH tunnels, or private lab services.
 Gitea is deployed on edge Kubernetes, namespace/deployment `gitea`; the older
 September 7 snapshot below predates this installation. Its UI is
 `https://lab.auzietek.com/gitea/` and Git SSH is `192.168.1.14:30222`.
-The HTTPS hostname route timed out from AlpinE during this check; the internal
-Gitea API and SSH endpoint worked. This service is outside the R630/R730
-consolidation targets.
+The AlpinE laptop initially resolved the hostname to unreachable public IP
+74.208.50.93 because its Fedora-era hosts override was missing. On October 2
+the mapping `192.168.1.15 lab.auzietek.com` was restored in `/etc/hosts`; both
+the landing page and Gitea returned HTTP 200 with normal TLS validation.
+This service is outside the R630/R730 consolidation targets.
 
 Private repository: `ssh://git@192.168.1.14:30222/auzietek/BlackKnightController.git`.
 Recovery branches are `recovery/workstation-20261002`, `lab/deployed-20261002`,
