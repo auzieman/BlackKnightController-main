@@ -8,6 +8,7 @@ from pathlib import Path
 source = Path(__file__).resolve().parent
 iso = Path(sys.argv[1]).resolve()
 out = Path(sys.argv[2]).resolve()
+quick = '--quick' in sys.argv[3:]
 out.mkdir(parents=True, exist_ok=True)
 os.chmod(out, 0o700)
 expected = 'a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355'
@@ -31,6 +32,11 @@ for candidate in $(list-devices disk); do
  disks="$disks $candidate"
 done''')
 assert guard != (source / 'disk-guard.sh').read_text()
+if quick:
+    start = guard.index('sectors=$(cat ')
+    end = guard.index('. /usr/share/debconf/confmodule', start)
+    guard = guard[:start] + "printf 'User selected repartition/install only. No complete disk overwrite or sanitization performed.\\n' > /tmp/bkc-resale-install.complete\n" + guard[end:]
+    assert 'dd if=' not in guard
 embedded = out / 'embedded'
 embedded.mkdir(exist_ok=True)
 (embedded / 'bkc-disk-guard.sh').write_text(guard)
@@ -76,6 +82,9 @@ done
 printf 'auto lo\\niface lo inet loopback\\n\\nallow-hotplug %s\\niface %s inet dhcp\\n' "$nic" "$nic" >/target/etc/network/interfaces
 printf 'deb https://deb.debian.org/debian trixie main non-free-firmware\\ndeb https://deb.debian.org/debian trixie-updates main non-free-firmware\\ndeb https://security.debian.org/debian-security trixie-security main non-free-firmware\\n' >/target/etc/apt/sources.list
 ''')
+if quick:
+    finish = embedded / 'bkc-finish.sh'
+    finish.write_text(finish.read_text().replace('/tmp/bkc-resale-wipe.complete', '/tmp/bkc-resale-install.complete').replace('/target/var/log/resale-wipe.txt', '/target/var/log/resale-install.txt'))
 run('sh', '-n', str(embedded / 'bkc-finish.sh'))
 archive = subprocess.check_output(['cpio', '-o', '-H', 'newc'],
     input=b'preseed.cfg\nbkc-disk-guard.sh\nbkc-finish.sh\n', cwd=embedded)
@@ -107,6 +116,10 @@ LABEL resale
  MENU LABEL FULL HDD WIPE and unattended Trixie install
  KERNEL /install.amd/vmlinuz
  APPEND initrd=/install.amd/initrd.gz '''+kargs+'\n')
+if quick:
+    for name in ['grub.cfg', 'isolinux.cfg']:
+        menu = out / name
+        menu.write_text(menu.read_text().replace('FULL HDD WIPE and unattended Trixie install', 'REPARTITION and install Trixie - no full wipe').replace('choose next entry to wipe', 'choose next entry to install').replace('erases sole internal HDD', 'repartitions sole internal HDD'))
 mapping = {'/install.amd/initrd.gz': initrd, '/boot/grub/grub.cfg': out/'grub.cfg',
            '/isolinux/isolinux.cfg': out/'isolinux.cfg'}
 sums = out/'md5sum.txt'
@@ -132,5 +145,8 @@ receipt = {'source_sha256': expected, 'image_sha256': hashlib.file_digest(image.
            'mac': '20:04:0f:e9:70:40', 'mode': 'Offline unattended after explicit wipe-menu selection; powers off on success',
            'credentials': 'Private owner-login.json; password change required on first login',
            'target': 'Sole non-USB non-removable HDD on 16 GB PowerEdge R630', 'hardware_boot_tested': False}
+receipt['full_disk_overwrite'] = not quick
+if quick:
+    receipt['mode'] = 'Offline unattended repartition/install only; no full overwrite or sanitization; powers off on success'
 (out/'build-receipt.json').write_text(json.dumps(receipt, indent=2)+'\n')
 print(json.dumps(receipt, indent=2))
