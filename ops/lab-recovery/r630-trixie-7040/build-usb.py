@@ -2,13 +2,21 @@
 The output directory contains a private one-time owner password: never commit it.
 This script creates an image only; it does not write a block device.
 """
-import gzip, hashlib, json, os, secrets, subprocess, sys
+import argparse, gzip, hashlib, json, os, secrets, subprocess, sys
 from pathlib import Path
 
 source = Path(__file__).resolve().parent
-iso = Path(sys.argv[1]).resolve()
-out = Path(sys.argv[2]).resolve()
-quick = '--quick' in sys.argv[3:]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('iso', type=Path)
+parser.add_argument('out', type=Path)
+parser.add_argument('--quick', action='store_true')
+parser.add_argument('--target-mac', choices=['20:04:0f:e9:70:40', '80:18:44:de:fd:38'], default='20:04:0f:e9:70:40')
+options = parser.parse_args()
+iso = options.iso.resolve()
+out = options.out.resolve()
+quick = options.quick
+target_mac = options.target_mac
+target_label = ':'.join(target_mac.split(':')[-2:]).upper()
 out.mkdir(parents=True, exist_ok=True)
 os.chmod(out, 0o700)
 expected = 'a7ef94ac2fb9a7fec454552abd629b7cc9d5155c886165a45649f5ce6167e355'
@@ -37,6 +45,7 @@ if quick:
     end = guard.index('. /usr/share/debconf/confmodule', start)
     guard = guard[:start] + "printf 'User selected repartition/install only. No complete disk overwrite or sanitization performed.\\n' > /tmp/bkc-resale-install.complete\n" + guard[end:]
     assert 'dd if=' not in guard
+guard = guard.replace('20:04:0f:e9:70:40', target_mac).replace('R630 70:40', 'R630 '+target_label)
 embedded = out / 'embedded'
 embedded.mkdir(exist_ok=True)
 (embedded / 'bkc-disk-guard.sh').write_text(guard)
@@ -49,7 +58,7 @@ if not credential.exists():
                    'change_required_at_first_login': True}, f, indent=2)
 password = json.loads(credential.read_text())['password']
 pw_hash = subprocess.check_output(['openssl', 'passwd', '-6', '-stdin'], input=password+'\n', text=True).strip()
-preseed = (source / 'preseed.cfg.in').read_text()
+preseed = (source / 'preseed.cfg.in').read_text().replace('r630-trixie-7040', 'r630-trixie-'+target_label.replace(':', '').lower())
 lines = []
 for line in preseed.splitlines():
     if line.startswith('d-i partman/early_command '):
@@ -85,7 +94,9 @@ printf 'deb https://deb.debian.org/debian trixie main non-free-firmware\\ndeb ht
 if quick:
     finish = embedded / 'bkc-finish.sh'
     finish.write_text(finish.read_text().replace('/tmp/bkc-resale-wipe.complete', '/tmp/bkc-resale-install.complete').replace('/target/var/log/resale-wipe.txt', '/target/var/log/resale-install.txt'))
-run('sh', '-n', str(embedded / 'bkc-finish.sh'))
+finish = embedded / 'bkc-finish.sh'
+finish.write_text(finish.read_text().replace('20:04:0f:e9:70:40', target_mac))
+run('sh', '-n', str(finish))
 archive = subprocess.check_output(['cpio', '-o', '-H', 'newc'],
     input=b'preseed.cfg\nbkc-disk-guard.sh\nbkc-finish.sh\n', cwd=embedded)
 initrd = out / 'initrd.gz'
@@ -120,6 +131,9 @@ if quick:
     for name in ['grub.cfg', 'isolinux.cfg']:
         menu = out / name
         menu.write_text(menu.read_text().replace('FULL HDD WIPE and unattended Trixie install', 'REPARTITION and install Trixie - no full wipe').replace('choose next entry to wipe', 'choose next entry to install').replace('erases sole internal HDD', 'repartitions sole internal HDD'))
+for name in ['grub.cfg', 'isolinux.cfg']:
+    menu = out / name
+    menu.write_text(menu.read_text().replace('R630 70:40', 'R630 '+target_label))
 mapping = {'/install.amd/initrd.gz': initrd, '/boot/grub/grub.cfg': out/'grub.cfg',
            '/isolinux/isolinux.cfg': out/'isolinux.cfg'}
 sums = out/'md5sum.txt'
@@ -142,7 +156,7 @@ args += ['-boot_image', 'any', 'replay']
 run(*args)
 image.chmod(0o600)
 receipt = {'source_sha256': expected, 'image_sha256': hashlib.file_digest(image.open('rb'), 'sha256').hexdigest(),
-           'mac': '20:04:0f:e9:70:40', 'mode': 'Offline unattended after explicit wipe-menu selection; powers off on success',
+           'mac': target_mac, 'mode': 'Offline unattended after explicit wipe-menu selection; powers off on success',
            'credentials': 'Private owner-login.json; password change required on first login',
            'target': 'Sole non-USB non-removable HDD on 16 GB PowerEdge R630', 'hardware_boot_tested': False}
 receipt['full_disk_overwrite'] = not quick
