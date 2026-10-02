@@ -1,0 +1,14 @@
+#!ipxe
+iseq ${net0/mac} 20:04:0f:e9:70:40 || exit
+menu R630 70:40 - Debian Trixie preparation
+item local Boot existing disk / exit PXE
+item install FULL HDD WIPE then install Debian 13 Trixie for resale
+choose --timeout 20000 --default local target || goto local
+goto ${target}
+:install
+set base http://192.168.1.10/pxe/r630-trixie-7040
+initrd --name initrd.gz ${base}/initrd.gz
+kernel ${base}/linux initrd=initrd.gz auto=true priority=high preseed/url=${base}/preseed.cfg hostname=r630-trixie-7040 domain=lab.auzietek.com interface=auto netcfg/choose_interface=auto ---
+boot
+:local
+exit
