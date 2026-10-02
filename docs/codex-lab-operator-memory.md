@@ -381,3 +381,15 @@ Primary web gets two immutable Docker configs for the graph integration, with pe
 Inventory acceptance: corrected rollout `fde10539-6b0f-4c3a-bac3-d2fdf8a84bd3` COMPLETE; unchanged repeat `84ddce73-a52a-4934-81d1-bf507b0e51bb` COMPLETE with primary web container `b84b7298dc5a` unchanged. Four inventory unit/regression tests and two existing Cytoscape checks passed; four UI routes rendered 200. All 18 observed PVCs were Bound. Failed intermediate run `8c628a3a-9591-40e1-8b1c-24895aed1077` exposed config removal by ID and unguarded rollback; use config name for replacement, and rollback only when the service spec actually changed. Regression test preserves prior service on rejected updates.
 
 Cytoscape follow-up: the first inventory feed only reached the inventory tree. The workbench had both a type filter/display cap and stale hard-coded expansion packs. `project_workbench` now adds explicit Server2 OKD / Edge Kubernetes roots after the cap and generates expansion packs from inventory relationships. Cluster groups divide nodes, application/system namespaces, storage and operators; object expansion shows containment, ownership, placement, mounts and bindings. All 801 observed records are reachable from the two roots. A small marker-delimited JS hook merges these packs into the existing workbench, replaces server2's ESXi expansion with OKD, and sends inventory object inspection links to `/inventory`. Pipeline enable preserves and patches live `routes/beta_ui.py` and `static/beta/beta.js`, retaining original backups and theme hooks. Initial projection rollout failed its UI acceptance on a colliding Service `type` fact; corrected by keeping graph type separate from resourceType, with fixture coverage and complete live-snapshot validation.
+
+Portainer updated October 2, 2026: CE 2.45.1 on lab-edge, with matching
+2.45.1 agents on Edge Trixie Kubernetes and restored R730 OKD. Existing admin
+login, HTTPS route and API access to all three active environments verified.
+Retired ESXi and OpenStack entries remain explicitly labeled retired.
+Stopped-data backup and original service/compose definitions are private on
+edge at /var/lib/bkc/portainer/upgrade-20261002/. Restore the pre-upgrade data
+before downgrading; image-only rollback is insufficient after DB migration.
+Live compose /srv/stacks/portainer/docker-compose.yml pins the image digest.
+The legacy lab-portainer-reconcile dispatcher still assumes the retired
+factory/OpenStack hosts; do not run its full workflow without adapting those
+paths. Recovery manifests/scripts are ops/lab-recovery/portainer-20261002/.
