@@ -5,7 +5,13 @@ printf 'Acquire::ForceIPv4 "true";\n' > /etc/apt/apt.conf.d/99-bkc-ipv4
 apt-get update
 apt-get install -y qemu-guest-agent docker.io curl ca-certificates zstd python3 ubuntu-drivers-common linux-headers-generic
 systemctl enable --now qemu-guest-agent docker
-ubuntu-drivers install --gpgpu
+if ! dpkg-query -W -f='${db:Status-Status}\n' 'nvidia-headless-no-dkms-*' 2>/dev/null | grep -qx installed; then
+ ubuntu-drivers install --gpgpu
+fi
+# The headless driver does not include nvidia-smi; match its utilities branch.
+utils=$(dpkg-query -W -f='${Package} ${db:Status-Status}\n' 'nvidia-headless-no-dkms-*' | awk '$2 == "installed" {sub(/^nvidia-headless-no-dkms-/, "nvidia-utils-", $1); sub(/-open$/, "", $1); print $1}')
+test -n "$utils"
+apt-get install -y $utils
 install -d -m 0755 /srv/llm
 if ! grep -q '05759edb-1825-4dda-8d6a-ff3da2ba615a' /etc/fstab; then
  echo 'UUID=05759edb-1825-4dda-8d6a-ff3da2ba615a /srv/llm ext4 defaults 0 2' >> /etc/fstab
@@ -21,7 +27,7 @@ cd /var/lib/bkc-ai-setup
 release=https://github.com/ollama/ollama/releases/download/v0.35.1
 curl -4 -fL --retry 3 "$release/sha256sum.txt" -o sha256sum.txt
 curl -4 -fL --retry 3 "$release/ollama-linux-amd64.tar.zst" -o ollama-linux-amd64.tar.zst
-grep -E ' [*]?ollama-linux-amd64.tar.zst$' sha256sum.txt > selected.sha256
+grep -E ' [*]?(\./)?ollama-linux-amd64\.tar\.zst$' sha256sum.txt > selected.sha256
 test -s selected.sha256
 sha256sum -c selected.sha256
 tar --zstd -xf ollama-linux-amd64.tar.zst -C /usr

@@ -52,7 +52,7 @@
     <a class="ok" href="https://proxmox.lab.auzietek.com/"><strong>Proxmox VE</strong>pve1 / .9 edge hypervisor</a>
 
     <a class="ok" href="https://grafana.lab.auzietek.com/d/bfppoy5unfpxcf/blackknightcontroller-activity?orgId=1&amp;refresh=30s"><strong>BlackKnightController Activity</strong>Growing lab fleet overview</a>
-    <div class="unavailable" aria-disabled="true"><strong>OpenWebUI</strong>Not restored; planned separately</div>
+    <a class="ok" href="https://openwebui.lab.auzietek.com/"><strong>Open WebUI — Ollama</strong>Private AI chat with restored models<small>R730 VM · RTX 3060 Ti · 10.20.0.130 · 500 GiB model storage</small></a>
 
     <a class="ok" href="https://bkc-okd.lab.auzietek.com/"><strong>BlackKnight — native OKD</strong>Persistent web UI, normal and slow workers<small>R730 · bkc-operations · existing BKC login preserved</small></a>
     <div class="unavailable" aria-disabled="true"><strong>rx-demo — native OKD</strong>Not restored; planned separately</div>
@@ -68,7 +68,7 @@
     <div class="unavailable" aria-disabled="true"><strong>8083 Switch</strong>Offline after R730 consolidation</div>
     <a href="http://192.168.1.15:8085/d/bfppoy5unfpxcf/blackknightcontroller-activity?orgId=1&amp;refresh=30s"><strong>8085 Grafana</strong>Lab activity dashboard</a>
     <a href="http://192.168.1.15:8086/"><strong>8086 Portainer</strong>Raw Portainer UI</a>
-    <div class="unavailable" aria-disabled="true"><strong>8088 OpenWebUI</strong>Not restored; planned separately</div>
+    <a href="http://192.168.1.15:8088/"><strong>8088 OpenWebUI</strong>Raw AI chat edge proxy</a>
     <div class="unavailable" aria-disabled="true"><strong>8089 noVNC</strong>Offline after R730 consolidation</div>
     <div class="unavailable" aria-disabled="true"><strong>8092 legacy OKD proxy</strong>Inactive. Use the named OKD Console link above.</div>
 
@@ -85,7 +85,7 @@
     <div class="retired" aria-disabled="true"><strong>902 ESXi VMRC</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
   </section>
   <h2>Planned, not deployed</h2>
-  <p>Ollama VM with RTX 3060 Ti passthrough, restored LLM data, rx-demo and additional VM storage. GPU passthrough requires IOMMU configuration; no AI VM is deployed yet.</p>
+  <p>rx-demo and additional VM storage remain planned. Ollama runs in its own GPU-equipped VM with the preserved model volume.</p>
   <footer>Lab inventory updated October 2, 2026. Deployment and acceptance history is available in BlackKnight pipelines.</footer>
 </body>
 </html>

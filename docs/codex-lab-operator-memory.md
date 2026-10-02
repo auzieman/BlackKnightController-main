@@ -53,15 +53,24 @@ The fresh etcd/static-resource backup remains in the private pre-reboot-backup
 directory. The guest sees the GPU and preserved ext4 model volume.
 
 Initial cloud-init apt update stalled on IPv6 advertised by the shared LAN.
-Guest netplan now disables RA/DHCPv6 and apt forces IPv4. The initial stalled
-apt was terminated; setup is rerunning under bkc-ai-setup-retry.service with
-/var/log/bkc-ai-setup-retry.log. Cloud-init may retain that initial error.
-Guest bootstrap targets Ollama v0.35.1 and Open WebUI v0.11.4, with a generated
-root-only initial WebUI admin password and signups disabled. Software setup,
-GPU inference and authenticated WebUI verification remain pending. The edge
-WebUI upstream has NOT been switched. Do not reclaim the original Debian disk.
+Guest netplan disables RA/DHCPv6 and apt forces IPv4. The initial stalled apt
+was terminated; provisioning completed under bkc-ai-setup-final.service.
+Cloud-init retains the original failed bootstrap status; actual setup and
+service verification passed. Guest reboot activated kernel 6.8.0-146-generic
+and NVIDIA 580.178.04; nvidia-smi reports the RTX 3060 Ti and 8192 MiB VRAM.
+Ollama v0.35.1 serves all 11 preserved model entries. GPU inference passed;
+a warm qwen2.5-coder:1.5b sample produced 23 tokens at 126.14 tokens/sec
+(0.31 seconds request time; one short sample, not a broad benchmark).
+Open WebUI v0.11.4 is healthy; generated admin login and model listing passed.
+The edge upstream is 10.20.0.130:8080 and the catalog links to
+https://openwebui.lab.auzietek.com/. Signups are disabled. Private operator
+login receipt is ollama-vm/private/webui-login.json outside this repository.
+llmfit v1.1.16 is installed in the guest; run llmfit for the TUI. JSON fit
+recommendations are estimates; several results have unsuitable formats or
+hardware assumptions and must not be treated as validated Ollama candidates.
 Guest SSH uses auzieman and the BKC key, with separate known-hosts file
 /app/runtime/ollama-vm-known-hosts in the edge BKC worker.
+Do not reclaim the original Debian disk.
 Reusable source: ops/lab-recovery/ollama-vm-20261002/; render scripts expect
 GPU_SCRIPT or PUBLIC_KEY/GUEST_SCRIPT supplied by the caller as documented.
 
