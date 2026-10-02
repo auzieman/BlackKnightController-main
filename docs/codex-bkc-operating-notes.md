@@ -2,6 +2,12 @@
 
 Short-memory guardrails for lab work:
 
+- Private source/recovery goes to Gitea at `https://lab.auzietek.com/gitea/`,
+  Git SSH `192.168.1.14:30222`, organization `auzietek`. Gitea is live on edge
+  Kubernetes; older September notes describing it as planned are historical.
+- GitHub publication is a separate, reviewed filtered-public-branch operation.
+  Do not push private recovery refs or use full push mirroring to GitHub.
+
 - Use `bkc-cli` for pipeline and run visibility before raw shell debugging.
 - If a task is repeatable, make or update a BKC pipeline instead of leaving a one-off command trail.
 - Treat `bkc.lab.auzietek.com` / OpenStack BKC as home; edge BKC is fallback.

@@ -3,6 +3,32 @@
 This is the quick scan file for Codex/operator sessions before touching lab
 power, BKC runners, SSH tunnels, or private lab services.
 
+## Private source recovery — October 2, 2026
+
+Gitea is deployed on edge Kubernetes, namespace/deployment `gitea`; the older
+September 7 snapshot below predates this installation. Its UI is
+`https://lab.auzietek.com/gitea/` and Git SSH is `192.168.1.14:30222`.
+The HTTPS hostname route timed out from AlpinE during this check; the internal
+Gitea API and SSH endpoint worked. This service is outside the R630/R730
+consolidation targets.
+
+Private repository: `ssh://git@192.168.1.14:30222/auzietek/BlackKnightController.git`.
+Recovery branches are `recovery/workstation-20261002`, `lab/deployed-20261002`,
+and `okd/deployed-20261002`, plus dated R730 source refs. Deployed snapshots
+include authored runtime pipeline/service files; credentials and mutable
+database/dictionary state were excluded. See each deployed branch's
+`RECOVERY-SNAPSHOT.json` for the captured-file hashes and scope.
+
+R730 AUZiX source recovery is in private `auzietek/AuziX`. Three dirty source
+checkouts were committed on recovery branches before transfer. Existing build
+mirror refs, model-arena/e-menu heads, and filtered non-Git authored source
+trees are preserved separately under `recovery/r730-*`.
+
+Private development and recovery belong in Gitea. GitHub receives only an
+explicitly reviewed, filtered public branch; never push all recovery refs or
+enable full push mirroring to GitHub. Detailed verification receipts are in
+the operator workspace `lab/consolidation-20261002/`.
+
 ## Current lab services — September 7, 2026
 
 This is a dated acceptance snapshot, not a substitute for checking live state.
