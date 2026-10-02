@@ -3,6 +3,50 @@
 This is the quick scan file for Codex/operator sessions before touching lab
 power, BKC runners, SSH tunnels, or private lab services.
 
+## R730 consolidation — October 2, 2026
+
+R730 now boots restored bare-metal OKD 4.22.0-okd-scos.9 as `openshift01`
+(former server2 identity), management `10.20.0.241` and service
+`192.168.2.241` on one NIC. 128 GB RAM, 40 threads; donor serial S402DVMR
+has independent EFI/boot and 1 TiB root. UEFI OKD-R730 0004 is first,
+Debian 0001 remains second. Device names changed after reboot: identify disks
+by serial/UUID, never remembered sdX names. Preserve both original disks,
+September 7 XFS/etcd backup on Debian and the separate vg_llm mirror.
+
+Health acceptance: all 34 operators Available, none Degraded/Progressing;
+all aggregated APIs available, current node heartbeat, KubeVirt Available,
+cluster DNS working, no failed host services and zero exposed ECC counters.
+Five old failed installer pods are historical September 7 attempts. Verified
+client/serving CSRs were approved after checking cluster/node identity;
+remaining signer trust reconciled automatically. Legacy OS-image PVC capacity
+still describes the former 3349 GiB filesystem; VM capacity must be replanned.
+
+Native BKC is restored at https://bkc-okd.lab.auzietek.com/ with four Ready
+pods, retained 100 GiB data and 8 GiB Redis claims backed by directories on the
+OKD root (not hard quotas). User approved copying edge private runtime and
+credentials; SQLite online backup, integrity check, HTTPS readiness and actual
+jobs through both queues passed. The pinned recovery image is retained in the
+private edge registry and imported into node storage; re-import if evicted until
+TLS registry integration is established. No cluster-wide insecure registry
+setting was added. Native and edge instances are independent snapshots.
+
+The main https://bkc.lab.auzietek.com/ now reaches the working edge fallback,
+not the retired OpenStack .232 host. Console/OAuth/native-app nginx upstreams
+use 10.20.0.241:443 through ns1 with TLS verification; old IPFire .80:10443 was
+unreachable. Catalog lists the R730 and disables retired or unrestored links.
+Gitea stays on edge Kubernetes. Existing pipelines still assuming factory .130
+or retired OpenStack need adaptation before execution.
+
+Ollama GPU VM is deferred. RTX 3060 Ti (03:00.0, audio 03:00.1) is detected,
+but IOMMU groups are absent; verify VT-d/kernel settings and isolation before
+passthrough. The 500 GiB LLM mirror is preserved, inactive under OKD, and was
+72.07% through initial synchronization before Debian shutdown. Resume and verify
+it before attaching data to a VM. Do not reclaim Debian until backup and other
+needed files are relocated and the new runtime is accepted.
+
+Receipts: operator workspace `lab/consolidation-20261002/`; repeatable recovery
+scripts under `ops/lab-recovery/20261002/`. Private seeds and keys stay off Git.
+
 ## Private source recovery — October 2, 2026
 
 Gitea is deployed on edge Kubernetes, namespace/deployment `gitea`; the older

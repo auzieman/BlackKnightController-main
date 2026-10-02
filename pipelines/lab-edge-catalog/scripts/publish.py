@@ -24,7 +24,7 @@ else:
  anchors=re.findall(r'<a\b[^>]*>.*?</a>',html,re.S)
  hrefs=re.findall(r'href="([^"]+)"',html)
  assert not any('esxi.lab.' in h or ':8091' in h or ':8443' in h or ':902' in h for h in hrefs)
- for host in ['lab.auzietek.com/gitea/','bkc-okd.lab.auzietek.com','rx-okd.lab.auzietek.com','grafana.lab.auzietek.com/d/bkc-kubernetes-lab']:assert any(host in a for a in anchors)
+ for host in ['lab.auzietek.com/gitea/','bkc.lab.auzietek.com','sft-console.lab.auzietek.com','grafana.lab.auzietek.com/d/bkc-kubernetes-lab']:assert any(host in a for a in anchors)
  count=html.count('class="retired"');assert count==7
  (base/'verified.json').write_text(json.dumps({'disabled_retired_cards':count,'live_links':len(anchors),'sha256':hashlib.sha256(html.encode()).hexdigest()}))
- print('Edge catalog verified: 7 retired ESXi cards have no active link; native apps and monitoring links present.')
+ print('Edge catalog verified: 7 retired ESXi cards have no active link; current controller, OKD and monitoring links present.')
