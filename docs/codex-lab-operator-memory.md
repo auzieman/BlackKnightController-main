@@ -393,3 +393,16 @@ Live compose /srv/stacks/portainer/docker-compose.yml pins the image digest.
 The legacy lab-portainer-reconcile dispatcher still assumes the retired
 factory/OpenStack hosts; do not run its full workflow without adapting those
 paths. Recovery manifests/scripts are ops/lab-recovery/portainer-20261002/.
+
+October 3 power-loss recovery: OKD operators and node recovered without an
+additional reboot. vg_llm/data initially reported DA and a refresh-required
+member; both physical disks passed short direct reads, metadata was backed up,
+and lvchange --refresh restored AA / 100% / idle. This does not prove full-disk
+hardware health. Both WWNs were registered with lvmdevices because the CoreOS
+device allowlist was empty and dmeventd could not find vg_llm. Monitoring is on.
+WebUI and Ollama health checks passed. Native BKC remains ImagePullBackOff:
+192.168.1.15:5001 serves HTTP, while OKD image.config cluster spec is empty.
+Automatic approval review blocked the persistent insecureRegistries exception;
+user approval is pending. Do not claim BKC recovered or apply that exception
+without the requested authorization. Recovery metadata is private on the R730
+at /var/lib/bkc/recovery-20261003; local evidence is lab/recovery-20261003/.
