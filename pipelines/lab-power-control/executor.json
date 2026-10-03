@@ -6,12 +6,12 @@
     {
       "name": "run-lab-power-action",
       "kind": "local-command",
-      "transport": "local->ssh+ipmi",
-      "active": "Running lab power status, start, or stop.",
+      "transport": "local->ssh",
+      "active": "Checking or controlling the consolidated R730.",
       "complete": "Lab power action finished. Output is in this run.",
       "command": "bash /app/runtime/pipelines/lab-power-control/scripts/run-lab-power.sh",
       "timeout": 1200
     }
   ],
-  "complete_message": "Lab power action completed."
+  "complete_message": "R730 action completed; see output for health and physical power-on instructions."
 }

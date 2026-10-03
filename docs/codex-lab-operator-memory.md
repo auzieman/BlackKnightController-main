@@ -406,3 +406,15 @@ Automatic approval review blocked the persistent insecureRegistries exception;
 user approval is pending. Do not claim BKC recovered or apply that exception
 without the requested authorization. Recovery metadata is private on the R730
 at /var/lib/bkc/recovery-20261003; local evidence is lab/recovery-20261003/.
+
+October 3 lab power revision: edge runtime/catalog lab-power-control now uses
+ops/lab-power.py via the shell wrapper, copied beside run-lab-power.sh. Only
+the R730 (service tag 4XC6282, core@10.20.0.241) is a power target. No IPMI or
+retired R630 actions; shared-LAN routing is used unchanged. start gives manual
+power-on instructions and restores saved VM policies after control-plane and
+mirror gates. stop saves policies, halts managed VMs, waits for VMI removal,
+and schedules OS poweroff; no live shutdown/start was tested or executed.
+Eight mocked safety/behavior tests pass. Live status from edge worker passes
+host/control-plane/mirror/AI checks and correctly fails for native BKC 503.
+Live pre-change backup: edge /var/lib/bkc/lab-power-backups/1791038574269830225.
+See pipelines/lab-power-control/README.md for interrupted-stop recovery.

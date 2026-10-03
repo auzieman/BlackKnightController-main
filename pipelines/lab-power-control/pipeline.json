@@ -1,7 +1,7 @@
 {
   "format": "bkc-pipeline-v1",
   "id": "lab-power-control",
-  "name": "LAB 01 — Power Control",
+  "name": "LAB 01 \u2014 Power Control",
   "repo": "BlackKnightController",
   "workflow": "lab-power-control",
   "resource_class": "small",
@@ -9,17 +9,15 @@
   "tags": [
     "lab",
     "power",
-    "ipmi",
-    "ns1",
+    "okd",
+    "r730",
     "edge"
   ],
-  "summary": "Status, start, or stop the lab bare-metal hosts. Output lands on the run.",
-  "operator_rule": "status is read-only. start powers BMCs on. stop is a graceful chassis soft-off. IPMI goes through ns1.",
+  "summary": "R730 status, manual power-on recovery, and orderly VM/OS shutdown; edge stays online.",
+  "operator_rule": "status is read-only. start restores saved VM run policies after physical R730 power-on and health checks. stop halts managed VMs, waits, then schedules graceful R730 OS poweroff. No IPMI, R630 power actions, or network changes.",
   "targets": {
-    "ns1": "node:ns1",
-    "server1": "node:host:r630-openstack-01",
-    "server2": "node:host:r630-vmware-01",
-    "r730_ai": "node:host:r730-ai-01"
+    "r730_okd": "core@10.20.0.241",
+    "service_tag": "4XC6282"
   },
   "inputs": {
     "action": {
@@ -36,5 +34,5 @@
   "stages": [
     "run-lab-power-action"
   ],
-  "notes": "Runs ops/lab-power.sh. stop maps to the script's park/soft-off."
+  "notes": "Runs ops/lab-power.py through its shell wrapper. Failing health checks fail the run; no hard-off fallback."
 }
