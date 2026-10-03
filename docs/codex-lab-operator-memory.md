@@ -400,11 +400,11 @@ member; both physical disks passed short direct reads, metadata was backed up,
 and lvchange --refresh restored AA / 100% / idle. This does not prove full-disk
 hardware health. Both WWNs were registered with lvmdevices because the CoreOS
 device allowlist was empty and dmeventd could not find vg_llm. Monitoring is on.
-WebUI and Ollama health checks passed. Native BKC remains ImagePullBackOff:
+WebUI and Ollama health checks passed. At initial diagnosis native BKC was ImagePullBackOff:
 192.168.1.15:5001 serves HTTP, while OKD image.config cluster spec is empty.
 Automatic approval review blocked the persistent insecureRegistries exception;
-user approval is pending. Do not claim BKC recovered or apply that exception
-without the requested authorization. Recovery metadata is private on the R730
+User subsequently explicitly approved the exact exception; it is now applied
+and BKC has recovered (see the later record below). Recovery metadata is private on the R730
 at /var/lib/bkc/recovery-20261003; local evidence is lab/recovery-20261003/.
 
 October 3 lab power revision: edge runtime/catalog lab-power-control now uses
@@ -418,3 +418,17 @@ Eight mocked safety/behavior tests pass. Live status from edge worker passes
 host/control-plane/mirror/AI checks and correctly fails for native BKC 503.
 Live pre-change backup: edge /var/lib/bkc/lab-power-backups/1791038574269830225.
 See pipelines/lab-power-control/README.md for interrupted-stop recovery.
+
+October 3 follow-up: user explicitly approved HTTP image pulls specifically
+from 192.168.1.15:5001. Patched image.config.openshift.io/cluster preserving
+other settings. MCP converged to rendered-master-9dd2f7831405f8406461d97cfbf3de7d;
+restarted only the three failed BKC deployments; all four BKC pods are Ready.
+Browser TLS for bkc-okd and openwebui remains valid Let's Encrypt, expiring
+October 30; that is separate from the private registry's HTTP endpoint.
+WebUI raw function-call JSON was observed in Qwen 7B chats. Direct Ollama
+without tools returned prose. Disabled meta.capabilities.builtin_tools only
+for qwen2.5-coder:7b, :7b-vscode-8k and :7b-vscode-12k via model override API.
+Authenticated WebUI chat with session metadata then returned prose without
+tool calls. Existing chat history was preserved; refresh and use a new chat.
+Private SQLite backup and verification receipt on the AI VM:
+/var/lib/bkc-ai-setup/webui-chat-fix-20261003/. Other models/agent tools unchanged.
