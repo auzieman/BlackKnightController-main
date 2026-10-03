@@ -432,3 +432,24 @@ Authenticated WebUI chat with session metadata then returned prose without
 tool calls. Existing chat history was preserved; refresh and use a new chat.
 Private SQLite backup and verification receipt on the AI VM:
 /var/lib/bkc-ai-setup/webui-chat-fix-20261003/. Other models/agent tools unchanged.
+
+October 3 resale USB PERC preparation: build-usb.py --perc-tools bundles static
+Dell perccli64 007.0127 and jq 1.8.2 for offline use. Current target remains
+server1 R630 MAC 80:18:44:de:fd:38, reduced 16 GB, sole ST1200MM0088 SAS HDD.
+Only after MAC/chassis/RAM checks: require one H730/H730P Mini, inventory one
+physical disk, record serial, delete existing virtual disks and foreign config,
+convert unconfigured-good to JBOD, and recheck disk identity/state. Unexpected
+inventory or failed commands stop installation. No controller factory reset,
+firmware changes, forced bad-disk recovery, or full-disk overwrite. Logs copied
+to installed /var/log/resale-perc*. Hardware PERC execution is not yet tested.
+Five offline mock/guard tests pass, including zero mutations on unexpected
+physical-drive count. Static tools run in an empty chroot; embedded initrd
+contents verified. Build: lab/consolidation-20261002/trixie-usb/server1-perc-quick-build.
+Dell download: https://dl.dell.com/FOLDER04470715M/1/perccli_7.1-007.0127_linux.tar.gz
+Archive SHA256: 9cf8080a60cc8b45002d86762b0a7bd869b15ade94777d29ac838c72098cedb7
+CLI SHA256: 9c13b000aa56b4240c5b4bc677b191405308522ed75104f0d10e6c1118ef1329
+jq: https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64
+jq SHA256: b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f
+Private credentials retained; binaries and generated media are not committed.
+Obsolete preliminary and original full-wipe generated ISOs removed to free
+build space; source, receipts, credentials and previous quick ISO retained.

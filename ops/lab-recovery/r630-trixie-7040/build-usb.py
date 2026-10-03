@@ -2,7 +2,7 @@
 The output directory contains a private one-time owner password: never commit it.
 This script creates an image only; it does not write a block device.
 """
-import argparse, gzip, hashlib, json, os, secrets, subprocess, sys
+import argparse, gzip, hashlib, json, os, secrets, shutil, subprocess, sys
 from pathlib import Path
 
 source = Path(__file__).resolve().parent
@@ -10,6 +10,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('iso', type=Path)
 parser.add_argument('out', type=Path)
 parser.add_argument('--quick', action='store_true')
+parser.add_argument('--perc-tools', type=Path, help='Directory containing static perccli64 and jq; enables guarded PERC preparation')
 parser.add_argument('--target-mac', choices=['20:04:0f:e9:70:40', '80:18:44:de:fd:38'], default='20:04:0f:e9:70:40')
 options = parser.parse_args()
 iso = options.iso.resolve()
@@ -46,6 +47,8 @@ if quick:
     guard = guard[:start] + "printf 'User selected repartition/install only. No complete disk overwrite or sanitization performed.\\n' > /tmp/bkc-resale-install.complete\n" + guard[end:]
     assert 'dd if=' not in guard
 guard = guard.replace('20:04:0f:e9:70:40', target_mac).replace('R630 70:40', 'R630 '+target_label)
+if options.perc_tools:
+    guard = guard.replace("disks=''", ". /bkc-perc/perc-prepare.sh\ndisks=''", 1)
 embedded = out / 'embedded'
 embedded.mkdir(exist_ok=True)
 (embedded / 'bkc-disk-guard.sh').write_text(guard)
@@ -97,8 +100,17 @@ if quick:
 finish = embedded / 'bkc-finish.sh'
 finish.write_text(finish.read_text().replace('20:04:0f:e9:70:40', target_mac))
 run('sh', '-n', str(finish))
+if options.perc_tools:
+    bundle = embedded / 'bkc-perc'
+    bundle.mkdir()
+    for name in ['perccli64', 'jq']:
+        shutil.copyfile(options.perc_tools / name, bundle / name)
+        (bundle / name).chmod(0o755)
+    for name in ['perc-prepare.sh', 'perc-guard.jq']:
+        shutil.copyfile(source / name, bundle / name)
+    finish.write_text(finish.read_text() + 'cp /tmp/bkc-perc.complete /target/var/log/resale-perc.txt\ncp -r /tmp/bkc-perc /target/var/log/resale-perc\n')
 archive = subprocess.check_output(['cpio', '-o', '-H', 'newc'],
-    input=b'preseed.cfg\nbkc-disk-guard.sh\nbkc-finish.sh\n', cwd=embedded)
+    input=('\n'.join(str(p.relative_to(embedded)) for p in sorted(embedded.rglob('*'))) + '\n').encode(), cwd=embedded)
 initrd = out / 'initrd.gz'
 initrd.chmod(0o600)
 with initrd.open('ab') as f:
@@ -134,6 +146,10 @@ if quick:
 for name in ['grub.cfg', 'isolinux.cfg']:
     menu = out / name
     menu.write_text(menu.read_text().replace('R630 70:40', 'R630 '+target_label))
+if options.perc_tools:
+    for name in ['grub.cfg', 'isolinux.cfg']:
+        menu = out / name
+        menu.write_text(menu.read_text().replace('REPARTITION', 'RESET PERC + REPARTITION').replace('FULL HDD WIPE', 'RESET PERC + FULL HDD WIPE'))
 mapping = {'/install.amd/initrd.gz': initrd, '/boot/grub/grub.cfg': out/'grub.cfg',
            '/isolinux/isolinux.cfg': out/'isolinux.cfg'}
 sums = out/'md5sum.txt'
@@ -160,6 +176,9 @@ receipt = {'source_sha256': expected, 'image_sha256': hashlib.file_digest(image.
            'credentials': 'Private owner-login.json; password change required on first login',
            'target': 'Sole non-USB non-removable HDD on 16 GB PowerEdge R630', 'hardware_boot_tested': False}
 receipt['full_disk_overwrite'] = not quick
+receipt['perc_preparation'] = bool(options.perc_tools)
+if options.perc_tools:
+    receipt['perc_tools_sha256'] = {name: hashlib.sha256((options.perc_tools / name).read_bytes()).hexdigest() for name in ['perccli64', 'jq']}
 if quick:
     receipt['mode'] = 'Offline unattended repartition/install only; no full overwrite or sanitization; powers off on success'
 (out/'build-receipt.json').write_text(json.dumps(receipt, indent=2)+'\n')
