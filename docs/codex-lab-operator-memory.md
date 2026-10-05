@@ -473,3 +473,10 @@ not attached to the laptop during preparation; writing and hardware boot await
 its return. Removed only obsolete server1-quick-build generated ISO for space;
 its receipt/credentials/source and latest PERC ISO remain available.
 Reference: https://www.debian.org/releases/trixie/amd64/ch06s03.en.html#network-console
+
+October 5 USB follow-up: user reinserted the SanDisk Cruzer Glide serial
+03001919041721081205. Interactive ISO written to that exact 15376318464-byte
+USB and all image bytes read back successfully, SHA256
+eb204e47315f833ca7563e5fc5adb293906dc62047decedc51be4ed9e1366905.
+Receipt: trixie-usb/usb-interactive-write-receipt.json. Hardware boot and SSH
+connection are still pending. Current USB is interactive, not the PERC-auto ISO.
