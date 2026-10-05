@@ -510,3 +510,14 @@ using a per-command CA option, then removed temporary bundle. Root locked.
 Still only quick repartition/install, not a full erase or sanitization.
 Evidence: lab/consolidation-20261002/server1-install-verification-20261005.json.
 This boot test applies to 3TTDHL2 only, not the other retired R630.
+
+October 5 R730 hard-power-cycle audit: host reachable, OKD control/operator
+checks pass, no failed host units, Ollama VM Ready, BKC/WebUI/Ollama HTTP200
+and 11 models. Model mirror again DEGRADED DA (not AA), failed member
+S402E28Y / WWN 0x5000c500984a7a07, currently sdc/rimage_0. Healthy remaining
+member S400XVSB currently sdb. Kernel exceeded read-error threshold for
+sector 0 at 14:20:08 UTC and disabled dm-1. A 64 KiB direct physical read
+now succeeds; not a full-disk health test. No refresh/repair applied during
+this read-only audit. Root cause unresolved and repeated since October 3.
+User floated selling R730; no wipe/decommission approval. Live OKD, AI VM,
+GPU workload, model storage and BKC local runtime need migration/backups first.
