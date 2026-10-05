@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
-fail() { echo "INSTALL STOPPED: $*" >/dev/console; while :; do sleep 3600; done; }
+fail() {
+ printf '\nINSTALL STOPPED: %s\nLogs: /tmp/bkc-perc and /var/log/syslog\nDiagnostic shell below. Exit returns a failure to the installer.\n' "$*" >/dev/tty2
+ chvt 2 || true
+ /bin/sh </dev/tty2 >/dev/tty2 2>&1
+ exit 1
+}
 grep -qi '^20:04:0f:e9:70:40$' /sys/class/net/*/address || fail 'Wrong MAC'
 [ "$(cat /sys/class/dmi/id/product_name)" = 'PowerEdge R630' ] || fail 'Wrong chassis model'
 mem=$(awk '/MemTotal/ {print $2}' /proc/meminfo)

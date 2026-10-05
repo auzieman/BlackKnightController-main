@@ -65,7 +65,7 @@ preseed = (source / 'preseed.cfg.in').read_text().replace('r630-trixie-7040', 'r
 lines = []
 for line in preseed.splitlines():
     if line.startswith('d-i partman/early_command '):
-        line = "d-i partman/early_command string sh /bkc-disk-guard.sh || { echo 'Disk guard failed; stopped' >/dev/console; while :; do sleep 3600; done; }"
+        line = "d-i partman/early_command string sh /bkc-disk-guard.sh"
     if line.startswith('d-i preseed/late_command '):
         line = 'd-i preseed/late_command string sh /bkc-finish.sh'
     if line.startswith('d-i pkgsel/include '):

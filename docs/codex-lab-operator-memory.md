@@ -453,3 +453,23 @@ jq SHA256: b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f
 Private credentials retained; binaries and generated media are not committed.
 Obsolete preliminary and original full-wipe generated ISOs removed to free
 build space; source, receipts, credentials and previous quick ISO retained.
+
+October 5 installer troubleshooting: USB still reportedly hangs at partitioning
+0%; no installer log received, so root cause remains unconfirmed. New builder
+ops/lab-recovery/r630-trixie-7040/build-interactive-usb.py uses Debian's native
+newt TUI at medium priority, DHCP and the ISO's network-console component.
+It has NO automatic disk/controller modifications or hardware-identity gates.
+Boot defaults to STOP. Choose interactive install, configure network, choose
+Continue installation remotely using SSH, and set a temporary installer password.
+Connect as installer; use Start menu OR shell. Only one installer-menu session
+should be active. PERC and jq are bundled for manual diagnostics; /bkc-status
+collects read-only inventory plus syslog into /tmp/bkc-diagnostics/status.txt.
+No keys or passwords are baked in. Partitioning and RAID changes are interactive
+operator tasks. This is not the previously rejected unguarded automatic eraser.
+The previous guarded builder's silent infinite waits were replaced with an
+error on tty2 and a diagnostic shell; those edits do not change the existing USB.
+Current new build directory: trixie-usb/interactive-build-20261005. SanDisk was
+not attached to the laptop during preparation; writing and hardware boot await
+its return. Removed only obsolete server1-quick-build generated ISO for space;
+its receipt/credentials/source and latest PERC ISO remain available.
+Reference: https://www.debian.org/releases/trixie/amd64/ch06s03.en.html#network-console
