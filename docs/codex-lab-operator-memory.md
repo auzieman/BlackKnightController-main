@@ -493,3 +493,20 @@ no predicted failure. Virtual-disk query returns none (STOR0104). No reboot
 requested. Installer disk reads await moving lab uplink back to NIC1.
 No software bridge was configured; ports 2–4 do not yet forward traffic.
 Receipt: lab/consolidation-20261002/server1-nonraid-verification-20261005.json.
+
+October 5 R630 3TTDHL2 installation completed and disk boot verified.
+Linux sees the correct ST1200MM0088 Non-RAID disk; initial-sector read passed.
+Installed minimal Debian 13, kernel 6.12.107+deb13-amd64, UEFI GRUB, SSH, sudo,
+CA certificates and D-Bus; no desktop. Root /dev/sda2 ext4, EFI /dev/sda1,
+swap /dev/sda3. Debian Boot0004 first in firmware order. Reboot returned at
+10.20.0.117 via ns1 (new DHCP lease), hostname r630-trixie-fd38. Authenticated
+owner login verified root on internal disk, SSH/D-Bus active, zero failed
+units, no kernel disk I/O errors, 750 MiB root used. First-login verification
+required changing the old generated password; current PRIVATE credential is
+trixie-usb/interactive-build-20261005/installed-owner-login.json. Re-expired
+owner password for buyer handoff. No persistent remote access keys added.
+HTTPS apt sources retained; bootstrapped ca-certificates with ns1 CA bundle
+using a per-command CA option, then removed temporary bundle. Root locked.
+Still only quick repartition/install, not a full erase or sanitization.
+Evidence: lab/consolidation-20261002/server1-install-verification-20261005.json.
+This boot test applies to 3TTDHL2 only, not the other retired R630.
