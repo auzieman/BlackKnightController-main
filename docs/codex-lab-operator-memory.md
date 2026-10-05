@@ -480,3 +480,16 @@ USB and all image bytes read back successfully, SHA256
 eb204e47315f833ca7563e5fc5adb293906dc62047decedc51be4ed9e1366905.
 Receipt: trixie-usb/usb-interactive-write-receipt.json. Hardware boot and SSH
 connection are still pending. Current USB is interactive, not the PERC-auto ISO.
+
+October 5 live R630 repair: installer reachable via ns1 at 10.20.0.111,
+not directly from laptop. Service tag 3TTDHL2, NIC 80:18:44:de:fd:38.
+Bundled old perccli crashes with vsyscall=none; Linux sda had failed 3.35 TB
+RAID-0 and sector-zero I/O errors. User cabled uplink directly to dedicated
+iDRAC 10.20.0.119. Verified sole ST1200MM0088 serial S400B4RQ, deleted
+Disk.Virtual.0:RAID.Integrated.1-1 with realtime job JID_912344097397, then
+converted bay 0 to Non-Raid with realtime job JID_912346225496. Both jobs
+Completed 100%; final disk status Ok, Non-Raid, 1117.81 GB, RAID use 0.00 GB,
+no predicted failure. Virtual-disk query returns none (STOR0104). No reboot
+requested. Installer disk reads await moving lab uplink back to NIC1.
+No software bridge was configured; ports 2–4 do not yet forward traffic.
+Receipt: lab/consolidation-20261002/server1-nonraid-verification-20261005.json.
