@@ -1,0 +1,17 @@
+{
+  "workflow": "alpine-apps-build",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "build",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Building and validating signed native application APKs",
+      "complete": "Native packages signed and clean-root installation verified",
+      "command": "python3 /app/runtime/pipelines/alpine-apps-build/scripts/dispatch.py",
+      "timeout": 2100
+    }
+  ],
+  "complete_message": "Signed native E-Jamz and original BlackKnight wallpaper APKs retained; publication separate."
+}

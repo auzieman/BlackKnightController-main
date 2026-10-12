@@ -1,0 +1,26 @@
+{
+  "sha256": "f36f9aa38d4984fdd20eb49726768626f20285d6e6a057551b3eca93d2345907",
+  "size": 4204,
+  "sources": {
+    "E-Jamz": {
+      "commit": "7171240207e3a39de2afa1329ec9f7579c52cf78",
+      "url": "https://codeload.github.com/auzieman/E-Jamz/tar.gz/7171240207e3a39de2afa1329ec9f7579c52cf78",
+      "file": "E-Jamz-7171240207e3a39de2afa1329ec9f7579c52cf78.tar.gz",
+      "sha512": "ff6448cf9047ff4eb1a6f1ec3aed6e03b075caf03c7ab8de174c3d7324c6a368ebd2cf4649355e40741a886cd35d25fa99edab8fe5f2dceff4f52ac5f86998d2",
+      "sha256": "c5f5aa3c1e2274215bafbd75b5fcccb5da66b4af04e6c95d5bd60bcbdd14fa8e",
+      "size": 41776145
+    },
+    "BlackKnight-E-Theme": {
+      "commit": "d6f035908ff0719e4fcd8e644001aca7e9424b32",
+      "url": "https://codeload.github.com/auzieman/BlackKnight-E-Theme/tar.gz/d6f035908ff0719e4fcd8e644001aca7e9424b32",
+      "file": "BlackKnight-E-Theme-d6f035908ff0719e4fcd8e644001aca7e9424b32.tar.gz",
+      "sha512": "31edcd020f17bb703eb4c271365633dc7217bd03d4ae183c454c81301a04d41a0106fa2d302ec2ce1a62be03793aa89c121b062a165b05522d0fb94a25956381",
+      "sha256": "de716e63e484d25f90c498fe3168a089c602175979f7f74133464f9c0dcaa3d3",
+      "size": 19015974
+    }
+  },
+  "compiler_input": "2ea2eb7cf4ac8c26dd2e5ef5d16a1fb6e0de14aae3d44a6827554c4936838dd8",
+  "compiler_image": "sha256:95b932cbd2899218225a6783074acfba1cd26abae142f1ec26ba8f13c3c83f8f",
+  "resume_run": "0fec78a6-2f99-41cf-9fcc-394e3c769883",
+  "remote_bundle": "/var/lib/bkc/e-native-inputs/f36f9aa38d4984fdd20eb49726768626f20285d6e6a057551b3eca93d2345907.tgz"
+}

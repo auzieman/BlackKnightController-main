@@ -1,0 +1,6 @@
+{
+  "sha256": "3551bc84331e0728e8e27aff1cd7045f5d32c1e1a70cbd6fad3e4d20c5acf56c",
+  "size": 8838033,
+  "build_run": "490909fd-80e2-4c31-aa0a-c38dfbdac8b8",
+  "remote_payload": "/var/lib/bkc/alpine-apps-publish-inputs/3551bc84331e0728e8e27aff1cd7045f5d32c1e1a70cbd6fad3e4d20c5acf56c.tgz"
+}

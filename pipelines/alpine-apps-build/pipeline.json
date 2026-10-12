@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-apps-build",
+  "workflow": "alpine-apps-build",
+  "name": "AlpinE \u2014 signed E-Jamz and BlackKnight APKs",
+  "repo": "AlpinE",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "build"
+  ]
+}

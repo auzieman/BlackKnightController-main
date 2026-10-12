@@ -1,0 +1,26 @@
+{
+  "workflow": "alpine-apps-publish",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "publish-repository",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Publishing verified signed companion APK repository",
+      "complete": "Repository and APK bytes verified over HTTPS",
+      "command": "python3 /app/runtime/pipelines/alpine-apps-publish/scripts/dispatch.py repository",
+      "timeout": 600
+    },
+    {
+      "name": "publish-content",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Backing up and publishing companion app articles and installation links",
+      "complete": "Article and updated companion pages verified over HTTPS",
+      "command": "python3 /app/runtime/pipelines/alpine-apps-publish/scripts/dispatch.py content",
+      "timeout": 600
+    }
+  ],
+  "complete_message": "Signed companion APK feed, installation instructions and articles published with rollback snapshots."
+}

@@ -1,0 +1,14 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-apps-publish",
+  "workflow": "alpine-apps-publish",
+  "name": "AlpinE \u2014 publish signed companion APK feed and articles",
+  "repo": "AlpinE",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "publish-repository",
+    "publish-content"
+  ]
+}

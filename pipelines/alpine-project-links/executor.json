@@ -1,0 +1,17 @@
+{
+  "workflow": "alpine-project-links",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "publish-links",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Backing up pages and publishing AlpinE project links",
+      "complete": "Both project homepages return companion links",
+      "command": "python3 /app/runtime/pipelines/alpine-project-links/scripts/dispatch.py",
+      "timeout": 300
+    }
+  ],
+  "complete_message": "AlpinE and companion repositories linked from both public homepages."
+}

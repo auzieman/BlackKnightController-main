@@ -1,0 +1,14 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-project-links",
+  "name": "AlpinE \u2014 publish GitHub companion links",
+  "workflow": "alpine-project-links",
+  "repo": "BlackKnightController",
+  "status": "ready",
+  "resource_class": "small",
+  "summary": "Back up and cross-link the two public homepages; retain existing video, package feeds and downloads.",
+  "inputs": {},
+  "stages": [
+    "publish-links"
+  ]
+}
