@@ -1,0 +1,23 @@
+{
+  "sha256": "03b26d77f3126ea05b8cc2264f5ff6e33febee55f3205491063167a15318c05e",
+  "compiler_image": "sha256:95b932cbd2899218225a6783074acfba1cd26abae142f1ec26ba8f13c3c83f8f",
+  "sources": {
+    "Enaptic": {
+      "commit": "d73e534a103a91c58bf1052526d65a00830c61e2",
+      "sha256": "1f7287654d46dac8f13ed3bd474ae24637c55f6a11b39aa909c1a4c05ca4952f",
+      "archive": "enaptic-0.2.0.tar.gz"
+    },
+    "E-control": {
+      "commit": "aac60f531690e5397fd4eecda8c645a2f9d95825",
+      "sha256": "3e543497a5b043c98030c01c25a745ebe5a77599faca7653d6af18376945f778",
+      "archive": "e-control-0.1.0.tar.gz"
+    },
+    "E-Jamz": {
+      "commit": "1acd64a398972f51da3cf4333f6c934615e17988",
+      "archive": "ejamz-0.1.1.tar.gz",
+      "sha256": "bd6a29b9bc0cb75aaab0e9b062d0acca3a043540be1e4d2a40d9bf5049c60297"
+    }
+  },
+  "resume_run": "6854985e-56ea-4335-b50b-66fbc2c091e1",
+  "remote_bundle": "/var/lib/bkc/e-native-inputs/03b26d77f3126ea05b8cc2264f5ff6e33febee55f3205491063167a15318c05e.tgz"
+}

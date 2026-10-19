@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-workstation-content-publish",
+  "workflow": "alpine-workstation-content-publish",
+  "name": "AlpinE workstation release article",
+  "repo": "AlpinEifyd",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "publish-content"
+  ]
+}

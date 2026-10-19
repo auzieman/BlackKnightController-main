@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-workstation-apps-publish",
+  "workflow": "alpine-workstation-apps-publish",
+  "name": "AlpinE \u2014 update signed workstation application feed",
+  "repo": "AlpinE",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "publish-repository"
+  ]
+}

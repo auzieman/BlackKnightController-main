@@ -1,0 +1,17 @@
+{
+  "workflow": "alpine-workstation-content-publish",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "publish-content",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Publishing reviewed workstation article",
+      "complete": "Article and site links verified",
+      "command": "python3 /app/runtime/pipelines/alpine-workstation-content-publish/scripts/dispatch.py content",
+      "timeout": 600
+    }
+  ],
+  "complete_message": "Article and both sites verified"
+}

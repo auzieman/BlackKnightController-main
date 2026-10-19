@@ -1,0 +1,17 @@
+{
+  "workflow": "alpine-workstation-apps-publish",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "publish-repository",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Publishing verified signed companion APK repository",
+      "complete": "Repository and APK bytes verified over HTTPS",
+      "command": "python3 /app/runtime/pipelines/alpine-workstation-apps-publish/scripts/dispatch.py repository",
+      "timeout": 600
+    }
+  ],
+  "complete_message": "Signed workstation companion feed verified over HTTPS and by a clean APK client."
+}
