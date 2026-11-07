@@ -93,6 +93,10 @@ generation UI.
 
 ## Core Concepts
 
+The recovered PowerCockpit reference now grounds the node/cluster and
+personalization direction. See [the UI and logic alignment](docs/powercockpit-bkc-realignment.md)
+and [the evidence-backed agent skill](.agents/skills/bkc-powercockpit-reference/SKILL.md).
+
 ### Hardware Bring-Up
 
 BKC is being shaped to manage physical lab hardware before an operating system

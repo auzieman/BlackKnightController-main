@@ -1,0 +1,24 @@
+{
+  "terms": [
+    "auzie",
+    "morgan"
+  ],
+  "scope": "readable loose media and application packages; license/private/password files excluded",
+  "matches": [
+    {
+      "file": "unpacked-004/packages/0095-tlcockpit20-application-2.0-9.i386.rpm/opt/tlcockpit-2.0/packages/tlcockpit/tlcockpit/tlcockpit-se.xml",
+      "line": 41,
+      "text": "Bob Martinson     Marjo Mercado        Auzie Morgan"
+    },
+    {
+      "file": "unpacked-004/packages/0095-tlcockpit20-application-2.0-9.i386.rpm/opt/tlcockpit-2.0/packages/tlcockpit/tlcockpit/tlcockpit-ee.xml",
+      "line": 41,
+      "text": "Bob Martinson     Marjo Mercado        Auzie Morgan"
+    },
+    {
+      "file": "unpacked-004/packages/0095-tlcockpit20-application-2.0-9.i386.rpm/opt/tlcockpit-2.0/packages/tlcockpit/tlcockpit/tlcockpit.xml",
+      "line": 41,
+      "text": "Bob Martinson     Marjo Mercado        Auzie Morgan"
+    }
+  ]
+}

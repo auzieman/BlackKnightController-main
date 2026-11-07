@@ -20,3 +20,9 @@ Pipeline debt from the ticket-host bringup:
 
 - Add a `lab-edge-host-route-publish` pipeline that updates the lab-edge nginx config, bumps the immutable swarm config name, deploys the stack, and validates host-header HTTP/TLS routing.
 - Add an `ipfire-lab-route-publish` pipeline that declares tunnels/firewall/NATS route intent, applies gated changes, and validates from BKC, ns1, edge, and selected lab guests.
+
+Recovered PowerCockpit grounding: the owner was its lead QA/trade-show product
+representative. For core UI/logic realignment use the project skill
+`.agents/skills/bkc-powercockpit-reference/SKILL.md` and
+`docs/powercockpit-bkc-realignment.md`. Prioritize node/collection selection and
+personalization over archival UI styling or a new deployment-centric console.

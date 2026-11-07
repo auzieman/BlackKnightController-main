@@ -1,0 +1,72 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "powercockpit-reference-intake",
+  "name": "PowerCockpit offline reference intake",
+  "owner": "bkc",
+  "repo": "BlackKnightController",
+  "status": "candidate",
+  "resource_class": "slow",
+  "summary": "Source-owned offline media inspection recipe. Worker CLI action verified; live catalog execution adapter is not registered or validated.",
+  "inputs": {
+    "media_path": {
+      "type": "string",
+      "required": true
+    },
+    "output_path": {
+      "type": "string",
+      "required": true
+    },
+    "max_gib": {
+      "type": "integer",
+      "default": 8
+    }
+  },
+  "stages": [
+    "preflight",
+    "unpack",
+    "verify"
+  ],
+  "stage_contracts": {
+    "preflight": {
+      "checks": [
+        "readable media directory",
+        "new output outside media",
+        "worker free space exceeds configured expansion budget"
+      ],
+      "side_effects": "new private reference output only"
+    },
+    "unpack": {
+      "command": [
+        "python3",
+        "tools/powercockpit_intake.py",
+        "--media",
+        "{{ media_path }}",
+        "--output",
+        "{{ output_path }}",
+        "--max-gib",
+        "{{ max_gib }}"
+      ],
+      "produces": [
+        "media-inventory.json",
+        "archives.json",
+        "members.jsonl",
+        "summary.json"
+      ]
+    },
+    "verify": {
+      "command": [
+        "python3",
+        "tools/verify_powercockpit_intake.py",
+        "{{ output_path }}"
+      ],
+      "checks": [
+        "zero failed archives",
+        "materialized file hashes match retained member inventory"
+      ],
+      "produces": [
+        "validation:reference-intake"
+      ]
+    }
+  },
+  "execution_status": "offline worker action proven; catalog dispatcher promotion remains separate"
+}

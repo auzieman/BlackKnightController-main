@@ -1,0 +1,8 @@
+{
+  "status": "verified",
+  "archives": 256,
+  "rpm_count": 128,
+  "materialized_files_checked": 93570,
+  "method": "tools/verify_powercockpit_intake.py on R730; all saved member hashes matched",
+  "output": "/srv/data1/bkc-reference/powercockpit-2.0-9/unpacked-004"
+}

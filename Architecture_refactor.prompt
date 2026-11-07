@@ -295,3 +295,13 @@ Every visualization should be derived from that graph.
 Every automation should update that graph.
 
 The graph is the product.
+
+Recovered reference (2026-11-07)
+------------------------------
+
+The PowerCockpit2.0-9 media has been recovered and inspected. Before continuing
+this refactor, use .agents/skills/bkc-powercockpit-reference/SKILL.md and read
+docs/powercockpit-bkc-realignment.md. Focus on nodes, explicit/query collections,
+selected-set actions and per-node personalization separate from images. The
+source-backed alignment extends the existing BKC contracts; it does not authorize
+a blanket rewrite or imply that exported SWIG bindings contain the full core.
