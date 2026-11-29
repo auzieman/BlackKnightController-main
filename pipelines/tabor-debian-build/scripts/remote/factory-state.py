@@ -37,12 +37,15 @@ for tag in plan['tetris_tags']:
                                                  'missing_sources', 'build_mode', 'status')}
         receipt['keys'] = sorted(r)
     journal = subprocess.run(['journalctl', '--no-pager', '-o', 'short-iso', '--since', '-10d',
-                              '-g', f'tetris\\.py.*--tag {tag}( |$)'],
+                              '-g', re.escape(tag)],
                              capture_output=True, text=True, timeout=600).stdout
-    started = [l for l in journal.splitlines() if 'tetris.py' in l][:3]
+    started = [l for l in journal.splitlines() if 'tetris.py' in l and '--tag' in l][:3]
+    prefix = tag.rsplit('-', 1)[0]
+    submissions = sorted(str(x.relative_to(base)) for x in base.glob(f'submissions/*{prefix}*')
+                         if (x / 'prepared-sources.json').is_file())
     if not started:
         failures.append(f'no journal invocation for tabor-tetris-{tag}')
-    tetris[tag] = {'invocation': started, 'targets': s['targets'], 'producers': s['producers'], 'done': s['done'],
+    tetris[tag] = {'invocation': started, 'submissions': submissions, 'targets': s['targets'], 'producers': s['producers'], 'done': s['done'],
                    'rounds': len(s['rounds']),
                    'blocked': {k: b['class'] for k, b in s['blocked'].items()},
                    'last_audit': str(audits[-1]) if audits else None, 'audit_receipt': receipt}
