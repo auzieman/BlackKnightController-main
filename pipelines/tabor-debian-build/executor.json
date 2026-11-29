@@ -4,13 +4,13 @@
   "supports_undeploy": false,
   "stage_plan": [
     {
-      "name": "full-prerequisite-closure",
+      "name": "factory-state",
       "kind": "local-command",
-      "command": "PYTHONPATH=/app python3 /app/runtime/pipelines/tabor-debian-build/scripts/render.py dependency-closure.py.j2",
-      "timeout": 3700,
-      "active": "Expanding all patched MATE and WebKit prerequisites with the maintained dose closure tool",
-      "complete": "Full prerequisite analysis recorded; producer and consumer readiness require real package validation"
+      "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/factory.py factory-state",
+      "timeout": 1800,
+      "active": "Reading MATE/WebKit tetris state, audit-vs-build pool for Mesa/svt-av1, and retained producer outputs on the R730",
+      "complete": "Factory state report attached to the run (read-only)"
     }
   ],
-  "complete_message": "Prerequisite metadata analysis complete; no package build or consumer readiness claimed."
+  "complete_message": "Factory state recorded; no build started."
 }

@@ -101,5 +101,41 @@
     "downloads": false,
     "compiler_dispatch": false,
     "limitations": "Closure planner assumes producer builds and aligns metadata; its output is a planning input and cannot establish installability or authorize consumer builds."
+  },
+  "factory": {
+    "tetris_tags": [
+      "mate-plank-reviewed-target",
+      "webkit-cairo-hosttools-reviewed"
+    ],
+    "audits": [
+      "work/tetris-mate-plank-reviewed-target-r02-audit",
+      "work/tetris-webkit-cairo-hosttools-reviewed-r01-audit"
+    ],
+    "installability_probe": [
+      "libglx-mesa0",
+      "mesa-libgallium",
+      "libgl1-mesa-dri",
+      "libsvtav1enc2",
+      "libavif16",
+      "libavif-dev",
+      "libglx0"
+    ],
+    "producer_binaries": {
+      "libnotify": "libnotify-dev",
+      "lxml": "python3-lxml",
+      "glib-networking": "glib-networking",
+      "libayatana-appindicator": "libayatana-appindicator3-dev",
+      "samba": "libtdb-dev",
+      "libadwaita-1": "libadwaita-1-dev",
+      "jpeg-xl": "libjxl-dev",
+      "libcanberra": "libcanberra-gtk3-dev",
+      "bamf": "libbamf3-dev",
+      "libmateweather": "libmateweather-dev",
+      "mesa": "libglx-mesa0",
+      "svt-av1": "libsvtav1enc2"
+    },
+    "board_known_good": {
+      "mesa": "25.0.7-2+deb13u1+spe5+bocap1+idx1+def1+be5"
+    }
   }
 }
