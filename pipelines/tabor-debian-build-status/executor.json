@@ -1,0 +1,16 @@
+{
+  "workflow": "tabor-debian-build-status",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "factory-state",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/factory.py factory-state",
+      "timeout": 1800,
+      "active": "Reading tetris state, pool probe and retained producers for the tabor-debian-build plan (read-only)",
+      "complete": "Factory state report attached to the run"
+    }
+  ],
+  "complete_message": "Status recorded; read-only."
+}

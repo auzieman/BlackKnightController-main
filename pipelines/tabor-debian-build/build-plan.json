@@ -93,7 +93,7 @@
     ],
     "note": "Direct candidates are not the full dependency closure or proof of missing artifacts. Introspection split names may be version/provides differences."
   },
-  "active_prerequisite_run": "9b6bc65d-ada5-4a0e-9bd1-bef6feda9d53",
+  "active_prerequisite_run": "e3514d70-2ab3-4cb4-b3a6-680257ec6f00",
   "prerequisite_analysis": {
     "tool": "Forge tools/app-closure-audit.py, pinned unmodified export",
     "selected_source_inputs": "Exact patched MATE and WebKit audit Sources override cached frozen source universe",
@@ -104,13 +104,11 @@
   },
   "factory": {
     "tetris_tags": [
+      "mate-webkit-prereqs-20261129",
       "mate-plank-reviewed-target",
       "webkit-cairo-hosttools-reviewed"
     ],
-    "audits": [
-      "work/tetris-mate-plank-reviewed-target-r02-audit",
-      "work/tetris-webkit-cairo-hosttools-reviewed-r01-audit"
-    ],
+    "audits": [],
     "installability_probe": [
       "libglx-mesa0",
       "mesa-libgallium",

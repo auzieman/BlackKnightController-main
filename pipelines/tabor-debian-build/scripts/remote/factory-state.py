@@ -67,7 +67,7 @@ for tag in plan['tetris_tags']:
 
 # 2. Audit pool vs the pool sbuild actually installs from, for the probe binaries.
 pools = {}
-for rel in plan['audits']:
+for rel in plan['audits'] or [v['last_audit'] for v in tetris.values() if v.get('last_audit')][:1]:
     a = base / rel
     try:
         spe = stanzas(a / 'SpePackages')
