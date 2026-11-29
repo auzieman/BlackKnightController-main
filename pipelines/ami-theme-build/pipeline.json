@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "ami-theme-build",
+  "workflow": "ami-theme-build",
+  "name": "Ami metallic themes \u2014 native prototype build",
+  "repo": "media-player",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "build"
+  ]
+}

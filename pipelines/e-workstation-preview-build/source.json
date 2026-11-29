@@ -1,0 +1,6 @@
+{
+  "project": "Workstation Settings",
+  "scope": "Authenticated account forms and offline network configuration forms",
+  "sha256": "bba1cd0fb128af21552df28c740fad6add56c2dd3e475e9c3e0b2cef30ec9fda",
+  "remote_bundle": "/var/lib/bkc/e-native-inputs/bba1cd0fb128af21552df28c740fad6add56c2dd3e475e9c3e0b2cef30ec9fda.tgz"
+}

@@ -1,0 +1,17 @@
+{
+  "workflow": "e-workstation-preview-build",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "build",
+      "kind": "local-command",
+      "transport": "stage-execute-collect",
+      "active": "Building hash-pinned E prototype remotely with signed native packages",
+      "complete": "Native binary, Edje and dependency artifacts retained",
+      "command": "python3 /app/runtime/pipelines/e-workstation-preview-build/scripts/dispatch.py",
+      "timeout": 1100
+    }
+  ],
+  "complete_message": "Native prototype compiled; runtime acceptance separate."
+}

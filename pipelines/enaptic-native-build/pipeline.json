@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "enaptic-native-build",
+  "workflow": "enaptic-native-build",
+  "name": "Enaptic \u2014 native package browser build",
+  "repo": "enaptic",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "build"
+  ]
+}

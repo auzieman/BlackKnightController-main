@@ -1,0 +1,14 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "alpine-video-publish",
+  "name": "AlpinE \u2014 publish video companion links",
+  "workflow": "alpine-video-publish",
+  "repo": "BlackKnightController",
+  "status": "ready",
+  "resource_class": "small",
+  "summary": "Back up and update four existing public pages with the approved AlpinE walkthrough; retain runtime and release artifacts.",
+  "inputs": {},
+  "stages": [
+    "publish-video"
+  ]
+}

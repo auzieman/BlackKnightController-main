@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "e-native-prototype-build",
+  "workflow": "e-native-prototype-build",
+  "name": "E applications \u2014 native prototype build",
+  "repo": "media-player",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "build"
+  ]
+}

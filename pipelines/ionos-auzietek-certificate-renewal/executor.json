@@ -1,0 +1,17 @@
+{
+  "workflow": "ionos-auzietek-certificate-renewal",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "rotate-verify",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Installing validated wildcard TLS with rollback and nginx reload",
+      "complete": "All affected TLS hostnames verified against renewed certificate",
+      "command": "python3 /app/runtime/pipelines/ionos-auzietek-certificate-renewal/scripts/dispatch.py",
+      "timeout": 300
+    }
+  ],
+  "complete_message": "IONOS wildcard certificate renewed and verified for every affected nginx hostname."
+}

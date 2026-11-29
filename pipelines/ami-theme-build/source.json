@@ -1,0 +1,6 @@
+{
+  "sha256": "91ba7258aab571c817eb7fa606ec5617631241b9c47bb67b34b77b261a979798",
+  "baseline_run": "3c23ec4d-5151-4cbb-9b4c-f4fbb5231f23",
+  "purpose": "Ami corrected alpha, bevel slicing and scoped passive tab",
+  "remote_bundle": "/var/lib/bkc/e-native-inputs/91ba7258aab571c817eb7fa606ec5617631241b9c47bb67b34b77b261a979798.tgz"
+}

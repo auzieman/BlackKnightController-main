@@ -1,0 +1,5 @@
+{
+  "sha256": "2568e2f712d5dff6cc7aa81f4613fd0a9e78980d04ae49254177762ba8fb72b4",
+  "compiler_image": "sha256:95b932cbd2899218225a6783074acfba1cd26abae142f1ec26ba8f13c3c83f8f",
+  "remote_bundle": "/var/lib/bkc/e-native-inputs/2568e2f712d5dff6cc7aa81f4613fd0a9e78980d04ae49254177762ba8fb72b4.tgz"
+}

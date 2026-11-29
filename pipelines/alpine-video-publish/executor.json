@@ -1,0 +1,17 @@
+{
+  "workflow": "alpine-video-publish",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "publish-video",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Backing up pages and publishing AlpinE video links",
+      "complete": "Four public pages return the video link",
+      "command": "python3 /app/runtime/pipelines/alpine-video-publish/scripts/dispatch.py",
+      "timeout": 300
+    }
+  ],
+  "complete_message": "AlpinE walkthrough linked from the project homepages and companion articles."
+}

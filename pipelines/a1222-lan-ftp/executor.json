@@ -1,0 +1,16 @@
+{
+  "workflow": "a1222-lan-ftp",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "deploy",
+      "kind": "local-command",
+      "transport": "stage-execute-collect",
+      "active": "Establishing isolated LAN FTP for A1222",
+      "complete": "FTP service deployed; client checks required",
+      "command": "python3 /app/runtime/pipelines/a1222-lan-ftp/scripts/dispatch.py",
+      "timeout": 700
+    }
+  ]
+}

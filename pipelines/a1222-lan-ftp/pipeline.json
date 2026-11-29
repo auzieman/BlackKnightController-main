@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "a1222-lan-ftp",
+  "workflow": "a1222-lan-ftp",
+  "name": "A1222 lab-only FTP",
+  "repo": "BlackKnightController",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "deploy"
+  ]
+}

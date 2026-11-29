@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "frosty-theme-build",
+  "workflow": "frosty-theme-build",
+  "name": "Frosty themes \u2014 native prototype build",
+  "repo": "media-player",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "build"
+  ]
+}

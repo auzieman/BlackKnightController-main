@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "e-workstation-preview-build",
+  "workflow": "e-workstation-preview-build",
+  "name": "Workstation Settings native preview",
+  "repo": "control-centre",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "build"
+  ]
+}

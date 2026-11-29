@@ -1,0 +1,6 @@
+{
+  "sha256": "d66e8d94fbf666cdf826e67b4c0a931a9f3758339d3f7d8431bab6094b09ac88",
+  "baseline_run": "7bbd0a36-6659-4361-a027-56e8061c0624",
+  "purpose": "Reuse verified transparent-shelf EDJs; replace unused drawn icon fixtures with original IconDesigner OS4 PNG exports",
+  "remote_bundle": "/var/lib/bkc/e-native-inputs/d66e8d94fbf666cdf826e67b4c0a931a9f3758339d3f7d8431bab6094b09ac88.tgz"
+}

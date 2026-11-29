@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "ionos-auzietek-certificate-renewal",
+  "workflow": "ionos-auzietek-certificate-renewal",
+  "name": "IONOS \u2014 renew auzietek.com wildcard TLS",
+  "repo": "BlackKnightController",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    "rotate-verify"
+  ]
+}

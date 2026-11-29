@@ -1,0 +1,26 @@
+{
+  "run": "760c90ca-6ae5-46dd-b341-5eb5b82c137a",
+  "address": "192.168.1.15:21",
+  "checks": [
+    "Anonymous passive list/download pass",
+    "Anonymous upload denied",
+    "Incorrect password denied",
+    "Authenticated 1-MiB binary upload/download checksum passes",
+    "Authenticated download-area write denied",
+    "FTP download through requested hostname passes",
+    "Anonymous traversal outside root denied",
+    "Foreign active-mode target denied",
+    "Uploaded data and login persist across container restart",
+    "Nonroot, read-only rootfs and CPU/memory limits verified"
+  ],
+  "credential_file": "/home/auzieman/.local/share/a1222-ftp/login.txt",
+  "a1222_hardware_test": "pending",
+  "hostname": "ftp.lab.auzietek.com",
+  "hostname_resolves": "192.168.1.15",
+  "image_id": "sha256:3663bec03d8a6e0370a28da22805c35a2535eb1a911790700d096d9829e23a7f",
+  "dns": {
+    "type": "CNAME",
+    "target": "swarm1.lab.auzietek.com",
+    "id": "8ac1e4f0-7cd5-4182-5a0d-3d63c7ecbbd5"
+  }
+}
