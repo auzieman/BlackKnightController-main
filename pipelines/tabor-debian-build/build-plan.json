@@ -1,0 +1,65 @@
+{
+  "format": "tabor-mate-build-plan-v1",
+  "status": "blocked-preflight",
+  "architecture": "powerpcspe",
+  "gcc_major": 14,
+  "build_profiles": [
+    "cross",
+    "nocheck"
+  ],
+  "outputs": "Every applicable runtime, development and Architecture:all package plus matching DSC and source members",
+  "jobs_per_source": 4,
+  "concurrency": 2,
+  "automatic_intake": false,
+  "retry_without_input_change": false,
+  "reuse_complete_sources": [
+    "mate-common",
+    "mate-submodules",
+    "yelp-tools",
+    "mate-desktop",
+    "mate-menus",
+    "libmatemixer",
+    "librda",
+    "gtk-layer-shell",
+    "libwnck3"
+  ],
+  "repair_before_dispatch": {
+    "libmatekbd": "Qualified native glib-genmarshal binding in Debian rules/quilt; original Makefile.am uses unqualified pkg-config and expands generator to empty. No library rebuild justified.",
+    "libgee-0.8": "Validate native Vala versus target pkg-config roles inside the actual clean root; configure reaches Vala check then cannot find gobject-2.0. Do not rebuild GLib.",
+    "libdbusmenu": "Reconcile exact sbuild pool with hash-verified retained Mesa GLX output and complete dependency set; frozen audit lists libglx-mesa0 but sbuild says not installable. Do not rebuild Mesa.",
+    "mate-session-manager": "Resolve Architecture:all mate-submodules-source from its already verified matching output.",
+    "gnome-menus": "Explain build-essential:powerpcspe solver request in actual root; do not start a target compiler/bootstrap chain."
+  },
+  "explicit_producer_review": {
+    "libnotify": "Required development output for Caja and settings daemon",
+    "libxpresent": "Required development output for Marco",
+    "librsvg": "Required development output for mate-panel",
+    "libayatana-appindicator": "Required development output for mate-polkit",
+    "samba": "Frozen metadata maps libtdb-dev to samba; review scoped TDB recipe before broad Samba build",
+    "glib-networking": "libmateweather dependency chain; libproxy/JSC cycle needs an explicit qualified bootstrap/full completion plan",
+    "libadwaita-1": "Zenity frozen source requires this GTK4 producer; preserve dialog functionality",
+    "gtk4": "Dependency of selected libadwaita; no GTK3 substitution without scoped review"
+  },
+  "arch_all_recovery": [
+    "systemd-dev",
+    "mate-submodules-source"
+  ],
+  "ordered_gates": [
+    "Verify shared read-only source/SDK/repository paths and qualified Docker execution root",
+    "Recover already-complete sets and fix audit/build pool divergence",
+    "Prepare explicitly required producers and patched native-tool recipes; retain exact hashes",
+    "Audit whole selected patched source set including Build-Depends-Indep and transitive producer closure",
+    "Freeze topological producer order from successful solver evidence; build each successful source once",
+    "Build remaining MATE libraries, then their desktop consumers according to validated edges",
+    "Validate complete binary/source sets and installation closure; promote one active version per source",
+    "Separate physical Marco without compositing and Plank acceptance; do not switch desktop automatically"
+  ],
+  "evidence_runs": [
+    "c95f8c5d-200d-4c7d-b334-ae68a804d1c1",
+    "165d437f-6bde-423a-9f88-8ba6d1c27b3b",
+    "64584635-d70e-4b7d-be23-8879f8492bde",
+    "4c9c6af6-a0a9-43ad-83e3-3fac5810850b"
+  ],
+  "reference_result": "Retained Debian8 MATE 1.8 rules compared with selected GTK3 sources. Ports index confirms successful PPC packages for several components; versions are not universally identical. Exact matching current source rules are not cached for all blockers. PPC binaries are reference evidence only.",
+  "compiler_dispatched": false
+}

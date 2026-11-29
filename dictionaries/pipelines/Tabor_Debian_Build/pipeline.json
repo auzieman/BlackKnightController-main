@@ -1,0 +1,18 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "tabor-debian-build",
+  "workflow": "tabor-debian-build",
+  "name": "Tabor MATE controlled build",
+  "status": "blocked-preflight",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [
+    {
+      "id": "dependency-and-configuration-gate",
+      "action": "tabor.mate.admission",
+      "inputs": "build-plan.json"
+    }
+  ],
+  "repository_policy": "repository-policy.json",
+  "repo": "tabor-linux-forge"
+}

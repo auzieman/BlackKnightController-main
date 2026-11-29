@@ -1,0 +1,10 @@
+{
+  "build_host": "root@10.20.0.130",
+  "expected_hostname": "r730-trixie",
+  "factory_root": "/srv/data1/tabor-build/linux-live-001",
+  "known_hosts": "/app/runtime/pipelines/tabor-debian-build/known_hosts",
+  "target_architecture": "powerpcspe",
+  "build_jobs": 4,
+  "concurrency": 2,
+  "max_intake": 0
+}

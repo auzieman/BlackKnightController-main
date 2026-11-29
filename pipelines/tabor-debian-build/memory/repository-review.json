@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-29",
+  "authority": "User: BKC is edge Docker Swarm bkc-edge-swarm, reached via lab-edge when local Docker CLI is unavailable.",
+  "reviewed": [
+    "docs/powercockpit-reference.md",
+    "docs/powercockpit-bkc-realignment.md",
+    "docs/node-json-model.md",
+    "docs/pipeline-action-model.md",
+    "docs/pipeline-dictionary-scope.md",
+    "operator/bkc-cli-first.md",
+    "pipelines/bkc-render-stage-execute-proof/",
+    "pipelines/bkc-runtime-git-sync/",
+    "pipelines/auzix-native-rebase-package-build/",
+    "dictionaries/pipelines/NS1_Provisioning_Network_Prepare/",
+    "services/pipeline_catalog.py:resolve_pipeline_dictionary",
+    "services/pipeline_executor.py:_run_render_stage_execute"
+  ],
+  "gitea": {
+    "remote": "gitea",
+    "head_branch": "recovery/workstation-20261002",
+    "head_commit": "28c9f64b538fe2a3ae001d317519f239efef5eca",
+    "local_reviewed_commit": "da0fea5",
+    "finding": "Shared action/dictionary/render contracts exist on Gitea; newer PowerCockpit notes and recovery updates are local commits absent from the reviewed default branch. Other Gitea branch tips were listed, not all fetched."
+  },
+  "confirmed_flow": [
+    "Portable recipe composes actions and gates.",
+    "Runtime dictionary owns lab values and node bindings.",
+    "Current resolver merges repo defaults, runtime dictionary, embedded dictionary, then run inputs; full documented tenant/group precedence is a target design, not verified implementation.",
+    "Render-stage executor resolves dictionary and template, retains rendered artifact and checksum, executes and records events.",
+    "BKC worker runs long work; CLI/API/UI should share action semantics.",
+    "Validation promotes facts; transport or command success alone is insufficient."
+  ],
+  "draft_defects": [
+    "Hard-coded host/root/config bypass scoped dictionary and node binding.",
+    "Inventory mode recorded build and validate as complete without performing either.",
+    "Completion message falsely implied build artifact validation.",
+    "Direct runtime tar installation bypassed the existing Git runtime sync lane.",
+    "Old edge CLI lacks run-status."
+  ],
+  "next_change": "Rework the existing draft using native dictionary/template execution, truthful inventory-only stages and existing runtime sync pattern before enabling build/promotion. Shared read-only package inputs must not become per-run payload staging.",
+  "existing_run": "99ae151b-b2b8-4e01-85b4-15132b41ed07",
+  "existing_run_scope": "Inventory only; not build, validation or promotion acceptance."
+}

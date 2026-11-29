@@ -1,0 +1,16 @@
+{
+  "workflow": "tabor-debian-build",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "dependency-and-configuration-gate",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/gate.py",
+      "timeout": 30,
+      "active": "Checking the unified MATE dependency and configuration plan",
+      "complete": "All dependency and configuration gates passed"
+    }
+  ],
+  "complete_message": "MATE admission checks passed; compilation acceptance is separate."
+}

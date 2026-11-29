@@ -1,0 +1,7 @@
+{
+  "id": "dependency-and-configuration-gate",
+  "kind": "local-command",
+  "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/gate.py",
+  "summary": "Check the maintained selected MATE batch plan; fail explicitly until producer closure and configuration repairs pass",
+  "expected": "No unresolved selected-source prerequisites; otherwise no compilation"
+}

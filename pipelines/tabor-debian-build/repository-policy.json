@@ -1,0 +1,41 @@
+{
+  "format": "tabor-active-repository-policy-v1",
+  "selection": "latest-successful-validated-build-per-source",
+  "active_versions_per_source": 1,
+  "build_dependency_source": "active-repository",
+  "source_set": "Keep matching source package and every applicable runtime, development and Architecture:all binary together.",
+  "promotion": "Replace the active source set only after successful build, completeness and hash validation; update repository indexes atomically.",
+  "failed_build": "Leave the active source set unchanged.",
+  "duplicate_payloads": "Deduplicate identical payloads by SHA256; repeated attempts do not create additional active copies.",
+  "superseded_payloads": "Remove superseded unreferenced payloads after successful promotion and reference checks. Preserve pinned SDK/build-root inputs and useful active-job inputs.",
+  "attempt_history": "Retain compact receipts and failure logs separately from active package payloads.",
+  "cleanup_now": false,
+  "shared_assets": {
+    "transport": "NFS preferred; existing shared filesystem mount acceptable",
+    "access": "read-only",
+    "contents": [
+      "qualified toolchain and SDK",
+      "source packages",
+      "active dependency repository",
+      "frozen metadata and build configuration"
+    ],
+    "consumption": "Bind mount existing shared paths into the Docker lane; do not copy, stage, or redownload inputs per build."
+  },
+  "writable_storage": {
+    "build_root": "Disposable writable build workspace; shared foundation stays read-only",
+    "outputs": "One output directory for the current attempt; promote eligible outputs without full-tree staging copies",
+    "cache": "One shared bounded package/source cache; reuse existing objects"
+  },
+  "control_plane": {
+    "authority": "BKC pipeline items and run records",
+    "required_record": [
+      "source and version",
+      "input and toolchain identities",
+      "stage and result",
+      "output hashes",
+      "active repository promotion result"
+    ],
+    "resume": "Read BKC state and active repository before dispatch; do not repeat a completed build or create a new staged tree to rediscover status."
+  },
+  "network_intake": "Explicit intake only for an asset absent from the shared store; retain it once, then mount it for subsequent builds."
+}

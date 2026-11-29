@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-29",
+  "host": "tabor-r730-build",
+  "successful_build_receipts": 1754,
+  "note": "Receipt count is not unique source count or archive admission count. Payload presence does not establish completeness, matching version or installation.",
+  "retained_binary_counts": {
+    "libglib2.0-dev": 8,
+    "libepoxy-dev": 2,
+    "libgl-dev": 4,
+    "libgl1": 4,
+    "libglx0": 4,
+    "libglx-mesa0": 14,
+    "libjxl-dev": 0
+  },
+  "searched": [
+    "/srv/data1/tabor-build/linux-live-001/work/*/*.deb",
+    "/srv/data3/tabor-archive/work/*/*.deb"
+  ],
+  "findings": {
+    "libgee": "gobject-2.0 pkg-config lookup failed despite retained GLib development outputs; inspect exact root and native/target roles",
+    "libmatekbd": "generation command begins --prefix=matekbd_keyboard_drawing; inspect missing tool expansion",
+    "libdbusmenu": "dependency solver GL/Mesa chain despite retained payloads; compare frozen index versions and admission",
+    "jpeg-xl": "dependency setup failed; not evidence of compiler failure"
+  },
+  "next": "Compare exact frozen NativePackages/SpePackages against retained payload versions and archive policy; recover indexing before rebuilding."
+}

@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Rendered MATE review: inspect retained state, never build or intake."""
+import json,pathlib,subprocess
+host={{ dictionary.build_host | tojson }}
+root={{ dictionary.factory_root | tojson }}
+expected={{ dictionary.expected_hostname | tojson }}
+run={{ run_id | tojson }}
+remote=r'''
+import json,pathlib,socket,subprocess
+root=pathlib.Path(ROOT)
+assert socket.gethostname()==EXPECTED, 'Unexpected build host'
+work=root/'work'
+report={'host':socket.gethostname(),'factory':str(root),'jobs':subprocess.getoutput("ps -eo pid,etime,args | grep -E 'sbuild|tetris|build-mate' | grep -v grep"),'mate_files':{},'states':{},'failures':{},'references':{},'sources':{},'archive':{}}
+for f in sorted((root/'submissions').glob('*mate*/*')):
+ if f.is_file() and f.suffix=='.json':
+  try:report['mate_files'][str(f)]=json.loads(f.read_text())
+  except ValueError:pass
+for d in sorted(work.glob('*mate-plank*')):
+ for name in ['state.json','build-summary.json','receipt.json']:
+  f=d/name
+  if not f.exists():continue
+  try:a=json.loads(f.read_text())
+  except ValueError:continue
+  if name=='state.json':report['states'][str(f)]=a
+  elif name=='receipt.json':
+   report['sources'][d.name]={k:a.get(k) for k in ['package','source_version','status','package_set','build_profiles','bootstrap','required_full_rebuild','spec_sha256','recipe_sha256']}
+   if a.get('status')=='failed':
+    log=d/'sbuild.log'
+    if log.exists():
+     lines=log.read_text(errors='replace').splitlines()
+     selected=[(i,l) for i,l in enumerate(lines) if any(x in l.lower() for x in ['error:','command not found','not found in','unmet dependencies','depends:'])]
+     report['failures'][d.name]=['\n'.join(lines[max(0,i-2):i+3]) for i,l in selected[-8:]]
+  else:report['states'][str(f)]=a
+for label,base in [('x5000',pathlib.Path('/srv/data3/x5000-mirror')),('plans',root/'submissions')]:
+ report['references'][label]=[str(x) for x in base.glob('*')][:45]
+for f in (root/'archive').glob('*'):
+ if f.is_symlink():report['archive'][str(f)]=str(f.resolve())
+print(json.dumps(report))
+'''
+remote='ROOT='+repr(root)+'\nEXPECTED='+repr(expected)+'\n'+remote
+ssh=['ssh','-i','/app/keys/bkc_id_rsa','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile={{ dictionary.known_hosts }}','-o','ConnectTimeout=10',host,'python3 -']
+p=subprocess.run(ssh,input=remote,text=True,capture_output=True,timeout=240)
+if p.returncode:raise RuntimeError(p.stderr)
+report=json.loads(p.stdout)
+out=pathlib.Path('/app/dictionaries/artifacts')/run
+out.mkdir(parents=True,exist_ok=True)
+f=out/'mate-review.json';f.write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps({'report':str(f),'host':report['host'],'jobs':report['jobs'],'states':report['states'],'failures':report['failures'],'archive':report['archive']},indent=2)[-18000:])

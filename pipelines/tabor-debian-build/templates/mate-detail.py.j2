@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Rendered MATE review: inspect retained state, never build or intake."""
+import json,pathlib,subprocess
+host={{ dictionary.build_host | tojson }}
+root={{ dictionary.factory_root | tojson }}
+expected={{ dictionary.expected_hostname | tojson }}
+run={{ run_id | tojson }}
+remote=r'''
+import pathlib,json,hashlib,subprocess
+root=pathlib.Path(ROOT);audit=root/'work/tetris-mate-plank-reviewed-target-r02-audit';sub=root/'submissions/mate-plank-reviewed-20261129'
+from debian.deb822 import Packages
+native={p['Package']:dict(p) for p in Packages.iter_paragraphs((audit/'NativePackages').open())};spe={p['Package']:dict(p) for p in Packages.iter_paragraphs((audit/'SpePackages').open())}
+gaps=json.loads((audit/'direct-dev-gap-candidates.json').read_text())['candidate_groups'];names=set(x for g in gaps for x in g['dev_candidates'])|{'libglx-mesa0','mate-submodules-source','glib-networking','build-essential'}
+receipts=[]
+for f in (root/'work').glob('*/receipt.json'):
+ try:a=json.loads(f.read_text())
+ except (ValueError,OSError):continue
+ if a.get('status')!='debian-packages-built-not-target-installed':continue
+ relevant=set(a.get('packages',{}))
+ selected=[n for n in relevant if n.split('_')[0] in names]
+ if selected:
+  hits=[]
+  for filename in selected:
+   p=f.parent/filename;meta=a['packages'][filename];expected=meta.get('sha256') if isinstance(meta,dict) else meta
+   hits.append({'file':str(p),'exists':p.exists(),'hash_ok':p.exists() and hashlib.file_digest(p.open('rb'),'sha256').hexdigest()==expected})
+  receipts.append({'source':a.get('package'),'source_version':a.get('source_version'),'complete':a.get('package_set',{}).get('complete'),'scope':a.get('package_set',{}).get('scope'),'bootstrap':a.get('bootstrap'),'debt':a.get('required_full_rebuild'),'receipt':str(f),'outputs':hits})
+r={'frozen_audit':str(audit),'gaps':gaps,'retained_source_sets':receipts,'index_presence':{n:{'spe':spe.get(n,{}).get('Version'),'native_version':native.get(n,{}).get('Version'),'native_arch':native.get(n,{}).get('Architecture'),'native_source':native.get(n,{}).get('Source',n)} for n in sorted(names)},'prepared_map':str(sub/'prepared-sources.json'),'read_only':True}
+print(json.dumps(r))
+
+'''
+remote='ROOT='+repr(root)+'\nEXPECTED='+repr(expected)+'\n'+remote
+ssh=['ssh','-i','/app/keys/bkc_id_rsa','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','UserKnownHostsFile={{ dictionary.known_hosts }}','-o','ConnectTimeout=10',host,'python3 -']
+p=subprocess.run(ssh,input=remote,text=True,capture_output=True,timeout=240)
+if p.returncode:raise RuntimeError(p.stderr)
+report=json.loads(p.stdout)
+out=pathlib.Path('/app/dictionaries/artifacts')/run
+out.mkdir(parents=True,exist_ok=True)
+f=out/'mate-closure.json';f.write_text(json.dumps(report,indent=2)+'\n')
+print(json.dumps({'report':str(f),'gap_groups':len(report['gaps']),'index_presence':report['index_presence'],'verified_retained_sets':len(report['retained_source_sets'])},indent=2))
