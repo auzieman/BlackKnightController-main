@@ -23,9 +23,17 @@ for p in [src / 'project', *[base / m for m in plan['merge_prepared']]]:
 prepared = {}
 for m in plan['merge_prepared']:
     for name, entry in json.loads((base / m).read_text()).items():
+        chosen = plan.get('prepared_precedence', {}).get(name)
+        if chosen:
+            if m == chosen:
+                prepared[name] = entry
+            continue
         if name in prepared and prepared[name] != entry:
             failures.append(f'prepared map conflict for {name}')
         prepared.setdefault(name, entry)
+for name, m in plan.get('prepared_precedence', {}).items():
+    if name not in prepared:
+        failures.append(f'precedence source {m} has no {name}')
 for name, entry in prepared.items():
     r = base / entry['receipt']
     if not r.is_file() or hashlib.sha256(r.read_bytes()).hexdigest() != entry['receipt_sha256']:

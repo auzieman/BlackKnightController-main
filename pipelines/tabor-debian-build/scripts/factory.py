@@ -9,11 +9,16 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 run = os.environ['BKC_RUN_ID']
 stage = sys.argv[1]
-cfg = json.loads((root / 'inventory-config.json').read_text())
+sys.path.insert(0, '/app')
+from services.pipeline_catalog import pipeline_by_id, resolve_pipeline_dictionary
+resolved = resolve_pipeline_dictionary(pipeline_by_id('tabor-debian-build'))
+if resolved['missing']:
+    raise SystemExit(f'dictionary values missing: {resolved["missing"]}')
+cfg = resolved['values']
 payload = (root / 'scripts' / 'remote' / f'{stage}.py').read_text()
 plan = json.loads((root / 'build-plan.json').read_text())
 inputs = {k[len('BKC_INPUT_'):].lower(): v for k, v in os.environ.items() if k.startswith('BKC_INPUT_')}
-header = ('PLAN = ' + repr(json.dumps(plan)) + '\nFACTORY = ' + repr(cfg['factory']) +
+header = ('PLAN = ' + repr(json.dumps(plan)) + '\nFACTORY = ' + repr(cfg['factory_root']) +
           '\nINPUTS = ' + repr(json.dumps(inputs)) + '\nRUN_ID = ' + repr(run) + '\n')
 if stage == 'submit':
     import base64, hashlib, io, tarfile
@@ -28,7 +33,7 @@ if stage == 'submit':
     header += ('OVERLAY_MANIFEST = ' + repr(json.dumps(manifest)) +
                '\nOVERLAY_TAR = ' + repr(base64.b64encode(buf.getvalue()).decode()) + '\n')
 ssh = ['ssh', '-i', '/app/keys/bkc_id_rsa', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
-       '-o', 'UserKnownHostsFile=' + str(root / 'known_hosts'), '-o', 'ConnectTimeout=10', cfg['host'], 'python3 -']
+       '-o', 'UserKnownHostsFile=' + cfg['known_hosts'], '-o', 'ConnectTimeout=10', cfg['build_host'], 'python3 -']
 result = subprocess.run(ssh, input=header + payload, text=True, capture_output=True,
                         timeout=int(os.environ.get('BKC_STAGE_TIMEOUT', '3400')))
 dest = Path('/app/dictionaries/artifacts') / run
@@ -41,7 +46,6 @@ report = json.loads(result.stdout)
 path = dest / f'{stage}.json'
 path.write_text(json.dumps(report, indent=2) + '\n')
 
-sys.path.insert(0, '/app')
 from services.automation_runs import update_run
 
 

@@ -144,7 +144,10 @@
         "submissions/mate-plank-reviewed-20261129/prepared-sources.json",
         "submissions/webkit-cairo-hosttools-20261129/prepared-sources.json"
       ],
-      "overlay": "overlay.json"
+      "overlay": "overlay.json",
+      "prepared_precedence": {
+        "jpeg-xl": "submissions/webkit-cairo-hosttools-20261129/prepared-sources.json"
+      }
     },
     "tetris": {
       "tag": "mate-webkit-prereqs-20261129",
