@@ -92,5 +92,14 @@
       "libsysprof-capture-4-dev"
     ],
     "note": "Direct candidates are not the full dependency closure or proof of missing artifacts. Introspection split names may be version/provides differences."
+  },
+  "active_prerequisite_run": "9b6bc65d-ada5-4a0e-9bd1-bef6feda9d53",
+  "prerequisite_analysis": {
+    "tool": "Forge tools/app-closure-audit.py, pinned unmodified export",
+    "selected_source_inputs": "Exact patched MATE and WebKit audit Sources override cached frozen source universe",
+    "independent_build_dependencies": "included",
+    "downloads": false,
+    "compiler_dispatch": false,
+    "limitations": "Closure planner assumes producer builds and aligns metadata; its output is a planning input and cannot establish installability or authorize consumer builds."
   }
 }

@@ -4,13 +4,13 @@
   "supports_undeploy": false,
   "stage_plan": [
     {
-      "name": "dependency-and-configuration-gate",
+      "name": "full-prerequisite-closure",
       "kind": "local-command",
-      "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/gate.py",
-      "timeout": 30,
-      "active": "Checking the unified MATE dependency and configuration plan",
-      "complete": "All dependency and configuration gates passed"
+      "command": "PYTHONPATH=/app python3 /app/runtime/pipelines/tabor-debian-build/scripts/render.py dependency-closure.py.j2",
+      "timeout": 3700,
+      "active": "Expanding all patched MATE and WebKit prerequisites with the maintained dose closure tool",
+      "complete": "Full prerequisite analysis recorded; producer and consumer readiness require real package validation"
     }
   ],
-  "complete_message": "MATE admission checks passed; compilation acceptance is separate."
+  "complete_message": "Prerequisite metadata analysis complete; no package build or consumer readiness claimed."
 }
