@@ -1,5 +1,5 @@
 # Remote payload (R730, read-only). factory.py prepends PLAN and FACTORY.
-import glob, json, re, socket, subprocess
+import glob, json, re, shutil, socket, subprocess
 from pathlib import Path
 
 plan = json.loads(PLAN)['factory']
@@ -55,7 +55,11 @@ for rel in plan['audits']:
         vers = spe.get(b, [])
         probe[b] = {'audit_versions': vers,
                     'in_build_pool': [v for v in vers if f'{b}_{v.split(":")[-1]}_' in flat]}
-    dose = subprocess.run(['dose-debcheck', '--deb-native-arch=powerpcspe', '--deb-foreign-archs=amd64',
+    tool = shutil.which('dose-debcheck') or shutil.which('dose-distcheck')
+    if not tool:
+        failures.append('no dose-debcheck/dose-distcheck on build host')
+        break
+    dose = subprocess.run([tool, '--deb-native-arch=powerpcspe', '--deb-foreign-archs=amd64',
                            '--failures', '--explain',
                            '--checkonly', ','.join(b + ':powerpcspe' for b in plan['installability_probe']),
                            str(a / 'SpePackages'), str(a / 'NativePackages')],
