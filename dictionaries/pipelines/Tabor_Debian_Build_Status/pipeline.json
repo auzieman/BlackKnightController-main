@@ -1,0 +1,11 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "tabor-debian-build-status",
+  "workflow": "tabor-debian-build-status",
+  "name": "Tabor MATE/WebKit build status",
+  "status": "ready",
+  "resource_class": "small",
+  "inputs": {},
+  "stages": [{"id": "factory-state", "action": "tabor.factory.state"}],
+  "repo": "tabor-linux-forge"
+}
