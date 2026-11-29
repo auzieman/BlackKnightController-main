@@ -1,0 +1,549 @@
+{
+  "schema": 1,
+  "packages": {
+    "libtool": {
+      "spec": "profiles/sbuild/libtool.json",
+      "purpose": "C libltdl prerequisite for libffi; no Fortran compiler port"
+    },
+    "xorgproto": {
+      "spec": "profiles/sbuild/xorgproto.json",
+      "purpose": "Universal X11 protocol headers; packaging fix"
+    },
+    "util-linux": {
+      "bootstrap_profiles": "cross,nocheck,stage1,pkg.util-linux.noverity",
+      "full_rebuild_required": true,
+      "purpose": "Debian-supported stage1 libuuid/libblkid/libmount bootstrap, then normal utilities/services",
+      "spec": "profiles/sbuild/util-linux.json"
+    },
+    "db5.3": {
+      "build_profiles": "cross,nocheck,pkg.db5.3.notcl",
+      "purpose": "Database C library for PAM; Tcl binding package is not selected"
+    },
+    "libselinux": {
+      "build_profiles": "cross,nocheck,nopython,noruby",
+      "purpose": "Base C library; Python/Ruby binding packages are not selected"
+    },
+    "libffi": {
+      "spec": "profiles/sbuild/libffi.json",
+      "purpose": "SPE PowerPC symbol availability, preserving strict symbol checks"
+    },
+    "brotli": {
+      "build_profiles": "cross,nocheck,nopython",
+      "purpose": "Use the existing Debian nopython profile for the selected C library; Python binding outputs are not selected"
+    },
+    "newt": {
+      "build_profiles": "cross,nocheck,nopython",
+      "purpose": "Use the existing Debian nopython profile for the selected C library; Python binding outputs are not selected"
+    },
+    "pam": {
+      "bootstrap_profiles": "cross,nocheck,stage1",
+      "full_rebuild_required": true,
+      "purpose": "Existing Debian stage1 profile breaks base library bootstrap cycles; full service rebuild remains required"
+    },
+    "systemd": {
+      "bootstrap_profiles": "cross,nocheck,noinsttest,stage1",
+      "full_rebuild_required": true,
+      "purpose": "Existing Debian stage1 profile breaks base library bootstrap cycles; full service rebuild remains required",
+      "build_profiles": "cross,nocheck,noinsttest"
+    },
+    "avahi": {
+      "build_profiles": "cross,nocheck,nogir,nopython,pkg.avahi.nogui",
+      "purpose": "Existing Debian profiles build the selected discovery/client libraries without unselected GUI or language bindings",
+      "spec": "profiles/sbuild/avahi-native-python-20261119.json"
+    },
+    "libxml2": {
+      "build_profiles": "cross,nocheck,nopython",
+      "purpose": "Existing Debian nopython profile for the required XML C library; Python bindings are not selected"
+    },
+    "flex": {
+      "binary_nmu": 4,
+      "binary_nmu_reason": "Reviewed frozen native/target Multi-Arch:same coinstallation requirement; standard sbuild binary-only rebuild request, not a source/ABI change"
+    },
+    "libonig": {
+      "binary_nmu": 1,
+      "binary_nmu_reason": "Reviewed frozen native/target Multi-Arch:same coinstallation requirement; standard sbuild binary-only rebuild request, not a source/ABI change"
+    },
+    "libxcb": {
+      "binary_nmu": 1,
+      "binary_nmu_reason": "Reviewed frozen native/target Multi-Arch:same coinstallation requirement; standard sbuild binary-only rebuild request, not a source/ABI change"
+    },
+    "libxt": {
+      "binary_nmu": 2,
+      "binary_nmu_reason": "Reviewed frozen native/target Multi-Arch:same coinstallation requirement; standard sbuild binary-only rebuild request, not a source/ABI change"
+    },
+    "slang2": {
+      "binary_nmu": 2,
+      "binary_nmu_reason": "Reviewed frozen native/target Multi-Arch:same coinstallation requirement; standard sbuild binary-only rebuild request, not a source/ABI change"
+    },
+    "unbound": {
+      "build_profiles": "cross,nocheck,pkg.unbound.libonly",
+      "purpose": "Existing Debian library-only profile supplies GnuTLS libunbound dependency; DNS server and Python outputs are not selected"
+    },
+    "glib2.0": {
+      "build_profiles": "cross,nocheck,noinsttest",
+      "purpose": "Normal GLib libraries and GIR development outputs required by PolicyKit. Existing nogir C-library build remains bootstrap history for introspection cycle; verify full cross build before final admission."
+    },
+    "dbus": {
+      "build_profiles": "cross,nocheck,noinsttest",
+      "purpose": "Use existing Debian nocheck and noinsttest together to exclude build/installed-test dependencies; retain normal runtime libraries and services"
+    },
+    "apparmor": {
+      "spec": "profiles/sbuild/apparmor.json",
+      "bootstrap_profiles": "cross,nocheck,stage1",
+      "full_rebuild_required": true,
+      "purpose": "Explicit stage1 C-library bootstrap for D-Bus/systemd; full AppArmor modules/tools remain a required separate rebuild"
+    },
+    "elfutils": {
+      "build_profiles": "cross,nocheck,pkg.elfutils.nodebuginfod",
+      "purpose": "Existing Debian profile builds selected ELF/DWARF libraries without the unselected debuginfod HTTP service/client chain; record debuginfod outputs as follow-up"
+    },
+    "openldap": {
+      "build_profiles": "cross,nocheck,pkg.openldap.noslapd",
+      "purpose": "Declared client-library profile breaks server/Kerberos cycle; slapd is not selected for the workstation."
+    },
+    "cyrus-sasl2": {
+      "build_profiles": "cross,nocheck,nodoc,pkg.cyrus-sasl2.noldap,pkg.cyrus-sasl2.nogssapi,pkg.cyrus-sasl2.nosql",
+      "purpose": "Declared SASL core-library profiles break LDAP/Kerberos cycles; optional LDAP/GSSAPI/SQL plugins are not part of this library slice."
+    },
+    "python3.13": {
+      "build_profiles": "cross,nocheck,nodoc",
+      "purpose": "Actual target libpython producer required by ALSA and later introspection; native Python generators remain native."
+    },
+    "python3-defaults": {
+      "build_profiles": "cross,nocheck",
+      "purpose": "Preserve normal outputs; execute documentation generators on the native build host through explicit Debian :native build dependencies.",
+      "spec": "profiles/sbuild/python3-defaults.json"
+    },
+    "libcap2": {
+      "binary_nmu": 3,
+      "binary_nmu_reason": "Frozen native libcap2 is 1:2.75-10+deb13u1+b3; actual systemd stage1 dose report requires same-version Multi-Arch:same coinstallation. Standard binary rebuild only, no source/ABI change."
+    },
+    "cdebconf": {
+      "build_profiles": "cross,nocheck,pkg.cdebconf.nogtk",
+      "purpose": "Existing Debian profile supplies client/text frontend packages needed by base-passwd; GTK installer frontend is not selected for this workstation."
+    },
+    "xft": {
+      "binary_nmu": 4,
+      "binary_nmu_reason": "Actual BLT apt coinstallation report requires native libxft2 2.3.6-1+b4 and SPE same-version Multi-Arch:same library; explicit frozen binary rebuild."
+    },
+    "libcap-ng": {
+      "binary_nmu": 1,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change.",
+      "bootstrap_profiles": "cross,nocheck,nopython",
+      "full_rebuild_required": false,
+      "purpose": "Selected base C library/tools/dev profile uses Debian-supported nopython; qualified existing GCC14 C outputs remain final for this scope. Python3-cap-ng bindings require a separate later normal-profile rebuild once target Python headers exist.",
+      "build_profiles": "cross,nocheck,nopython",
+      "omitted_binary_packages": [
+        "python3-cap-ng"
+      ]
+    },
+    "acl": {
+      "binary_nmu": 1,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "zlib": {
+      "binary_nmu": 1,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change.",
+      "spec": "profiles/sbuild/zlib.json",
+      "purpose": "Pass target compiler and explicit build/host tuples to bundled minizip; prevent native objects linking SPE zlib."
+    },
+    "libpciaccess": {
+      "binary_nmu": 3,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "libxkbfile": {
+      "binary_nmu": 4,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "libfontenc": {
+      "binary_nmu": 2,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "libxext": {
+      "binary_nmu": 3,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "libxfixes": {
+      "binary_nmu": 4,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "libxdamage": {
+      "binary_nmu": 2,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "libxinerama": {
+      "binary_nmu": 4,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "libxrandr": {
+      "binary_nmu": 3,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "libxss": {
+      "binary_nmu": 3,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "libmd": {
+      "binary_nmu": 1,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "gpm": {
+      "binary_nmu": 2,
+      "binary_nmu_reason": "Existing reviewed binary revision in image-builder package_inputs; reconcile with the standard runner registry. No inferred version or source/ABI change."
+    },
+    "blt": {
+      "spec": "profiles/sbuild/blt.json",
+      "purpose": "Guard Debian C23-only variadic syntax for the pinned GCC8 compiler; retain GCC15 support"
+    },
+    "krb5": {
+      "spec": "profiles/sbuild/krb5.json",
+      "purpose": "Use Debian dpkg-cross Kerberos cache predicate measured against the pinned SPE compiler/glibc; feeds RPC/Python and audit/SSH dependencies"
+    },
+    "audit": {
+      "bootstrap_profiles": "cross,nocheck,nopython",
+      "full_rebuild_required": false,
+      "purpose": "Selected base audit C libraries and daemon use Debian-supported nopython; reuse qualified GCC14 outputs. Python bindings remain a separate workstation rebuild.",
+      "build_profiles": "cross,nocheck,nopython"
+    },
+    "xxhash": {
+      "spec": "profiles/sbuild/xxhash.json",
+      "purpose": "Pass target CC and AR explicitly to Debian install helper; plain-make install helper does not supply cross compiler automatically."
+    },
+    "grep": {
+      "spec": "profiles/sbuild/grep.json",
+      "purpose": "Debian stray-backslash patch declares directly after a label; insert a no-op statement for the accepted pre-C23 SPE compiler without changing warning behavior."
+    },
+    "ncurses": {
+      "spec": "profiles/sbuild/ncurses.json",
+      "purpose": "Recognize linux-gnuspe in upstream glibc feature-test selection, matching other GNU/Linux ABIs; restore wide-character declarations without suppressing diagnostics."
+    },
+    "libseccomp": {
+      "bootstrap_profiles": "cross,nocheck,nopython",
+      "full_rebuild_required": true,
+      "purpose": "Use Debian-supported nopython bootstrap to expose C library and libseccomp-dev for apt before target Python. Retain full Python binding rebuild."
+    },
+    "e2fsprogs": {
+      "binary_nmu": 12,
+      "binary_nmu_reason": "Producer003 dose report: native libcom-err2 1.47.2-3+b12 must coinstall with the same SPE Multi-Arch:same version for libssh/cmake/Kerberos. Standard binary-only rebuild of pinned source 1.47.2-3."
+    },
+    "glibc": {
+      "spec": "profiles/sbuild/glibc-base.json",
+      "build_profiles": "cross,nocheck,nobiarch,pkg.glibc.nodevtools",
+      "purpose": "Normal base runtime with explicit omission of libc-devtools only; retain full recipe separately"
+    },
+    "nano": {
+      "spec": "profiles/sbuild/nano.json",
+      "purpose": "Preserve gnulib existing cross fallback by supplying a nonempty AC_RUN_IFELSE cross action"
+    },
+    "openssh": {
+      "build_profiles": "cross,nocheck,pkg.openssh.nognome",
+      "purpose": "Debian-supported profile omits only ssh-askpass-gnome for the console/netinstall base; retain normal OpenSSH client/server, OpenSSL and PAM. Graphical askpass may be built in the later desktop layer."
+    },
+    "libavif": {
+      "build_profiles": "cross,nocheck,nodoc",
+      "purpose": "Debian-supported nodoc avoids the unselected pandoc documentation toolchain; retain all architecture-supported AV1 codecs and binary packages"
+    },
+    "perl": {
+      "spec": "profiles/sbuild/perl.json",
+      "purpose": "Fresh GCC14 SPE5-measured Perl 5.40.1 static/shared/debug cross configuration; stale 5.28 source data replaced without feature-answer guesses"
+    },
+    "linux-atm": {
+      "spec": "profiles/sbuild/linux-atm.json",
+      "purpose": "Perl is the native pod2man/autoreconf build tool; avoid coinstallation of target Perl with native Autoconf dependencies"
+    },
+    "sanlock": {
+      "build_profiles": "cross,nocheck,nopython",
+      "purpose": "Debian-supported nopython keeps libsanlock C libraries and daemon; omit only python3-sanlock, not needed by local storage/base closure",
+      "omitted_binary_packages": [
+        "python3-sanlock"
+      ]
+    },
+    "lvm2": {
+      "spec": "profiles/sbuild/lvm2-base.json",
+      "build_profiles": "cross,nocheck,pkg.lvm2.nocluster",
+      "purpose": "Explicit port profile omits only separate cluster-locking daemon; retain local LVM/devmapper, SELinux/udev support and installer packages",
+      "omitted_binary_packages": [
+        "lvm2-lockd"
+      ]
+    },
+    "jansson": {
+      "binary_nmu": 3,
+      "binary_nmu_reason": "Actual nghttp2 dose report requires Multi-Arch:same libjansson4 target version2.14-2+b3 matching frozen native binutils dependency; ordinary binary rebuild, no source or ABI patch."
+    },
+    "nghttp2": {
+      "spec": "profiles/sbuild/nghttp2.json",
+      "build_profiles": "cross,nocheck",
+      "purpose": "Explicit existing Autoconf backend avoids unrelated go.mod autodetection; no feature or ABI change"
+    },
+    "libsemanage": {
+      "build_profiles": "cross,nocheck,nopython,noruby",
+      "purpose": "Debian-supported C library/dev base build; omit separate Python/Ruby bindings, retain full SELinux management C functionality. Bindings remain later workstation scope."
+    },
+    "gnupg2": {
+      "build_profiles": "cross,nocheck,pkg.gnupg2.gpgvonly",
+      "purpose": "Debian-supported gpgv-only source profile produces the normal signature verifier needed by apt/netinstall; full GnuPG suite remains a separate later build, not a prerequisite to gpgv."
+    },
+    "apt": {
+      "spec": "profiles/sbuild/apt-gpgv.json",
+      "build_profiles": "cross,nocheck,pkg.apt.nosqv",
+      "purpose": "Honor Debian-supported gpgv verifier selection on powerpcspe even when native sqv is installed"
+    },
+    "libgpg-error": {
+      "spec": "profiles/sbuild/libgpg-error-lock.json",
+      "build_profiles": "cross,nocheck",
+      "purpose": "Generate correct public lock object size with portable awk hexadecimal conversion"
+    },
+    "libgcrypt20": {
+      "purpose": "Rebuild against corrected libgpg-error public lock layout"
+    },
+    "xorg-server": {
+      "spec": "profiles/sbuild/xorg-server-powerpcspe.json",
+      "purpose": "Debian libunwind does not provide powerpcspe binaries; Xorg configure supports optional libunwind"
+    },
+    "mesa": {
+      "spec": "profiles/sbuild/mesa-radeonsi-20261125-be5.json",
+      "purpose": "Index only the board-installed Mesa be5 (hash-matched on the A1222). Every other retained Mesa variant (spe1..spe5, be2, be4, be6) stays out of the build pool: apt picks the highest candidate, so multiple variants made libglx-mesa0 uninstallable for libdbusmenu (BKC run 2c65e3bb)."
+    },
+    "libxmu": {
+      "binary_nmu": 4,
+      "binary_nmu_reason": "Frozen native libxmu6 Multi-Arch:same version 2:1.1.3-3+b4; align target binary revision for Xorg sbuild coinstallation"
+    },
+    "efl": {
+      "spec": "profiles/sbuild/efl-debian.json",
+      "build_profiles": "cross,nocheck"
+    },
+    "e17": {
+      "spec": "profiles/sbuild/e17-minimal.json",
+      "build_profiles": "cross,nocheck,nodoc,tabor-minimal"
+    },
+    "gstreamer1.0": {
+      "spec": "profiles/sbuild/gstreamer-spe-complete-rust-20261119.json",
+      "build_profiles": "cross,nocheck",
+      "purpose": "Full Debian features including Rust PTP helper; native Rust compiler with genuine SPE std libraries and target C tools.",
+      "extra_build_depends": [
+        "gobject-introspection:native"
+      ]
+    },
+    "architecture-properties": {
+      "spec": "profiles/sbuild/architecture-properties-spe.json",
+      "build_profiles": "cross,nocheck"
+    },
+    "terminology": {
+      "spec": "profiles/sbuild/terminology-app-20261119.json",
+      "purpose": "One reviewed source patch and exact version shared by SPE executable and Architecture: all data"
+    },
+    "json-glib": {
+      "extra_build_depends": [
+        "gobject-introspection:native"
+      ]
+    },
+    "gsettings-desktop-schemas": {
+      "extra_build_depends": [
+        "gobject-introspection:native"
+      ]
+    },
+    "at-spi2-core": {
+      "extra_build_depends": [
+        "gobject-introspection:native"
+      ]
+    },
+    "libgudev": {
+      "extra_build_depends": [
+        "gobject-introspection:native"
+      ]
+    },
+    "libxmlb": {
+      "extra_build_depends": [
+        "gobject-introspection:native"
+      ]
+    },
+    "llvm-toolchain-19": {
+      "spec": "profiles/sbuild/llvm19-native-tools-20261119.json",
+      "purpose": "Native Sphinx, MyST and Pexpect are build-host tools during cross builds"
+    },
+    "chromium": {
+      "spec": "profiles/sbuild/chromium-native-build-tools-20261119.json",
+      "purpose": "rustfmt and esbuild run on the build host; preserve target C++ runtime dependencies"
+    },
+    "binutils": {
+      "spec": "profiles/sbuild/binutils-powerpcspe.json",
+      "build_profiles": "cross,nocheck"
+    },
+    "z3": {
+      "spec": "profiles/sbuild/z3-native-tools.json",
+      "build_profiles": "cross,nocheck",
+      "purpose": "Native Java packaging/generation tools; preserve target Z3 development/JNI/Python outputs"
+    },
+    "java-common": {
+      "spec": "profiles/sbuild/java-common-powerpcspe.json",
+      "build_profiles": "cross,nocheck"
+    },
+    "openjdk-21": {
+      "spec": "profiles/sbuild/openjdk21-powerpcspe-zero.json",
+      "build_profiles": "cross,nocheck",
+      "purpose": "Explicit Zero target port candidate; no HotSpot JIT support claim"
+    },
+    "fuse3": {
+      "spec": "profiles/sbuild/fuse3.json",
+      "purpose": "Link the memfs example with libatomic: 64-bit atomics on 32-bit PowerPC SPE are out of line"
+    },
+    "openssl": {
+      "spec": "profiles/sbuild/openssl-quilt.json",
+      "purpose": "Detect unsupported register-clearing mitigation with the actual bootstrap target compiler; record limitation"
+    },
+    "uchardet": {
+      "binary_nmu": 2,
+      "binary_nmu_reason": "Frozen native libuchardet0 is 0.0.8-1+b2; groff's build root needs same-version Multi-Arch:same coinstallation (dose, recondition-20261120-001). Standard binary rebuild only, no source/ABI change."
+    },
+    "harfbuzz": {
+      "spec": "profiles/sbuild/harfbuzz.json",
+      "purpose": "Build hb-view without chafa (as Debian's udeb build already does): libchafa-dev pulls librsvg and the Rust crate tail ahead of pango/GTK. Libraries are unchanged; Debian version kept so Multi-Arch:same libharfbuzz0b stays coinstallable with native."
+    },
+    "libwebp": {
+      "build_profiles": "cross,nocheck,pkg.libwebp.notiff",
+      "purpose": "Debian's own cycle breaker for libwebp <-> tiff: only cwebp loses TIFF input; libraries identical."
+    },
+    "libdatrie": {
+      "binary_nmu": 1,
+      "binary_nmu_reason": "Frozen native Multi-Arch:same binaries are 0.2.13-3+b1; workstation-mass-20261120-004 dose reported unsat-conflict (!= 0.2.13-3+b1) when a native tool (libdatrie1-bin for libthai; libcurl/libpsl for liboauth) needs them next to the host library. Standard binary rebuild only."
+    },
+    "libpsl": {
+      "binary_nmu": 1,
+      "binary_nmu_reason": "Frozen native Multi-Arch:same binaries are 0.21.2-1.1+b1; workstation-mass-20261120-004 dose reported unsat-conflict (!= 0.21.2-1.1+b1) when a native tool (libdatrie1-bin for libthai; libcurl/libpsl for liboauth) needs them next to the host library. Standard binary rebuild only."
+    },
+    "gdk-pixbuf": {
+      "spec": "profiles/sbuild/gdk-pixbuf.json",
+      "purpose": "Build the thumbnailer, loader cache and installed tests when Meson can execute target helpers. On powerpcspe, use the existing e500v2 binfmt path via a Meson exe wrapper. Keep Debian\u2019s full binary package set and nocheck behavior."
+    },
+    "tiff": {
+      "spec": "profiles/sbuild/tiff.json",
+      "purpose": "Treat powerpcspe like powerpc where Debian excludes powerpc (LERC is little-endian only); generated by scripts/make-powerpcspe-alias-patch.py. Build-Depends only, Debian version kept so Multi-Arch:same libraries stay coinstallable with native. sphinx <!nodoc> becomes python3-sphinx:native: the virtual sphinx is provided only by Architecture: all python3-sphinx without Multi-Arch, which cannot satisfy a powerpcspe build-dependency (tiff blocked on sphinx:powerpcspe in workstation-mass-20261120-006, holding gdk-pixbuf, lcms2 and the GTK3/SDL/EFL chain); Sphinx only builds libtiff-doc on the build machine."
+    },
+    "pipewire": {
+      "spec": "profiles/sbuild/pipewire.json",
+      "purpose": "Treat powerpcspe like powerpc where Debian excludes powerpc (LDAC is little-endian only (rules list too)); generated by scripts/make-powerpcspe-alias-patch.py. Build-Depends only, Debian version kept so Multi-Arch:same libraries stay coinstallable with native."
+    },
+    "gst-plugins-bad1.0": {
+      "spec": "profiles/sbuild/gst-plugins-bad1.0.json",
+      "purpose": "Treat powerpcspe like powerpc where Debian excludes powerpc (LDAC is little-endian only); generated by scripts/make-powerpcspe-alias-patch.py. Build-Depends only, Debian version kept so Multi-Arch:same libraries stay coinstallable with native."
+    },
+    "ffmpeg": {
+      "spec": "profiles/sbuild/ffmpeg.json",
+      "purpose": "Treat powerpcspe like powerpc where Debian excludes powerpc (pocketsphinx is unsupported on big-endian); generated by scripts/make-powerpcspe-alias-patch.py. Build-Depends only, Debian version kept so Multi-Arch:same libraries stay coinstallable with native."
+    },
+    "flac": {
+      "spec": "profiles/sbuild/flac.json",
+      "purpose": "Treat powerpcspe like powerpc where Debian excludes powerpc (pandoc (Haskell) is unavailable); generated by scripts/make-powerpcspe-alias-patch.py. Build-Depends only, Debian version kept so Multi-Arch:same libraries stay coinstallable with native."
+    },
+    "libjpeg-turbo": {
+      "spec": "profiles/sbuild/libjpeg-turbo.json",
+      "purpose": "Treat powerpcspe like powerpc where Debian excludes powerpc (no JDK); generated by scripts/make-powerpcspe-alias-patch.py. Build-Depends only, Debian version kept so Multi-Arch:same libraries stay coinstallable with native."
+    },
+    "hdf5": {
+      "spec": "profiles/sbuild/hdf5.json",
+      "purpose": "Treat powerpcspe like powerpc where Debian excludes powerpc (OpenMPI is 64-bit/LE-limited); generated by scripts/make-powerpcspe-alias-patch.py. Build-Depends only, Debian version kept so Multi-Arch:same libraries stay coinstallable with native."
+    },
+    "mpich": {
+      "spec": "profiles/sbuild/mpich.json",
+      "purpose": "Treat powerpcspe like powerpc where Debian excludes powerpc (libfabric is unavailable (rules NO_FABRIC_ARCH too)); generated by scripts/make-powerpcspe-alias-patch.py. Build-Depends only, Debian version kept so Multi-Arch:same libraries stay coinstallable with native."
+    },
+    "vala": {
+      "build_profiles": "cross,nocheck,pkg.vala.nographviz",
+      "purpose": "Debian build profile pkg.vala.nographviz drops valadoc and its graphviz tail (gtk2, librsvg/Rust, guile); valac, libvala and the vapi files are unchanged. valac:powerpcspe is the thin host package Debian cross builds install."
+    },
+    "libsdl2": {
+      "spec": "profiles/sbuild/libsdl2.json",
+      "purpose": "Games path (Quake II, dosbox, hatari): fcitx pulls Qt6 tools, ibus pulls GTK4, PulseAudio pulls bluez/evolution-data-server. ALSA, X11, Wayland, KMS/DRM, GL/GLES/Vulkan, libdecor and HIDAPI stay. +spe1 so a later full-audio build is +spe2.",
+      "build_profiles": "cross,nocheck,pkg.libsdl2.nopipewire,pkg.libsdl2.nosndio"
+    },
+    "hspell": {
+      "spec": "profiles/sbuild/hspell.json",
+      "purpose": "Debian builds the Hunspell dictionary, so the unused Aspell test dependency is removed. Perl runs build-time dictionary generators and is native, avoiding a cross-root conflict between target and native perl-base. Debhelper handles stripping with the target binutils. This producer is needed by Enchant for Pluma and Mousepad."
+    },
+    "libvoikko": {
+      "spec": "profiles/sbuild/libvoikko.json",
+      "purpose": "Cross-role fix (docs/cross-build-roles.md): python3 only runs dh-python and installs the Architecture: all binding, so it is python3:native. Behind enchant-2 -> gspell -> mousepad."
+    },
+    "accountsservice": {
+      "spec": "profiles/sbuild/accountsservice.json",
+      "purpose": "Use the target header macro directly for PATH_WTMP. The configure-time program only printed a value that was discarded."
+    },
+    "libfprint": {
+      "spec": "profiles/sbuild/libfprint.json",
+      "purpose": "Use the cross worker\u2019s existing e500v2 binfmt runner for metadata and udev generators linked to the target drivers."
+    },
+    "libical3": {
+      "spec": "profiles/sbuild/libical3.json",
+      "purpose": "Debian-guided output-sensitive docs; paired arch-only target library and native indep documentation passes close the full source set.",
+      "build_profiles": "cross,nocheck"
+    },
+    "fftw3": {
+      "spec": "profiles/sbuild/fftw3.json",
+      "purpose": "No powerpcspe gfortran yet and MPI pulls mpich/hwloc/rdma-core/Slurm (held). C single/double/long libraries, tools and all headers unchanged; libfftw3-mpi3/-mpi-dev not built. Behind alsa-utils and pulseaudio."
+    },
+    "lame": {
+      "spec": "profiles/sbuild/lame.json",
+      "purpose": "Breaks the libsndfile <-> lame build cycle (libsndfile wants libmp3lame for MP3; the lame CLI linked libsndfile for input). libmp3lame is unchanged; behind 20 audio sources."
+    },
+    "libwebm": {
+      "spec": "profiles/sbuild/libwebm.json",
+      "purpose": "Cross-role fix: python3 only runs build helpers, so python3:native; target python3.13-minimal postinst died with SIGILL on the build host (overnight-mass-20261119-004)."
+    },
+    "git": {
+      "spec": "profiles/sbuild/git.json",
+      "purpose": "subversion/libsvn-perl/cvs/cvsps/sqlite/pty/unzip are test-only (<!nocheck>); tcl and python3 only fix shebangs (python3:native; tcl is Multi-Arch: foreign, so dpkg rejects tcl:native and the plain name already resolves natively); dh-apache2 serves gitweb (Architecture: all) so it moves to Build-Depends-Indep and the apache2 dh sequence runs only when installed. Debian version kept so Debian's arch-all git packages match."
+    },
+    "bluez": {
+      "spec": "profiles/sbuild/bluez.json",
+      "purpose": "Generated by make-powerpcspe-alias-patch.py --like ppc64: Debian already lists the architectures lacking evolution-data-server in control and rules. Unblocks libbluetooth-dev for pipewire/pulseaudio."
+    },
+    "libtomcrypt": {
+      "spec": "profiles/sbuild/libtomcrypt.json",
+      "purpose": "Cross-tool fix: debian/rules runs makefile.shared with make's default cc, so the target gmp.h was never visible (workstation-mass-20261120-006: gmp.h not found while compiling with cc). dpkg's buildtools.mk supplies CC/AR/RANLIB. Debian version kept; binary_nmu 2 matches native libtomcrypt1 (Multi-Arch: same) 1.18.2+dfsg-7+b2.",
+      "binary_nmu": 2,
+      "binary_nmu_reason": "Frozen native libtomcrypt1 Multi-Arch:same version 1.18.2+dfsg-7+b2; align target binary revision for coinstallation"
+    },
+    "jam": {
+      "spec": "profiles/sbuild/jam.json",
+      "purpose": "Cross-tool fix: jam0 is the build-machine bootstrap (make's cc), but it also compiled the installed jam with cc, so dh_strip met an amd64 jam.perforce (workstation-mass-20261120-006). jam0 now gets the host CC/LINK/AR/RANLIB from buildtools.mk; mkjambase then runs under the workers' QEMU e500v2 binfmt."
+    },
+    "guile-3.0": {
+      "spec": "profiles/sbuild/guile-3.0.json",
+      "purpose": "Cross-build fix: the cross branch compiles build-host gen-scmconfig with -I., so <string.h>'s <strings.h> resolved to libguile/strings.h and failed on scmconfig.h (workstation-mass-20261120-006). -iquote. keeps the quoted local include; dh_autoreconf regenerates Makefile.in."
+    },
+    "freeipmi": {
+      "spec": "profiles/sbuild/freeipmi.json",
+      "purpose": "Cross-configure fix: AC_CHECK_FILE(/dev/urandom, /dev/random) cannot run when cross compiling (workstation-mass-20261120-006). Both devices exist on every Linux target, including the A1222 devtmpfs, so the configure answers are passed explicitly."
+    },
+    "librdkafka": {
+      "spec": "profiles/sbuild/librdkafka.json",
+      "purpose": "Cross-role fix: python3 is only a build helper (not used by debian/rules or installed), so python3:native; the target python3.13-minimal postinst died with SIGILL under QEMU (workstation-mass-20261120-006)."
+    },
+    "rtmpdump": {
+      "binary_nmu": 5,
+      "binary_nmu_reason": "Frozen native librtmp1/librtmp-dev Multi-Arch:same version 2.4+20151223.gitfa8646d.1-2+b5; target 1-2 could not coinstall, so libcurl3t64-gnutls:powerpcspe could not install librtmp1 (liboauth given back, workstation-mass-20261120-006)"
+    },
+    "geany": {
+      "spec": "profiles/sbuild/geany.json",
+      "purpose": "debian/dumpabiver prints the target Geany ABI/API (t64 token depends on target time_t and pointer size), so build it with the host compiler and PKG_CONFIG from dpkg buildtools.mk; cross runs execute it through the builder's e500v2 binfmt. geany-gtk3-20261123-001 failed with build cc and native pkg-config (glib.h not found). Debian version kept."
+    },
+    "pyfuse3": {
+      "spec": "profiles/sbuild/pyfuse3.json",
+      "build_profiles": "cross,nocheck,nodoc",
+      "purpose": "Native Python/Cython tools with target Python development libraries; cross pkg-config is honored during clean and build. Retain normal output packages."
+    },
+    "ejamz": {
+      "spec": "profiles/sbuild/ejamz.json",
+      "build_profiles": "cross,nocheck",
+      "purpose": "Use Debian Multi-Arch foreign native edje_cc unqualified and select target Elementary/GStreamer flags with tuple pkg-config."
+    },
+    "libcaca": {
+      "spec": "profiles/sbuild/libcaca.json",
+      "purpose": "Reviewed no-Imlib2 bootstrap breaks ffmpeg/libheif cycle; fallback pixel allocation keeps overflow checks and avoids private library symbols. Completion debt: restore Imlib2 image-tool formats after that producer builds."
+    },
+    "svt-av1": {
+      "spec": "profiles/sbuild/svt-av1.json",
+      "purpose": "AV1 encoder for libavif (WebKit via jpeg-xl, colord via SANE). nasm/yasm :native; C-only on powerpcspe like i386/x32. Debian version preserved: libsvtav1enc2 is Multi-Arch: same and the native one is coinstalled (2.3.0+dfsg-1+spe1 from svt-av1-for-sane-20261122-002 conflicted in tetris webkit-20261126i)."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "package": "svt-av1",
+  "source_patch": {
+    "path": "patches/svt-av1/0001-spe-native-tools.patch",
+    "sha256": "d434b6f68cf40e8c1483042129eb452e146544764289a1d8d419107d2aecf6e8",
+    "version": "2.3.0+dfsg-1",
+    "preserve_debian_version": true
+  },
+  "prior_versions_not_indexed": "2.3.0+dfsg-1+spe1 (svt-av1-for-sane-20261122-002) cannot coinstall with the native Multi-Arch: same libsvtav1enc2 2.3.0+dfsg-1; apt prefers it as the higher version and jpeg-xl install-deps fails (BKC run 2c65e3bb)."
+}

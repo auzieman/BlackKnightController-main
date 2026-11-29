@@ -1,0 +1,129 @@
+--- a/src/gallium/drivers/radeonsi/si_compute.c
++++ b/src/gallium/drivers/radeonsi/si_compute.c
+@@ -1186,6 +1186,16 @@
+    if (program->ir_type != PIPE_SHADER_IR_NATIVE && program->shader.compilation_failed)
+       return;
+ 
++#if UTIL_ARCH_BIG_ENDIAN
++   /* Indirect dispatch arguments are CPU-native; the CP reads LE (si_be_swap_indirect_args). */
++   struct pipe_grid_info be_info;
++   if (sctx->gfx_level == GFX8 && info->indirect) {
++      be_info = *info;
++      si_be_swap_indirect_args(sctx, 2, &be_info.indirect, &be_info.indirect_offset, 12);
++      info = &be_info;
++   }
++#endif
++
+    si_check_dirty_buffers_textures(sctx);
+ 
+    if (sctx->has_graphics) {
+--- a/src/gallium/drivers/radeonsi/si_cp_dma.c
++++ b/src/gallium/drivers/radeonsi/si_cp_dma.c
+@@ -59,6 +59,11 @@
+    if (flags & CP_DMA_RAW_WAIT)
+       command |= S_415_RAW_WAIT(1);
+ 
++   /* DMA_DATA COMMAND.SRC_SWAP (GFX7-8): 2 = 8-in-32. */
++   if (sctx->cp_dma_be_src_swap32 && !(flags & CP_DMA_CLEAR) &&
++       sctx->gfx_level >= GFX7 && sctx->gfx_level <= GFX8)
++      command |= 2u << 22;
++
+    /* Src and dst flags. */
+    if (sctx->screen->info.cp_dma_use_L2)
+       header |= S_501_DST_SEL(V_501_DST_ADDR_TC_L2);
+@@ -333,6 +338,37 @@
+    sctx->num_cp_dma_calls++;
+ }
+ 
++/* Big-endian GFX8: indirect draw/dispatch arguments in application buffers are CPU-native
++ * (buffer-object contract), but the CP reads them as LE and cannot swap. Copy them with a
++ * swapping CP DMA into a driver buffer, which the caller then uses in place of the original.
++ * The copy is kept alive in sctx->be_indirect_tmp[slot] until the next one. The CP reads
++ * indirect arguments past L2 on GFX8, so the temp is marked L2-dirty for the draw/dispatch
++ * barrier logic.
++ */
++void si_be_swap_indirect_args(struct si_context *sctx, unsigned slot, struct pipe_resource **buf,
++                              unsigned *offset, unsigned size)
++{
++   struct pipe_resource *tmp = NULL;
++   unsigned tmp_offset = 0;
++
++   size = align(size, 4);
++   u_suballocator_alloc(&sctx->allocator_zeroed_memory, size, 16, &tmp_offset, &tmp);
++   if (!tmp)
++      return;
++
++   si_barrier_before_simple_buffer_op(sctx, 0, tmp, *buf);
++   sctx->cp_dma_be_src_swap32 = true;
++   si_cp_dma_copy_buffer(sctx, tmp, *buf, tmp_offset, *offset, size);
++   sctx->cp_dma_be_src_swap32 = false;
++   si_barrier_after_simple_buffer_op(sctx, 0, tmp, *buf);
++   si_resource(tmp)->L2_cache_dirty = true;
++
++   pipe_resource_reference(&sctx->be_indirect_tmp[slot], tmp);
++   pipe_resource_reference(&tmp, NULL);
++   *buf = sctx->be_indirect_tmp[slot];
++   *offset = tmp_offset;
++}
++
+ void si_cp_write_data(struct si_context *sctx, struct si_resource *buf, unsigned offset,
+                       unsigned size, unsigned dst_sel, unsigned engine, const void *data)
+ {
+--- a/src/gallium/drivers/radeonsi/si_pipe.c
++++ b/src/gallium/drivers/radeonsi/si_pipe.c
+@@ -196,6 +196,9 @@
+ 
+    context->set_debug_callback(context, NULL);
+ 
++   for (unsigned i = 0; i < ARRAY_SIZE(sctx->be_indirect_tmp); i++)
++      pipe_resource_reference(&sctx->be_indirect_tmp[i], NULL);
++
+    util_unreference_framebuffer_state(&sctx->framebuffer.state);
+    si_release_all_descriptors(sctx);
+ 
+--- a/src/gallium/drivers/radeonsi/si_pipe.h
++++ b/src/gallium/drivers/radeonsi/si_pipe.h
+@@ -1281,6 +1281,9 @@
+    unsigned last_db_flush_num_decompress_calls;
+    unsigned num_compute_calls;
+    unsigned num_cp_dma_calls;
++   /* Big-endian GFX8: CP DMA copies swap 8-in-32 while set; converted indirect arguments. */
++   bool cp_dma_be_src_swap32;
++   struct pipe_resource *be_indirect_tmp[3];
+    unsigned num_vs_flushes;
+    unsigned num_ps_flushes;
+    unsigned num_cs_flushes;
+@@ -1535,6 +1538,8 @@
+ void si_cp_dma_clear_buffer(struct si_context *sctx, struct radeon_cmdbuf *cs,
+                             struct pipe_resource *dst, uint64_t offset, uint64_t size,
+                             unsigned value);
++void si_be_swap_indirect_args(struct si_context *sctx, unsigned slot, struct pipe_resource **buf,
++                              unsigned *offset, unsigned size);
+ void si_cp_dma_copy_buffer(struct si_context *sctx, struct pipe_resource *dst,
+                            struct pipe_resource *src, uint64_t dst_offset, uint64_t src_offset,
+                            unsigned size);
+--- a/src/gallium/drivers/radeonsi/si_state_draw.cpp
++++ b/src/gallium/drivers/radeonsi/si_state_draw.cpp
+@@ -2189,6 +2189,22 @@
+       }
+    }
+ 
++#if UTIL_ARCH_BIG_ENDIAN
++   /* Indirect arguments are CPU-native; the CP reads LE (si_be_swap_indirect_args). */
++   struct pipe_draw_indirect_info be_indirect;
++   if (GFX_VERSION == GFX8 && !IS_DRAW_VERTEX_STATE && indirect && indirect->buffer) {
++      unsigned args = index_size ? 20 : 16;
++
++      be_indirect = *indirect;
++      si_be_swap_indirect_args(sctx, 0, &be_indirect.buffer, &be_indirect.offset,
++                               (MAX2(indirect->draw_count, 1) - 1) * indirect->stride + args);
++      if (indirect->indirect_draw_count)
++         si_be_swap_indirect_args(sctx, 1, &be_indirect.indirect_draw_count,
++                                  &be_indirect.indirect_draw_count_offset, 4);
++      indirect = &be_indirect;
++   }
++#endif
++
+ #define NEED_MIN_DIRECT_COUNT (GFX_VERSION == GFX7 || GFX_VERSION == GFX8)
+ #define NEED_TOTAL_DIRECT_COUNT (NGG && !HAS_TESS && !HAS_GS)
+    unsigned min_direct_count = 0;

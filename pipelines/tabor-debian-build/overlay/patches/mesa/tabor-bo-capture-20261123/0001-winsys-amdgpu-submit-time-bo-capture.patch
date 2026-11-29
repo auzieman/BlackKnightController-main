@@ -1,0 +1,65 @@
+--- a/src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp
++++ b/src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp
+@@ -76,6 +76,52 @@
+    fclose(f);
+ }
+ 
++/* Opt-in submit-time buffer capture (TABOR_BO_CAPTURE_DIR): the GPU address and the
++ * bytes as the GPU will read them, for every CPU-mappable buffer the IB references.
++ * Together with TABOR_IB_CAPTURE_DIR this is the input of the x86-vs-SPE byte diff.
++ * Read-only temporary maps; buffers larger than 1 MiB or without CPU access are
++ * only listed in the index.
++ */
++static void tabor_capture_bos(const char *dir, unsigned submit, struct amdgpu_winsys *aws,
++                              struct amdgpu_cs_context *cs)
++{
++   char path[1024];
++   snprintf(path, sizeof(path), "%s/bo-%u-index.txt", dir, submit);
++   FILE *index = fopen(path, "w");
++   if (!index) {
++      fprintf(stderr, "TABOR_BO_CAPTURE failed: %s\n", path);
++      return;
++   }
++   static const unsigned lists[] = {AMDGPU_BO_REAL, AMDGPU_BO_SLAB_ENTRY};
++   for (unsigned l = 0; l < ARRAY_SIZE(lists); l++) {
++      struct amdgpu_buffer_list *list = &cs->buffer_lists[lists[l]];
++      for (unsigned i = 0; i < list->num_buffers; i++) {
++         struct amdgpu_winsys_bo *bo = list->buffers[i].bo;
++         uint64_t va = amdgpu_bo_get_va(&bo->base);
++         uint64_t size = bo->base.size;
++         void *ptr = NULL;
++         if (size <= (1u << 20))
++            ptr = amdgpu_bo_map(&aws->dummy_sws.base, &bo->base, NULL,
++                                (enum pipe_map_flags)(PIPE_MAP_READ | PIPE_MAP_UNSYNCHRONIZED |
++                                                      RADEON_MAP_TEMPORARY));
++         fprintf(index, "%s va=0x%010llx size=%llu usage=0x%x domain=0x%x %s\n",
++                 lists[l] == AMDGPU_BO_REAL ? "real" : "slab", (unsigned long long)va,
++                 (unsigned long long)size, list->buffers[i].usage, (unsigned)bo->base.placement,
++                 ptr ? "dumped" : "skipped");
++         if (!ptr)
++            continue;
++         snprintf(path, sizeof(path), "%s/bo-%u-%010llx.bin", dir, submit, (unsigned long long)va);
++         FILE *f = fopen(path, "wb");
++         if (f) {
++            fwrite(ptr, 1, size, f);
++            fclose(f);
++         }
++         amdgpu_bo_unmap(&aws->dummy_sws.base, &bo->base);
++      }
++   }
++   fclose(index);
++}
++
+ /* FENCES */
+ 
+ void amdgpu_fence_destroy(struct amdgpu_fence *fence)
+@@ -2251,6 +2297,9 @@
+                              rcs->prev[i].cdw, false);
+          tabor_capture_ib(capture_dir, capture_id, rcs->num_prev, "published",
+                           rcs->current.buf, rcs->current.cdw, false);
++         const char *bo_dir = getenv("TABOR_BO_CAPTURE_DIR");
++         if (bo_dir)
++            tabor_capture_bos(bo_dir, capture_id, aws, cur);
+       }
+ 
+       /* Swap command streams. "cst" is going to be submitted. */

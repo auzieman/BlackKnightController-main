@@ -1,0 +1,18 @@
+--- a/src/gallium/drivers/radeonsi/si_state_draw.cpp
++++ b/src/gallium/drivers/radeonsi/si_state_draw.cpp
+@@ -1330,10 +1330,13 @@
+          index_type = (((index_size >> 2) | (index_size << 1)) & 0x3) |
+                       S_028A7C_DISABLE_INSTANCE_PACKING(disable_instance_packing);
+ 
+-         if (GFX_VERSION <= GFX7 && UTIL_ARCH_BIG_ENDIAN) {
+-            /* GFX7 doesn't support ubyte indices. */
++         if (GFX_VERSION <= GFX8 && UTIL_ARCH_BIG_ENDIAN && index_size > 1) {
++            /* Index buffers hold CPU-native 16/32-bit indices; VGT_DMA_INDEX_TYPE.SWAP_MODE
++             * (present through GFX8) swaps them on fetch. GFX6-7 have no ubyte indices;
++             * GFX8 ubyte indices need no swap.
++             */
+             index_type |= index_size == 2 ? V_028A7C_VGT_DMA_SWAP_16_BIT
+                                           : V_028A7C_VGT_DMA_SWAP_32_BIT;
+          }
+ 
+          if (GFX_VERSION >= GFX9) {

@@ -1,0 +1,204 @@
+--- a/src/amd/common/ac_formats.c
++++ b/src/amd/common/ac_formats.c
+@@ -636,48 +636,12 @@
+ uint32_t
+ ac_colorformat_endian_swap(uint32_t colorformat)
+ {
+-   if (UTIL_ARCH_BIG_ENDIAN) {
+-      switch (colorformat) {
+-      /* 8-bit buffers. */
+-      case V_028C70_COLOR_8:
+-         return V_028C70_ENDIAN_NONE;
+-
+-      /* Byte arrays use the endian-aware Mesa/pipe layout, as in r600. */
+-      case V_028C70_COLOR_8_8:
+-      case V_028C70_COLOR_8_8_8_8:
+-         return V_028C70_ENDIAN_NONE;
+-
+-      /* 16-bit buffers. */
+-      case V_028C70_COLOR_5_6_5:
+-      case V_028C70_COLOR_1_5_5_5:
+-      case V_028C70_COLOR_4_4_4_4:
+-      case V_028C70_COLOR_16:
+-         return V_028C70_ENDIAN_8IN16;
+-
+-      /* 32-bit buffers. */
+-      case V_028C70_COLOR_2_10_10_10:
+-      case V_028C70_COLOR_10_10_10_2:
+-      case V_028C70_COLOR_8_24:
+-      case V_028C70_COLOR_24_8:
+-      case V_028C70_COLOR_16_16:
+-         return V_028C70_ENDIAN_8IN32;
+-
+-      /* 64-bit buffers. */
+-      case V_028C70_COLOR_16_16_16_16:
+-         return V_028C70_ENDIAN_8IN16;
+-
+-      case V_028C70_COLOR_32_32:
+-         return V_028C70_ENDIAN_8IN32;
+-
+-      /* 128-bit buffers. */
+-      case V_028C70_COLOR_32_32_32_32:
+-         return V_028C70_ENDIAN_8IN32;
+-      default:
+-         return V_028C70_ENDIAN_NONE; /* Unsupported. */
+-      }
+-   } else {
+-      return V_028C70_ENDIAN_NONE;
+-   }
++   /* Texel memory is little-endian for every GPU unit on every host: texture fetch, the DB
++    * and image loads/stores have no endian swap, so the CB must not swap either. Big-endian
++    * hosts convert on CPU transfers instead (radeonsi si_texture.c).
++    */
++   (void)colorformat;
++   return V_028C70_ENDIAN_NONE;
+ }
+ 
+ uint32_t
+--- a/src/gallium/drivers/radeonsi/si_pipe.h
++++ b/src/gallium/drivers/radeonsi/si_pipe.h
+@@ -336,6 +336,10 @@
+ struct si_transfer {
+    struct threaded_transfer b;
+    struct si_resource *staging;
++   /* Big-endian hosts: CPU-native shadow of the mapped texels (see si_texture.c). */
++   void *be_shadow;
++   void *be_gpu;
++   unsigned be_swap;
+ };
+ 
+ struct si_texture {
+--- a/src/gallium/drivers/radeonsi/si_texture.c
++++ b/src/gallium/drivers/radeonsi/si_texture.c
+@@ -13,6 +13,7 @@
+ #include "util/format/u_format.h"
+ #include "util/os_time.h"
+ #include "util/u_log.h"
++#include "util/u_math.h"
+ #include "util/u_memory.h"
+ #include "util/u_pack_color.h"
+ #include "util/u_resource.h"
+@@ -2006,6 +2007,81 @@
+    sctx->num_alloc_tex_transfer_bytes += tex->surface.total_size;
+ }
+ 
++#if UTIL_ARCH_BIG_ENDIAN
++/* Texel memory is little-endian for every GPU unit (ac_colorformat_endian_swap). CPU texels
++ * use the pipe format's native layout: array formats hold native channels, packed formats
++ * native words. Multi-byte formats are therefore swapped on every CPU transfer, per channel
++ * for array formats and per word for packed formats (per dword for 64-bit packed ZS).
++ * 8-bit channels, compressed and other non-plain layouts are byte streams and stay as is.
++ */
++static unsigned si_be_texel_swap_size(enum pipe_format format)
++{
++   const struct util_format_description *desc = util_format_description(format);
++
++   if (!desc || desc->layout != UTIL_FORMAT_LAYOUT_PLAIN || desc->block.bits < 16)
++      return 0;
++   if (desc->is_array) {
++      unsigned size = desc->channel[0].size / 8;
++      return size == 2 || size == 4 || size == 8 ? size : 0;
++   }
++   return MIN2(desc->block.bits / 8, 4);
++}
++
++static void si_be_swap_copy(void *dst, const void *src, unsigned bytes, unsigned size)
++{
++   unsigned i;
++
++   switch (size) {
++   case 2:
++      for (i = 0; i < bytes / 2; i++)
++         ((uint16_t *)dst)[i] = util_bswap16(((const uint16_t *)src)[i]);
++      break;
++   case 4:
++      for (i = 0; i < bytes / 4; i++)
++         ((uint32_t *)dst)[i] = util_bswap32(((const uint32_t *)src)[i]);
++      break;
++   case 8:
++      for (i = 0; i < bytes / 8; i++)
++         ((uint64_t *)dst)[i] = util_bswap64(((const uint64_t *)src)[i]);
++      break;
++   default:
++      memcpy(dst, src, bytes);
++   }
++}
++
++/* Copy the transfer box between the GPU mapping and the shadow, swapping. Both use the
++ * transfer's stride/layer_stride, so only the box rows are touched.
++ */
++static void si_be_transfer_copy(struct si_transfer *trans, bool to_gpu)
++{
++   const struct pipe_transfer *t = &trans->b.b;
++   enum pipe_format format = t->resource->format;
++   unsigned row = util_format_get_nblocksx(format, t->box.width) * util_format_get_blocksize(format);
++   unsigned rows = util_format_get_nblocksy(format, t->box.height);
++
++   for (int z = 0; z < t->box.depth; z++) {
++      for (unsigned y = 0; y < rows; y++) {
++         size_t off = (size_t)z * t->layer_stride + (size_t)y * t->stride;
++         char *gpu = (char *)trans->be_gpu + off, *cpu = (char *)trans->be_shadow + off;
++
++         if (to_gpu)
++            si_be_swap_copy(gpu, cpu, row, trans->be_swap);
++         else
++            si_be_swap_copy(cpu, gpu, row, trans->be_swap);
++      }
++   }
++}
++
++static size_t si_be_transfer_size(const struct pipe_transfer *t)
++{
++   enum pipe_format format = t->resource->format;
++   unsigned row = util_format_get_nblocksx(format, t->box.width) * util_format_get_blocksize(format);
++   unsigned rows = util_format_get_nblocksy(format, t->box.height);
++
++   return (size_t)(t->box.depth - 1) * t->layer_stride + (size_t)(rows - 1) * t->stride + row;
++}
++#endif
++
+ static void *si_texture_transfer_map(struct pipe_context *ctx, struct pipe_resource *texture,
+                                      unsigned level, unsigned usage, const struct pipe_box *box,
+                                      struct pipe_transfer **ptransfer)
+@@ -2132,6 +2208,25 @@
+    if (!(map = si_buffer_map(sctx, buf, usage)))
+       goto fail_trans;
+ 
++#if UTIL_ARCH_BIG_ENDIAN
++   trans->be_swap = si_be_texel_swap_size(texture->format);
++   if (trans->be_swap) {
++      trans->be_gpu = map + offset;
++      trans->be_shadow = malloc(si_be_transfer_size(&trans->b.b));
++      if (!trans->be_shadow) {
++         sctx->ws->buffer_unmap(sctx->ws, buf->buf);
++         goto fail_trans;
++      }
++      /* Reads need the texels; direct write mappings keep what the app doesn't write. */
++      if (usage & PIPE_MAP_READ ||
++          (!trans->staging &&
++           !(usage & (PIPE_MAP_DISCARD_RANGE | PIPE_MAP_DISCARD_WHOLE_RESOURCE))))
++         si_be_transfer_copy(trans, false);
++      *ptransfer = &trans->b.b;
++      return trans->be_shadow;
++   }
++#endif
++
+    *ptransfer = &trans->b.b;
+    return map + offset;
+ 
+@@ -2149,6 +2244,15 @@
+    struct pipe_resource *texture = transfer->resource;
+    struct si_texture *tex = (struct si_texture *)texture;
+ 
++#if UTIL_ARCH_BIG_ENDIAN
++   if (stransfer->be_shadow) {
++      if (transfer->usage & PIPE_MAP_WRITE)
++         si_be_transfer_copy(stransfer, true);
++      free(stransfer->be_shadow);
++      stransfer->be_shadow = NULL;
++   }
++#endif
++
+    /* Always unmap texture CPU mappings on 32-bit architectures, so that
+     * we don't run out of the CPU address space.
+     */

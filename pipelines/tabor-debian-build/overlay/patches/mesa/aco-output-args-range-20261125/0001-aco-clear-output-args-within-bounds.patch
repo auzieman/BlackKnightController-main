@@ -1,0 +1,12 @@
+--- a/src/amd/compiler/aco_instruction_selection_setup.cpp
++++ b/src/amd/compiler/aco_instruction_selection_setup.cpp
+@@ -688,7 +688,8 @@
+                                       (uint8_t*)shader->constant_data,
+                                       (uint8_t*)shader->constant_data + shader->constant_data_size);
+ 
+-   BITSET_CLEAR_RANGE(ctx->output_args, 0, BITSET_SIZE(ctx->output_args));
++   /* BITSET_CLEAR_RANGE's end is inclusive. */
++   BITSET_CLEAR_RANGE(ctx->output_args, 0, BITSET_SIZE(ctx->output_args) - 1);
+ }
+ 
+ void

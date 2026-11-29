@@ -18,7 +18,23 @@
       "timeout": 1800,
       "active": "Reading MATE/WebKit tetris state, audit-vs-build pool for Mesa/svt-av1, and retained producer outputs on the R730",
       "complete": "Factory state report attached to the run (read-only)"
+    },
+    {
+      "name": "submit",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/factory.py submit",
+      "timeout": 1800,
+      "active": "Cloning the reviewed MATE submission, applying the sha-pinned toolchain overlay and merging MATE+WebKit prepared maps",
+      "complete": "Immutable submission prepared (bkc-submission.json receipt); nothing built yet"
+    },
+    {
+      "name": "tetris",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/factory.py tetris",
+      "timeout": 600,
+      "active": "Launching forge tetris for MATE+WebKit targets with producer intake open",
+      "complete": "tetris unit running on the R730; build results are collected by a later factory-state run"
     }
   ],
-  "complete_message": "Factory state recorded; no build started."
+  "complete_message": "Submission prepared and tetris launched; packages are not built until tetris reports them done."
 }

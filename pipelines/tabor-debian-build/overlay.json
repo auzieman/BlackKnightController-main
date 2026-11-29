@@ -1,0 +1,28 @@
+{
+ "repo": "tabor-spe-toolchain",
+ "branch": "factory/mate-webkit-prereqs-20261129",
+ "commit": "e8358b296497560730337ac6a896586be9d34c0e",
+ "base_commit": "32a61de",
+ "files": {
+  "patches/debian/mesa-polaris-quilt-20261125-be5.json": "ffb2e96301221c573a3f9edfde51bc49a96b18fe39183a8a4fe8e81cb281f156",
+  "patches/mesa/aco-output-args-range-20261125/0001-aco-clear-output-args-within-bounds.patch": "6d92205f8e6bb6ca250bc773425ef1db52eb4f436ebd57f54f2e1c11cb33cdda",
+  "patches/mesa/be-astc-decode-20261117/0001-astc-decode-le-words-on-big-endian.patch": "781c1127a36e2258eb7862c11ae0585527217e1bab380ad4b5e77266357217b0",
+  "patches/mesa/be-bool-custom-get-20261117/0001-get-boolean-custom-values-via-value-bool.patch": "d3ca373fbfc5cd349d529bc7a1c2bcbb0999d0b172da30e9f0ed852678e31829",
+  "patches/mesa/be-buffer-clear-20261125/0001-radeonsi-be-clear-buffer-native-pattern.patch": "3d77d3e00c6596424eb974b5834e430f42f4132392f728119da6075d8b03c77f",
+  "patches/mesa/be-buffer-clear-20261125/README.md": "93f2b28a8ee6a5f72990297d4560db732fa731fa07cec2d04fbea00397789632",
+  "patches/mesa/be-buffer-object-contract-20261125/0001-radeonsi-be-gfx8-app-ubo-ssbo-native-decode.patch": "03a27b473d2559fa9cafa3762d6284525926b7283c2f9d802e4651b5a2ab0281",
+  "patches/mesa/be-default-contracts-20261125/0001-winsys-radeonsi-be-default-ib-and-vertex-contracts.patch": "2c2c25c4af04cfceff8cc7e21a3e739322f8fec15fd410a73c53889f89cd865e",
+  "patches/mesa/be-index-swap-20261125/0001-radeonsi-gfx8-be-index-buffer-swap.patch": "518a3c7c7f7461d509753235d59580f05987c9ad656cd4d8313166256bd0e6b9",
+  "patches/mesa/be-indirect-args-20261125/0001-radeonsi-be-gfx8-indirect-args-swapping-cp-dma.patch": "20e496ea7f8cd16dfb12d2eb19ac2215e7c4e9aa8e5fb65c8fa46f85fafbc480",
+  "patches/mesa/be-pbo-transfer-20261125/0001-radeonsi-st-be-no-gpu-pbo-or-compute-texel-transfers.patch": "dd4f47f86e5ed4f579a1827ef7322345cfe5a1ca21882d9bb54942af5b498b2a",
+  "patches/mesa/be-pbo-transfer-20261125/README.md": "3861390653af0582ebab91adac7c60b4b3a4b54027a7dbd5e09c24f7d1d63962",
+  "patches/mesa/be-texel-contract-20261125/0001-ac-radeonsi-le-texel-memory-and-be-transfer-conversion.patch": "b7dca908e1a1e6c2ad90cddc586314965e5725040dc4890131125921aceb6889",
+  "patches/mesa/be-xrgb8888-visual-20261117/0001-egl-gbm-xrgb8888-visual-on-big-endian.patch": "9ffa9e2dd6ebf74e44989fa87548cc33ce105ff94047ddc1acf7f34d54d8b0ba",
+  "patches/mesa/gfx8-msaa-stencil-20261117/0001-ac-surface-gfx8-stencil-macro-mode-via-db-copy.patch": "8bbaec3b6122d92dcbc8a088a9cddce6ed798c921e2a63cd1463384582dabfa7",
+  "patches/mesa/tabor-bo-capture-20261123/0001-winsys-amdgpu-submit-time-bo-capture.patch": "e8f8c46dc7b3b0ac84990fbcbd0cfc91f660218f515f2e0f1b3506c34fbf2da0",
+  "patches/svt-av1/0001-spe-native-tools.patch": "d434b6f68cf40e8c1483042129eb452e146544764289a1d8d419107d2aecf6e8",
+  "profiles/port-package-overrides-demo-native-tools-20261119.json": "82d11b5b58d57438e082d71331fc22a3816e5e57749f1d6775b79a2913d405b5",
+  "profiles/sbuild/mesa-radeonsi-20261125-be5.json": "f66094d012788ddc9d3044def4587f6b9d14290ad7b4e2556bc732cb9e6de8d2",
+  "profiles/sbuild/svt-av1.json": "dcafc85af555f3cbcb5d33648a85301880effc401727ef74d12d759919473be3"
+ }
+}

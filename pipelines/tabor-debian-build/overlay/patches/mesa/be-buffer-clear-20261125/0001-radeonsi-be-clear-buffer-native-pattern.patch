@@ -1,0 +1,28 @@
+--- a/src/gallium/drivers/radeonsi/si_compute_blit.c
++++ b/src/gallium/drivers/radeonsi/si_compute_blit.c
+@@ -252,6 +252,25 @@
+ {
+    struct si_context *sctx = (struct si_context *)ctx;
+ 
++#if UTIL_ARCH_BIG_ENDIAN
++   /* Buffer objects are CPU-native, and both clear methods store the dword value LE: lower the
++    * pattern to dwords in native order, then swap each dword so the stored bytes are native.
++    */
++   uint32_t be_value[4];
++   if (clear_value_size >= 1 && clear_value_size <= 16) {
++      uint32_t clamped;
++      int be_size = clear_value_size;
++
++      memcpy(be_value, clear_value, clear_value_size);
++      if (util_lower_clearsize_to_dword(be_value, &be_size, &clamped))
++         be_value[0] = clamped;
++      for (int i = 0; i < be_size / 4; i++)
++         be_value[i] = util_bswap32(be_value[i]);
++      clear_value = be_value;
++      clear_value_size = be_size;
++   }
++#endif
++
+    si_barrier_before_simple_buffer_op(sctx, 0, dst, NULL);
+    si_clear_buffer(sctx, dst, offset, size, (uint32_t *)clear_value, clear_value_size,
+                    SI_AUTO_SELECT_CLEAR_METHOD, false);

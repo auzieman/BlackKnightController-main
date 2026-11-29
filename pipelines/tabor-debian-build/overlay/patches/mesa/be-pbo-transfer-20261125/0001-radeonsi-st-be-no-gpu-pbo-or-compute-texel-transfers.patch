@@ -1,0 +1,41 @@
+--- a/src/gallium/drivers/radeonsi/si_get.c
++++ b/src/gallium/drivers/radeonsi/si_get.c
+@@ -1338,8 +1338,13 @@
+    caps->sampler_reduction_minmax_arb =
+       !(sscreen->info.family == CHIP_TAHITI || sscreen->info.family == CHIP_VERDE);
+ 
++   /* Big-endian: compute transfers store LE texels into a buffer the CPU reads raw, and
++    * buffer objects are CPU-native; blit transfers keep texel->texel and the converting
++    * transfer map (si_texture.c).
++    */
+    caps->texture_transfer_modes =
+-      PIPE_TEXTURE_TRANSFER_BLIT | PIPE_TEXTURE_TRANSFER_COMPUTE;
++      PIPE_TEXTURE_TRANSFER_BLIT | (UTIL_ARCH_BIG_ENDIAN ? 0 : PIPE_TEXTURE_TRANSFER_COMPUTE);
++   caps->buffer_texel_fetch_endian_mismatch = UTIL_ARCH_BIG_ENDIAN;
+ 
+    /* The display-list fast path requires fix_fetch_always == 0. Keep
+     * native vertex decoding on the normal path, which carries its format key.
+--- a/src/gallium/include/pipe/p_defines.h
++++ b/src/gallium/include/pipe/p_defines.h
+@@ -858,6 +858,11 @@
+    bool cube_map_array;
+    bool texture_buffer_objects;
+    bool buffer_sampler_view_rgba_only;
++   /* Buffer objects hold CPU-native data but typed fetch from them (buffer textures,
++    * images) reads GPU-native (LE) values, so GPU paths that treat a pixel buffer as
++    * texels must not be used (st PBO upload/download helpers).
++    */
++   bool buffer_texel_fetch_endian_mismatch;
+    bool tgsi_texcoord;
+    bool query_pipeline_statistics;
+    bool mixed_framebuffer_sizes;
+--- a/src/mesa/state_tracker/st_pbo.c
++++ b/src/mesa/state_tracker/st_pbo.c
+@@ -640,6 +640,7 @@
+    struct pipe_screen *screen = st->screen;
+ 
+    st->pbo.upload_enabled =
++      !screen->caps.buffer_texel_fetch_endian_mismatch &&
+       screen->caps.texture_buffer_objects &&
+       screen->caps.texture_buffer_offset_alignment >= 1 &&
+       screen->get_shader_param(screen, PIPE_SHADER_FRAGMENT, PIPE_SHADER_CAP_INTEGERS);

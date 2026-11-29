@@ -1,6 +1,6 @@
 {
   "format": "tabor-mate-build-plan-v1",
-  "status": "blocked-preflight",
+  "status": "prerequisite-builds-dispatched-via-bkc",
   "architecture": "powerpcspe",
   "gcc_major": 14,
   "build_profiles": [
@@ -61,7 +61,7 @@
     "4c9c6af6-a0a9-43ad-83e3-3fac5810850b"
   ],
   "reference_result": "Retained Debian8 MATE 1.8 rules compared with selected GTK3 sources. Ports index confirms successful PPC packages for several components; versions are not universally identical. Exact matching current source rules are not cached for all blockers. PPC binaries are reference evidence only.",
-  "compiler_dispatched": false,
+  "compiler_dispatched": true,
   "priority": "Complete prerequisite libraries and native tools before MATE or WebKit consumer builds",
   "consumer_dispatch_gate": {
     "mate": "hold-until-complete-patched-dependency-closure-passes",
@@ -136,6 +136,48 @@
     },
     "board_known_good": {
       "mesa": "25.0.7-2+deb13u1+spe5+bocap1+idx1+def1+be5"
+    },
+    "submit": {
+      "tag": "mate-webkit-prereqs-20261129",
+      "clone_from": "submissions/mate-plank-reviewed-20261129",
+      "merge_prepared": [
+        "submissions/mate-plank-reviewed-20261129/prepared-sources.json",
+        "submissions/webkit-cairo-hosttools-20261129/prepared-sources.json"
+      ],
+      "overlay": "overlay.json"
+    },
+    "tetris": {
+      "tag": "mate-webkit-prereqs-20261129",
+      "native_audit": "work/webkit-cairo-reviewed-audit-20261129-r02",
+      "max_intake": 40,
+      "max_rounds": 10,
+      "jobs": 4,
+      "concurrency": 2,
+      "targets": [
+        "mate-desktop",
+        "mate-menus",
+        "mate-session-manager",
+        "mate-settings-daemon",
+        "mate-panel",
+        "marco",
+        "caja",
+        "plank",
+        "libmatekbd",
+        "libmatemixer",
+        "mate-polkit",
+        "libmateweather",
+        "librda",
+        "bamf",
+        "gnome-menus",
+        "gtk-layer-shell",
+        "libcanberra",
+        "libdbusmenu",
+        "libgee-0.8",
+        "libwnck3",
+        "zenity",
+        "jpeg-xl",
+        "webkit2gtk"
+      ]
     }
   }
 }

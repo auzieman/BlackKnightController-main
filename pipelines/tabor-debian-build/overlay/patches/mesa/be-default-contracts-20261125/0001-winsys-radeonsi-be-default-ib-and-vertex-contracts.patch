@@ -1,0 +1,72 @@
+--- a/src/amd/common/nir/ac_nir_native_vertex.h
++++ b/src/amd/common/nir/ac_nir_native_vertex.h
+@@ -1,5 +1,6 @@
+ /* SPDX-License-Identifier: MIT
+- * Diagnostic GFX8 native CPU vertex/legacy-XFB payload contract.
++ * GFX8 big-endian vertex/legacy-XFB payload contract: application vertex data is
++ * CPU-native and GFX8 buffer fetch cannot swap, so shaders reverse bytes per scalar.
+  * Internal GPU descriptors, constants and command words have separate contracts.
+  */
+ #ifndef AC_NIR_NATIVE_VERTEX_H
+@@ -13,7 +14,7 @@
+ ac_nir_native_vertex_enabled(enum amd_gfx_level gfx_level)
+ {
+ #if UTIL_ARCH_BIG_ENDIAN
+-   return gfx_level == GFX8 && debug_get_bool_option("TABOR_NATIVE_VERTEX_DATA", false);
++   return gfx_level == GFX8;
+ #else
+    return false;
+ #endif
+--- a/src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp
++++ b/src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp
+@@ -26,8 +26,27 @@
+ #define ENODATA ECONNREFUSED
+ #endif
+ 
+-/* Opt-in diagnostic paired with kernel polaris11_le_user_ib=1.
+- * Keep CPU construction and chain-size fixups native until publication.
++#if UTIL_ARCH_BIG_ENDIAN
++/* The kernel owns the Polaris11 big-endian GFX/COMPUTE user-IB fetch contract
++ * (amdgpu polaris11_le_user_ib): explicit LE IBs are fetched with swap 0, native IBs with
++ * swap 2. Follow the kernel's published choice so that every process agrees with it.
++ * An unreadable parameter means a kernel without it, which fetches native IBs.
++ */
++static bool tabor_kernel_le_user_ib(void)
++{
++   static int cached = -1;
++   if (cached < 0) {
++      FILE *f = fopen("/sys/module/amdgpu/parameters/polaris11_le_user_ib", "r");
++      int c = f ? fgetc(f) : EOF;
++      if (f)
++         fclose(f);
++      cached = c == 'Y' || c == 'y' || c == '1';
++   }
++   return cached;
++}
++#endif
++
++/* Keep CPU construction and chain-size fixups native until publication.
+  * Applies to GFX and auxiliary COMPUTE IBs. Referenced payloads keep their own layouts.
+  */
+ static bool tabor_explicit_le_gfx_ib(struct amdgpu_winsys *aws, enum amd_ip_type ip)
+@@ -35,7 +54,7 @@
+ #if UTIL_ARCH_BIG_ENDIAN
+    return (ip == AMD_IP_GFX || ip == AMD_IP_COMPUTE) &&
+           aws->info.family == CHIP_POLARIS11 &&
+-          debug_get_bool_option("TABOR_POLARIS11_LE_IB", false);
++          tabor_kernel_le_user_ib();
+ #else
+    return false;
+ #endif
+@@ -43,11 +62,8 @@
+ 
+ static void tabor_serialize_gfx_ib(uint32_t *words, unsigned count)
+ {
+-   uint32_t first = count ? words[0] : 0;
+    for (unsigned i = 0; i < count; i++)
+       words[i] = util_cpu_to_le32(words[i]);
+-   fprintf(stderr, "TABOR_IB_SERIALIZED dw=%u first_native=%08x stored_native=%08x\n",
+-           count, first, count ? words[0] : 0);
+ }
+ 
+ /* Default-off CPU-only offline comparison. Canonical files encode final

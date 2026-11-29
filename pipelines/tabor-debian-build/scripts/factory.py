@@ -12,7 +12,21 @@ stage = sys.argv[1]
 cfg = json.loads((root / 'inventory-config.json').read_text())
 payload = (root / 'scripts' / 'remote' / f'{stage}.py').read_text()
 plan = json.loads((root / 'build-plan.json').read_text())
-header = 'PLAN = ' + repr(json.dumps(plan)) + '\nFACTORY = ' + repr(cfg['factory']) + '\n'
+inputs = {k[len('BKC_INPUT_'):].lower(): v for k, v in os.environ.items() if k.startswith('BKC_INPUT_')}
+header = ('PLAN = ' + repr(json.dumps(plan)) + '\nFACTORY = ' + repr(cfg['factory']) +
+          '\nINPUTS = ' + repr(json.dumps(inputs)) + '\nRUN_ID = ' + repr(run) + '\n')
+if stage == 'submit':
+    import base64, hashlib, io, tarfile
+    manifest = json.loads((root / 'overlay.json').read_text())
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode='w') as tar:
+        for rel, digest in manifest['files'].items():
+            f = root / 'overlay' / rel
+            if hashlib.sha256(f.read_bytes()).hexdigest() != digest:
+                raise SystemExit(f'overlay file {rel} does not match overlay.json')
+            tar.add(f, arcname=rel)
+    header += ('OVERLAY_MANIFEST = ' + repr(json.dumps(manifest)) +
+               '\nOVERLAY_TAR = ' + repr(base64.b64encode(buf.getvalue()).decode()) + '\n')
 ssh = ['ssh', '-i', '/app/keys/bkc_id_rsa', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
        '-o', 'UserKnownHostsFile=' + str(root / 'known_hosts'), '-o', 'ConnectTimeout=10', cfg['host'], 'python3 -']
 result = subprocess.run(ssh, input=header + payload, text=True, capture_output=True,

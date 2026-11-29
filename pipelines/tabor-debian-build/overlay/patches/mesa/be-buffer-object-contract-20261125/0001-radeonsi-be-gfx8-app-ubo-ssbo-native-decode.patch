@@ -1,0 +1,72 @@
+--- a/src/gallium/drivers/radeonsi/si_shader.c
++++ b/src/gallium/drivers/radeonsi/si_shader.c
+@@ -9,6 +9,7 @@
+ #include "ac_rtld.h"
+ #include "nir.h"
+ #include "nir_builder.h"
++#include "ac_nir_native_vertex.h"
+ #include "nir_serialize.h"
+ #include "nir_xfb_info.h"
+ #include "si_pipe.h"
+@@ -2473,6 +2474,51 @@
+  * (those should be run before this) because any changes in shader_info won't be reflected
+  * in hw registers from now on.
+  */
++/* Big-endian GFX8: application buffer objects (UBO bindings >= 1 and SSBOs) hold CPU-native
++ * data, because Mesa cannot know their content types to convert them, and buffer fetch cannot
++ * swap. Like vertex data (ac_nir_native_vertex.h), application shaders byte-reverse every
++ * scalar they load from or store to them. Constant buffer 0 (default uniform block and state
++ * constants) is converted to LE on upload by si_upload_const_buffer, so it is left alone.
++ * Internal shaders (blits, clears, query resolve) keep their own contracts.
++ * Atomics are not reversed: hardware atomics only operate on LE values (see the L1b map).
++ */
++static nir_def *si_be_reverse_scalars(nir_builder *b, nir_def *v)
++{
++   nir_def *comps[NIR_MAX_VEC_COMPONENTS];
++
++   for (unsigned i = 0; i < v->num_components; i++)
++      comps[i] = ac_nir_native_vertex_scalar(b, nir_channel(b, v, i));
++   return nir_vec(b, comps, v->num_components);
++}
++
++static bool si_be_lower_app_buffer_access(nir_builder *b, nir_intrinsic_instr *intr, void *data)
++{
++   switch (intr->intrinsic) {
++   case nir_intrinsic_load_ubo:
++      if (nir_src_is_const(intr->src[0]) && nir_src_as_uint(intr->src[0]) == 0)
++         return false;
++      FALLTHROUGH;
++   case nir_intrinsic_load_ssbo: {
++      if (intr->def.bit_size < 16)
++         return false;
++      b->cursor = nir_after_instr(&intr->instr);
++      nir_def *swapped = si_be_reverse_scalars(b, &intr->def);
++      nir_def_rewrite_uses_after(&intr->def, swapped, swapped->parent_instr);
++      return true;
++   }
++   case nir_intrinsic_store_ssbo: {
++      nir_def *value = intr->src[0].ssa;
++      if (value->bit_size < 16)
++         return false;
++      b->cursor = nir_before_instr(&intr->instr);
++      nir_src_rewrite(&intr->src[0], si_be_reverse_scalars(b, value));
++      return true;
++   }
++   default:
++      return false;
++   }
++}
++
+ static void run_late_optimization_and_lowering_passes(struct si_nir_shader_ctx *ctx,
+                                                       bool progress)
+ {
+@@ -2614,6 +2660,9 @@
+    NIR_PASS(progress, nir, nir_lower_io_to_scalar,
+             nir_var_mem_ubo | nir_var_mem_ssbo | nir_var_mem_shared | nir_var_mem_global,
+             ac_nir_scalarize_overfetching_loads_callback, &sel->screen->info.gfx_level);
++   if (ac_nir_native_vertex_enabled(sel->screen->info.gfx_level) && !nir->info.internal)
++      NIR_PASS(progress, nir, nir_shader_intrinsics_pass, si_be_lower_app_buffer_access,
++               nir_metadata_control_flow, NULL);
+    NIR_PASS(progress, nir, si_nir_lower_resource, shader, &ctx->args);
+ 
+    if (progress) {

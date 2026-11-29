@@ -1,0 +1,50 @@
+{
+ "package": "mesa",
+ "source_lock": "profiles/expanded-sources.lock.json",
+ "source_cache": "session-source-cache",
+ "extra_receipts": [],
+ "scope": "be4 plus ACO output_args in-bounds clear (BE stack-guard abort in every ACO compile); no other change",
+ "native_root_receipt": "work/gcc14-shared-buildd-20261113-008/receipt.json",
+ "native_root_receipt_sha256": "8ee155e6af0c7b3ad8fa668ef282f938aaa75384d2e9abe2c1ee3bcb7bde1d05",
+ "host_architecture": "powerpcspe",
+ "native_toolchain_inputs": [
+  {
+   "receipt": "work/gcc14-sdk-package-20261113-005/receipt.json",
+   "receipt_sha256": "3b84e9688f961b1b30ceb1225fc41c51a1268d7cb80949d31ed70d8aa64c26e1",
+   "file": "tabor-spe-toolchain_14.2.0+spe5_amd64.deb"
+  }
+ ],
+ "base_lock": "profiles/trixie-spe-gcc14-base.lock.json",
+ "uapi_version": "6.12.115-2+spe1",
+ "configure_cache": {
+  "path": "profiles/x11-configure-cache.json",
+  "sha256": "60eaa7081ef4b4de5e8795cada9625caa17a9905a6e3caa3a5f64a57488ca124",
+  "evidence": [
+   {
+    "path": "bench/x11-alloc-check.c",
+    "sha256": "c1f9ba19bdf91c39feebeb6d49801a13c49013280fbf866ed5f7bd0493fc7298"
+   },
+   {
+    "path": "docs/builds/r730-x11-20261031/alloc-probe/receipt.json",
+    "sha256": "cc93142731a1c48c09b4ac84a72ca7c91a37bb71af1d52ca88f5b4029c7dfba5"
+   },
+   {
+    "path": "docs/builds/r730-x11-20261031/alloc-probe/guest.log",
+    "sha256": "6b9d39f4caaab042a40cacfd9de8d112c19e344bd08643f44aacf9d46d04c8f6"
+   }
+  ]
+ },
+ "cross_core_version": "1.0+spe12",
+ "native_archive_lock": "profiles/trixie-spe-base.lock.json",
+ "source_patch": {
+  "path": "patches/debian/mesa-radeonsi-rules-20261119.patch",
+  "sha256": "8c3c23ad08659e6a502c074b839ba30e0f4deebb782a5c449ee315893697f09b",
+  "version": "25.0.7-2+deb13u1+spe5+bocap1+idx1+def1+be5",
+  "changelog_entry": "Clear ACO output_args within bounds; the inclusive end cleared bit 0 of the PPC32 stack guard."
+ },
+ "quilt_patch_series": {
+  "path": "patches/debian/mesa-polaris-quilt-20261125-be5.json",
+  "sha256": "ffb2e96301221c573a3f9edfde51bc49a96b18fe39183a8a4fe8e81cb281f156"
+ },
+ "prior_versions_not_indexed": "Board known-good is be5; spe1..spe5, be2, be4 and be6 outputs are retained receipts, not indexed. Several same-name variants in one pool make apt select an uninstallable candidate (BKC run 2c65e3bb)."
+}

@@ -1,0 +1,70 @@
+{
+ "version": "25.0.7-2+deb13u1",
+ "source": "Debian Mesa plus retained November 13 console-tested source delta; candidate, not derf November 16 Mesa 26; plus Derf's 2026-11-17 Mesa 25.0.7 big-endian patches (XRGB8888 GBM visual #35, boolean custom glGet, ASTC decode, GFX8 MSAA stencil); plus opt-in TABOR_BO_CAPTURE_DIR submit-time buffer capture (diagnostic); plus GFX8 big-endian index-buffer swap (VGT_DMA_INDEX_TYPE.SWAP_MODE); plus default BE contracts: winsys follows kernel polaris11_le_user_ib for LE GFX/COMPUTE IBs, GFX8 native-vertex decoding always on (no TABOR_* env); plus texel memory LE (CB swap off, BE transfer conversion) and BE GFX8 app UBO/SSBO shader decode; plus BE GFX8 indirect args via swapping CP DMA, no GPU texel transfers through buffer objects, native glClearBufferData patterns",
+ "patches": [
+  {
+   "path": "patches/debian/mesa-polaris-be-candidate-20261119.patch",
+   "sha256": "647b8fda4f33c174a6d3af2c4fc36f07248e3388d4852bc848b02178a48fc46c"
+  },
+  {
+   "path": "patches/mesa/be-xrgb8888-visual-20261117/0001-egl-gbm-xrgb8888-visual-on-big-endian.patch",
+   "sha256": "9ffa9e2dd6ebf74e44989fa87548cc33ce105ff94047ddc1acf7f34d54d8b0ba"
+  },
+  {
+   "path": "patches/mesa/be-bool-custom-get-20261117/0001-get-boolean-custom-values-via-value-bool.patch",
+   "sha256": "d3ca373fbfc5cd349d529bc7a1c2bcbb0999d0b172da30e9f0ed852678e31829"
+  },
+  {
+   "path": "patches/mesa/be-astc-decode-20261117/0001-astc-decode-le-words-on-big-endian.patch",
+   "sha256": "781c1127a36e2258eb7862c11ae0585527217e1bab380ad4b5e77266357217b0"
+  },
+  {
+   "path": "patches/mesa/gfx8-msaa-stencil-20261117/0001-ac-surface-gfx8-stencil-macro-mode-via-db-copy.patch",
+   "sha256": "8bbaec3b6122d92dcbc8a088a9cddce6ed798c921e2a63cd1463384582dabfa7"
+  },
+  {
+   "path": "patches/mesa/tabor-bo-capture-20261123/0001-winsys-amdgpu-submit-time-bo-capture.patch",
+   "sha256": "e8f8c46dc7b3b0ac84990fbcbd0cfc91f660218f515f2e0f1b3506c34fbf2da0"
+  },
+  {
+   "path": "patches/mesa/be-index-swap-20261125/0001-radeonsi-gfx8-be-index-buffer-swap.patch",
+   "sha256": "518a3c7c7f7461d509753235d59580f05987c9ad656cd4d8313166256bd0e6b9"
+  },
+  {
+   "path": "patches/mesa/be-default-contracts-20261125/0001-winsys-radeonsi-be-default-ib-and-vertex-contracts.patch",
+   "sha256": "2c2c25c4af04cfceff8cc7e21a3e739322f8fec15fd410a73c53889f89cd865e"
+  },
+  {
+   "path": "patches/mesa/be-texel-contract-20261125/0001-ac-radeonsi-le-texel-memory-and-be-transfer-conversion.patch",
+   "sha256": "89190d832d8c861e34e09a003a7f315b0cb0699fd6281f76e04952bc933c929e"
+  },
+  {
+   "path": "patches/mesa/be-buffer-object-contract-20261125/0001-radeonsi-be-gfx8-app-ubo-ssbo-native-decode.patch",
+   "sha256": "03a27b473d2559fa9cafa3762d6284525926b7283c2f9d802e4651b5a2ab0281"
+  },
+  {
+   "path": "patches/mesa/be-indirect-args-20261125/0001-radeonsi-be-gfx8-indirect-args-swapping-cp-dma.patch",
+   "sha256": "295fd271539f1c2a95672724e58f5f208d28f03a75de0fc29dc288f36aa164bc"
+  },
+  {
+   "path": "patches/mesa/be-pbo-transfer-20261125/0001-radeonsi-st-be-no-gpu-pbo-or-compute-texel-transfers.patch",
+   "sha256": "dd4f47f86e5ed4f579a1827ef7322345cfe5a1ca21882d9bb54942af5b498b2a"
+  },
+  {
+   "path": "patches/mesa/be-buffer-clear-20261125/0001-radeonsi-be-clear-buffer-native-pattern.patch",
+   "sha256": "3d77d3e00c6596424eb974b5834e430f42f4132392f728119da6075d8b03c77f"
+  },
+  {
+   "path": "patches/mesa/be-constant-upload-20261125/0001-be-constant-upload-20261125.patch",
+   "sha256": "83b0a32003f53f748a7e22faa968f5641736dd95de1e0218545bef2208c62285"
+  },
+  {
+   "path": "patches/mesa/be-query-result-20261125/0001-be-query-result-20261125.patch",
+   "sha256": "5cbd51f98f7e1e1a3e6a2b411db84f1a4389bb5e893745e48255e27c41d2a125"
+  },
+  {
+   "path": "patches/mesa/aco-output-args-range-20261125/0001-aco-clear-output-args-within-bounds.patch",
+   "sha256": "6d92205f8e6bb6ca250bc773425ef1db52eb4f436ebd57f54f2e1c11cb33cdda"
+  }
+ ]
+}
