@@ -36,7 +36,12 @@ for tag in plan['tetris_tags']:
                                                  'commands', 'unprepared_patched_sources', 'requested_sources',
                                                  'missing_sources', 'build_mode', 'status')}
         receipt['keys'] = sorted(r)
-    tetris[tag] = {'targets': s['targets'], 'producers': s['producers'], 'done': s['done'],
+    journal = subprocess.run(['journalctl', '--no-pager', '-o', 'cat', '-u', f'tabor-tetris-{tag}.service'],
+                             capture_output=True, text=True, timeout=120).stdout
+    started = [l for l in journal.splitlines() if 'tetris.py' in l][:3]
+    if not started:
+        failures.append(f'no journal invocation for tabor-tetris-{tag}')
+    tetris[tag] = {'invocation': started, 'targets': s['targets'], 'producers': s['producers'], 'done': s['done'],
                    'rounds': len(s['rounds']),
                    'blocked': {k: b['class'] for k, b in s['blocked'].items()},
                    'last_audit': str(audits[-1]) if audits else None, 'audit_receipt': receipt}
