@@ -1,0 +1,68 @@
+"""Generic BKC step deliverer (container_tamer pattern).
+
+usage: deliver.py <pipeline-id> <stage>
+
+Reads the stage's "templates" step list from the pipeline's executor.json. For each step it
+renders IN_FILE (Jinja when it ends in .j2, otherwise copied as is), delivers it to OUT_FILE on the
+dictionary's target, sets exec (RUN_SCRIPT) or static permissions, runs it with SHELL in RUN_DIR
+with ARGS, and keeps the output as a run artifact. A step with CAPTURE "json" must report
+contract_ok. Values come from the resolved pipeline dictionary, executor "vars" and run inputs.
+"""
+import json, os, shlex, subprocess, sys
+from pathlib import Path
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
+sys.path.insert(0, '/app')
+from services.automation_runs import update_run
+from services.pipeline_catalog import pipeline_by_id, resolve_pipeline_dictionary
+
+pipeline_id, stage_name = sys.argv[1], sys.argv[2]
+run = os.environ['BKC_RUN_ID']
+folder = Path('/app/runtime/pipelines') / pipeline_id
+executor = json.loads((folder / 'executor.json').read_text())
+stage = next(s for s in executor['stage_plan'] if s['name'] == stage_name)
+inputs = {k[len('BKC_INPUT_'):].lower(): v for k, v in os.environ.items() if k.startswith('BKC_INPUT_')}
+resolved = resolve_pipeline_dictionary(pipeline_by_id(pipeline_id), run_inputs=inputs)
+if resolved['missing']:
+    raise SystemExit(f'missing required inputs: {resolved["missing"]}')
+
+env = Environment(loader=FileSystemLoader(str(folder)), undefined=StrictUndefined, keep_trailing_newline=True)
+ctx = {**resolved['values'], 'inputs': inputs, 'run_id': run, 'stage': stage_name}
+for key, value in executor.get('vars', {}).items():
+    ctx[key] = env.from_string(value).render(**ctx)
+render = lambda v: env.from_string(v).render(**ctx) if isinstance(v, str) else v
+
+t = ctx['target']
+ssh = ['ssh', '-i', t['key'], '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
+       '-o', 'UserKnownHostsFile=' + t['known_hosts'], '-o', 'ConnectTimeout=10', t['ssh']]
+artifacts = Path('/app/dictionaries/artifacts') / run / stage_name
+artifacts.mkdir(parents=True, exist_ok=True)
+(artifacts / 'context-keys.json').write_text(json.dumps({'layers': resolved['layers'], 'vars': list(executor.get('vars', {}))}, indent=1))
+
+result = None
+for i, step in enumerate(stage['templates']):
+    src, out = step['IN_FILE'], render(step['OUT_FILE'])
+    content = env.get_template(src).render(**ctx).encode() if src.endswith('.j2') else (folder / src).read_bytes()
+    (artifacts / f'{i:02d}-{Path(out).name}').write_bytes(content)
+    mode = '0755' if step.get('RUN_SCRIPT') else '0644'
+    q = shlex.quote(out)
+    subprocess.run(ssh + [f'mkdir -p $(dirname {q}) && cat > {q} && chmod {mode} {q}'],
+                   input=content, check=True, timeout=120)
+    if not step.get('RUN_SCRIPT'):
+        print(f'delivered {out} ({mode})', flush=True)
+        continue
+    args = ' '.join(shlex.quote(render(a)) for a in step.get('ARGS', []))
+    redirect = f' > {shlex.quote(render(step["STDOUT"]))}' if step.get('STDOUT') else ''
+    command = f'cd {shlex.quote(render(step.get("RUN_DIR", "/")))} && {step.get("SHELL", "/bin/sh")} {q} {args}{redirect}'
+    proc = subprocess.run(ssh + [command], capture_output=True, text=True, timeout=int(stage.get('timeout', 3600)))
+    (artifacts / f'{i:02d}-{Path(out).name}.log').write_text(proc.stdout + '\n--- stderr ---\n' + proc.stderr)
+    print(f'ran {out}: exit {proc.returncode}\n{proc.stdout[-1500:]}{proc.stderr[-1500:]}', flush=True)
+    if proc.returncode:
+        raise SystemExit(f'step {i} ({src}) failed with exit {proc.returncode}')
+    if step.get('CAPTURE') == 'json':
+        result = json.loads(proc.stdout)
+        (artifacts / 'result.json').write_text(json.dumps(result, indent=1) + '\n')
+
+update_run(run, lambda r: r.setdefault('artifacts', {}).update({stage_name: str(artifacts)}))
+if result is not None and not result.get('contract_ok'):
+    raise SystemExit('contract failed: ' + '; '.join(result.get('contract_failures', [])))

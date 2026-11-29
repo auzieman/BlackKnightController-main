@@ -1,0 +1,42 @@
+{
+  "target": {
+    "ssh": "root@10.20.0.130",
+    "hostname": "r730-trixie",
+    "key": "/app/keys/bkc_id_rsa",
+    "known_hosts": "/app/runtime/pipelines/tabor-debian-build/known_hosts"
+  },
+  "debian": {
+    "dist": "trixie",
+    "build_arch": "amd64",
+    "host_arch": "powerpcspe",
+    "profiles": "cross,nocheck,nodoc",
+    "snapshot": "https://snapshot.debian.org/archive/debian/20261102T220000Z/dists/trixie/main",
+    "metadata_cache": "/srv/data1/tabor-build/scratch-closure-workstation-002"
+  },
+  "factory": {
+    "root": "/srv/data1/tabor-build/linux-live-001",
+    "chroot": "/srv/data1/tabor-build/linux-live-001/work/gcc14-shared-buildd-20261113-008/trixie-amd64.tar",
+    "sdk_dir": "/srv/data1/tabor-shared-sdk/26ffb70b80ed99a56a5a8f091efb40162d61786ed00a0e138dea90228c746f3f/usr/lib/tabor-spe-toolchain",
+    "sdk_repo": "/srv/data1/tabor-gcc14-repository-20261113-005",
+    "crossbuild_core": "crossbuild-essential-powerpcspe:native (= 1.0+spe12)"
+  },
+  "known_good": {
+    "archive": "/srv/data1/tabor-build/linux-live-001/archive/snapshots/cumulative-20261127-005",
+    "suite": "tabor-trixie",
+    "overlays": []
+  },
+  "lane_root": "/srv/data1/tabor-lanes",
+  "heavy_sources": ["rustc", "gcc-14", "gcc-defaults", "gcc-mingw-w64", "binutils-mingw-w64", "llvm-toolchain-17",
+                    "llvm-toolchain-19", "openjdk-21", "texlive-bin", "qt6-base", "qtbase-opensource-src",
+                    "mpich", "openmpi", "rocm-hipamd", "postgresql-17", "mariadb", "firebird4.0"],
+  "lanes": {
+    "mate": {
+      "targets": ["mate-desktop", "mate-menus", "mate-session-manager", "mate-settings-daemon", "mate-panel",
+                  "marco", "caja", "plank", "libmatekbd", "libmatemixer", "mate-polkit", "libmateweather",
+                  "librda", "bamf", "gnome-menus", "gtk-layer-shell", "libcanberra", "libdbusmenu",
+                  "libgee-0.8", "libwnck3", "zenity", "mate-common", "mate-submodules", "yelp-tools"],
+      "heavy_decisions": {}
+    },
+    "webkit": {"targets": ["webkit2gtk", "jpeg-xl"], "heavy_decisions": {}}
+  }
+}

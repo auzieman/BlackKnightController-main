@@ -1,0 +1,61 @@
+{
+  "workflow": "debian-cross-build",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "vars": {
+    "lane": "{{ inputs.lane }}",
+    "run_dir": "{{ lane_root }}/{{ inputs.lane }}/runs/{{ run_id }}"
+  },
+  "stage_plan": [
+    {
+      "name": "deps",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build deps",
+      "timeout": 3600,
+      "active": "Computing the complete build-dependency closure and build order for the lane, once",
+      "complete": "Complete dependency list and build order recorded; heavy tails decided",
+      "templates": [
+        {
+          "IN_FILE": "templates/ensure-tools.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/ensure-tools.sh",
+          "RUN_SCRIPT": true,
+          "SHELL": "/bin/sh",
+          "RUN_DIR": "{{ run_dir }}",
+          "ARGS": [
+            "dose-distcheck",
+            "dose-builddebcheck"
+          ]
+        },
+        {
+          "IN_FILE": "templates/targets.json.j2",
+          "OUT_FILE": "{{ run_dir }}/targets.json",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/closure-inputs.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/closure-inputs.sh",
+          "RUN_SCRIPT": true,
+          "SHELL": "/bin/sh",
+          "RUN_DIR": "{{ run_dir }}"
+        },
+        {
+          "IN_FILE": "templates/app-closure-audit.py",
+          "OUT_FILE": "{{ run_dir }}/app-closure-audit.py",
+          "RUN_SCRIPT": true,
+          "SHELL": "python3",
+          "RUN_DIR": "{{ run_dir }}",
+          "STDOUT": "{{ run_dir }}/closure.json"
+        },
+        {
+          "IN_FILE": "templates/closure-gate.py.j2",
+          "OUT_FILE": "{{ run_dir }}/closure-gate.py",
+          "RUN_SCRIPT": true,
+          "SHELL": "python3",
+          "RUN_DIR": "{{ run_dir }}",
+          "CAPTURE": "json"
+        }
+      ]
+    }
+  ],
+  "complete_message": "Lane dependency plan recorded; no package built in this stage."
+}

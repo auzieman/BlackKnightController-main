@@ -1,0 +1,7 @@
+#!/bin/sh
+# Ensure Debian packages named in ARGS are installed; print what changed.
+set -eu
+missing=""
+for p in "$@"; do dpkg-query -W -f '${Status}' "$p" 2>/dev/null | grep -q "ok installed" || missing="$missing $p"; done
+[ -z "$missing" ] || DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $missing
+for p in "$@"; do printf '%s %s\n' "$p" "$(dpkg-query -W -f '${Version}' "$p")"; done

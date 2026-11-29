@@ -1,0 +1,13 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "debian-cross-build",
+  "workflow": "debian-cross-build",
+  "name": "Debian cross build lane (plan deps, patch, sbuild, publish)",
+  "status": "deps-stage",
+  "resource_class": "slow",
+  "inputs": {
+    "lane": {"required": true, "description": "Key under lanes (mate, webkit, ...)"}
+  },
+  "stages": [{"id": "deps", "action": "debian.closure.plan"}],
+  "repo": "tabor-linux-forge"
+}
