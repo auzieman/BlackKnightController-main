@@ -11,9 +11,9 @@ services:
       - source: lab_edge_proxmoxlib_v1
         target: /usr/share/nginx/proxmox-edge/proxmoxlib.js
     secrets:
-      - source: lab_auzietek_fullchain_v2
+      - source: lab_tls_fullchain
         target: lab_auzietek_fullchain.pem
-      - source: lab_auzietek_privkey_v2
+      - source: lab_tls_privkey
         target: lab_auzietek_privkey.pem
     ports:
       - target: 80
@@ -109,7 +109,11 @@ configs:
     file: ./proxmoxlib.js
 
 secrets:
-  lab_auzietek_fullchain_v2:
+  # Renewed by ns1's certbot deploy hook (ops/lab-certs/deploy-lab-edge-cert.sh), which records
+  # the live tag in /srv/lab-edge/tls.env on edge:  set -a; . /srv/lab-edge/tls.env; docker stack deploy ...
+  lab_tls_fullchain:
     external: true
-  lab_auzietek_privkey_v2:
+    name: lab_auzietek_fullchain_${LAB_TLS_TAG:?LAB_TLS_TAG unset}
+  lab_tls_privkey:
     external: true
+    name: lab_auzietek_privkey_${LAB_TLS_TAG:?LAB_TLS_TAG unset}
