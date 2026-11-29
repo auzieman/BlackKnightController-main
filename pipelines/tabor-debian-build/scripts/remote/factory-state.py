@@ -1,5 +1,5 @@
 # Remote payload (R730, read-only). factory.py prepends PLAN and FACTORY.
-import glob, json, re, shutil, socket, subprocess
+import glob, hashlib, json, re, shutil, socket, subprocess
 from pathlib import Path
 
 plan = json.loads(PLAN)['factory']
@@ -43,9 +43,24 @@ for tag in plan['tetris_tags']:
     prefix = tag.rsplit('-', 1)[0]
     submissions = sorted(str(x.relative_to(base)) for x in base.glob(f'submissions/*{prefix}*')
                          if (x / 'prepared-sources.json').is_file())
-    if not started:
-        failures.append(f'no journal invocation for tabor-tetris-{tag}')
-    tetris[tag] = {'invocation': started, 'submissions': submissions, 'targets': s['targets'], 'producers': s['producers'], 'done': s['done'],
+    if not started and not submissions:
+        failures.append(f'no journal invocation or submission for tetris tag {tag}')
+    projects = {}
+    for sub in submissions:
+        proj = base / sub / 'project'
+        reg_path = proj / 'profiles/port-package-overrides-demo-native-tools-20261119.json'
+        reg = json.loads(reg_path.read_text())['packages'] if reg_path.is_file() else {}
+        tetris_py = proj / 'tools/tetris.py'
+        projects[sub] = {
+            'top_level': sorted(x.name for x in proj.iterdir()) if proj.is_dir() else None,
+            'submission_files': sorted(x.name for x in (base / sub).iterdir() if x.is_file()),
+            'provenance': {n: (proj / n).read_text()[:400] for n in ('SOURCE_COMMIT', 'SOURCE', 'submission.json', 'MANIFEST')
+                           if (proj / n).is_file()},
+            'tetris_sha256': hashlib.sha256(tetris_py.read_bytes()).hexdigest() if tetris_py.is_file() else None,
+            'registry': {k: reg.get(k, {}).get('spec') for k in ('mesa', 'svt-av1')},
+            'prepared_sources': sorted(json.loads((base / sub / 'prepared-sources.json').read_text())),
+        }
+    tetris[tag] = {'invocation': started, 'submissions': submissions, 'projects': projects, 'targets': s['targets'], 'producers': s['producers'], 'done': s['done'],
                    'rounds': len(s['rounds']),
                    'blocked': {k: b['class'] for k, b in s['blocked'].items()},
                    'last_audit': str(audits[-1]) if audits else None, 'audit_receipt': receipt}
