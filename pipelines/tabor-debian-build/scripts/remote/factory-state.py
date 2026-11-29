@@ -55,19 +55,20 @@ for rel in plan['audits']:
         vers = spe.get(b, [])
         probe[b] = {'audit_versions': vers,
                     'in_build_pool': [v for v in vers if f'{b}_{v.split(":")[-1]}_' in flat]}
-    tool = shutil.which('dose-debcheck') or shutil.which('dose-distcheck')
+    pools[rel] = {'build_pool_entries': len(artifacts),
+                  'build_pool_sample': artifacts[0] if isinstance(artifacts, list) and artifacts else None,
+                  'probe': probe}
+    tool = shutil.which('dose-debcheck')
     if not tool:
-        failures.append('no dose-debcheck/dose-distcheck on build host')
-        break
+        failures.append('dose-debcheck missing; run the tools stage first')
+        continue
     dose = subprocess.run([tool, '--deb-native-arch=powerpcspe', '--deb-foreign-archs=amd64',
                            '--failures', '--explain',
                            '--checkonly', ','.join(b + ':powerpcspe' for b in plan['installability_probe']),
                            str(a / 'SpePackages'), str(a / 'NativePackages')],
                           capture_output=True, text=True, timeout=900)
-    pools[rel] = {'build_pool_entries': len(artifacts),
-                  'build_pool_sample': artifacts[0] if isinstance(artifacts, list) and artifacts else None,
-                  'probe': probe, 'dose_debcheck_rc': dose.returncode,
-                  'dose_debcheck': (dose.stdout or dose.stderr)[-6000:]}
+    pools[rel].update({'dose_debcheck_rc': dose.returncode,
+                       'dose_debcheck': (dose.stdout or dose.stderr)[-6000:]})
 
 # 3. Retained outputs for each producer's key binary (built-not-published check).
 retained = {}

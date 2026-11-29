@@ -4,6 +4,14 @@
   "supports_undeploy": false,
   "stage_plan": [
     {
+      "name": "tools",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/factory.py tools",
+      "timeout": 1200,
+      "active": "Ensuring dose-debcheck/dose-builddebcheck exist on the R730",
+      "complete": "Factory Debian tools present (versions attached)"
+    },
+    {
       "name": "factory-state",
       "kind": "local-command",
       "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/factory.py factory-state",
