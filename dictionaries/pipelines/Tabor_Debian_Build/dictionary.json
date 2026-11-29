@@ -6,5 +6,9 @@
   "target_architecture": "powerpcspe",
   "build_jobs": 4,
   "concurrency": 2,
-  "max_intake": 0
+  "max_intake": 0,
+  "dependency_audits": {
+    "mate": "work/tetris-mate-plank-reviewed-target-r02-audit",
+    "webkit": "work/tetris-webkit-cairo-hosttools-reviewed-r01-audit"
+  }
 }

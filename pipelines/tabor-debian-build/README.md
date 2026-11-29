@@ -9,3 +9,5 @@ Read-only review evidence is retained in BKC runs listed in build-plan.json. The
 Current CLI trigger: python3 /app/bkc_cli.py trigger-pipeline --pipeline-id tabor-debian-build. It records an explicit admission failure while the plan is blocked. The recovered edge CLI lacks run-status; inspect the BKC run page or its existing automation_runs storage API.
 
 Mount qualified source, SDK and active repository assets read-only; use NFS where available or existing local bind mounts. Do not stage input bundles per attempt. Writable compilation roots and a shared bounded cache are separate. Debian source outputs are DSC plus source tar members, not .src.deb. Preserve full package splits. Promote only one latest successful validated source set; failed attempts leave active unchanged. Repository promotion and cleanup remain unimplemented.
+
+User priority: prerequisite libraries and native tools first for both MATE and WebKit. Consumer compilation is held until the complete patched-source dependency closure passes against the actual shared pool. Restricted audit candidates require architecture/profile review; index absence alone never authorizes a rebuild.

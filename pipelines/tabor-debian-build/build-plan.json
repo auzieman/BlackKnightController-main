@@ -61,5 +61,36 @@
     "4c9c6af6-a0a9-43ad-83e3-3fac5810850b"
   ],
   "reference_result": "Retained Debian8 MATE 1.8 rules compared with selected GTK3 sources. Ports index confirms successful PPC packages for several components; versions are not universally identical. Exact matching current source rules are not cached for all blockers. PPC binaries are reference evidence only.",
-  "compiler_dispatched": false
+  "compiler_dispatched": false,
+  "priority": "Complete prerequisite libraries and native tools before MATE or WebKit consumer builds",
+  "consumer_dispatch_gate": {
+    "mate": "hold-until-complete-patched-dependency-closure-passes",
+    "webkit2gtk": "hold-until-complete-patched-dependency-closure-passes",
+    "requirements": [
+      "Recover retained outputs before rebuilding",
+      "Verify complete runtime/dev/Architecture:all source sets",
+      "Resolve native-tool versus target-library roles",
+      "Apply Debian architecture/profile restrictions before classifying a gap",
+      "Pass APT installation simulation against the exact shared package pool",
+      "Record evidence and successful producer receipt identities in BKC"
+    ]
+  },
+  "webkit": {
+    "source": "Reviewed Cairo GTK3/API4.1 source; preserve pinned source identity",
+    "audit": "work/tetris-webkit-cairo-hosttools-reviewed-r01-audit",
+    "producer": "jpeg-xl",
+    "producer_state": "Stopped at install-deps; not a compilation failure",
+    "gap_candidates": [
+      "gir1.2-gobject-2.0-dev",
+      "gir1.2-gtk-3.0-dev",
+      "gir1.2-soup-3.0-dev",
+      "libjxl-dev"
+    ],
+    "restricted_candidates_require_profile_review": [
+      "libgoogle-perftools-dev",
+      "libopenexr-dev",
+      "libsysprof-capture-4-dev"
+    ],
+    "note": "Direct candidates are not the full dependency closure or proof of missing artifacts. Introspection split names may be version/provides differences."
+  }
 }
