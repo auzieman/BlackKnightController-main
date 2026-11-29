@@ -1,0 +1,12 @@
+{
+  "fragments": [
+    {
+      "id": "edge-kube.node-lab-nic-carries-default-route",
+      "status": "known-good-proven",
+      "proof": "operator/exception-receipts/2026-11-29-edge-kube-start.md (Resolution)",
+      "contract": "Edge kube nodes are VMs 147/148/149 (kube1/2/3, .14/.59/.239). Each has net0 on vmbr20 (ens18, ns1 DHCP, default via 10.20.0.9 = pve vmbr20) and net1 on vmbr0 (ens19 static LAN, no gateway). net0 must stay linked.",
+      "why_it_matters": "On 2026-11-29 kube1's net0 link_down=1 (left by the Sep 6 server2 reset) removed its only default route on cold boot. Flannel, coredns, the dashboard and edge /gitea/ all failed while the API and PKI were healthy.",
+      "do_not_repeat": "Do not set link_down on a kube node's net0. Do not start VMs 118/124/120 (old cluster, same names/IPs). Check `ip route` for a default route before suspecting certs."
+    }
+  ]
+}

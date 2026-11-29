@@ -91,6 +91,9 @@ show_status() {
 }
 
 release_147_114() {
+  # RETIRED 2026-11-29: server2 is decommissioned and 10.20.0.114 is free. This step left VM 147
+  # (kube1) with net0 link_down=1 and no default route after a cold boot. Do not re-run it.
+  echo "release_147_114 is retired (see operator/exception-receipts/2026-11-29-edge-kube-start.md)" >&2; return 1
   echo "releasing ${forbidden} from 147 ens18 (keep 192.168.1.14)"
   echo "PVE: hold net0/vmbr20 link down so DHCP cannot reclaim ${forbidden}"
   ssh_lab "$pve" "qm set ${vm147} --net0 virtio=5A:90:0E:FF:AF:96,bridge=vmbr20,firewall=1,link_down=1"
