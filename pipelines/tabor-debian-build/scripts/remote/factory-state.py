@@ -32,7 +32,9 @@ for tag in plan['tetris_tags']:
     if audits and (audits[-1] / 'receipt.json').is_file():
         r = json.loads((audits[-1] / 'receipt.json').read_text())
         receipt = {k: r[k] for k in r if k in ('inputs', 'project', 'prepared', 'prepared_sources', 'registry',
-                                                 'sources', 'native_audit', 'command', 'argv', 'build_profiles')}
+                                                 'sources', 'native_audit', 'command', 'argv', 'build_profiles',
+                                                 'commands', 'unprepared_patched_sources', 'requested_sources',
+                                                 'missing_sources', 'build_mode', 'status')}
         receipt['keys'] = sorted(r)
     tetris[tag] = {'targets': s['targets'], 'producers': s['producers'], 'done': s['done'],
                    'rounds': len(s['rounds']),
