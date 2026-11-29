@@ -1,0 +1,10 @@
+{
+  "host": "tabor-r730-build",
+  "forge": "/srv/REQUIRED/forge",
+  "export": "/srv/REQUIRED/reviewed-export",
+  "work": "/srv/REQUIRED/bkc-work",
+  "spe_repo": "/srv/REQUIRED/spe-repository",
+  "sdk_repo": "/srv/REQUIRED/sdk-repository",
+  "image": "sha256:REQUIRED",
+  "manifest_sha256": "REQUIRED"
+}

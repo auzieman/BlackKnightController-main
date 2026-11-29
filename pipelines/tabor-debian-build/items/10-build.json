@@ -1,0 +1,7 @@
+{
+  "id": "tabor-build",
+  "kind": "local-command",
+  "summary": "Send configured source requests to the remote Docker Debian lane",
+  "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/dispatch.py build",
+  "expected": "Send configured source requests to the remote Docker Debian lane"
+}

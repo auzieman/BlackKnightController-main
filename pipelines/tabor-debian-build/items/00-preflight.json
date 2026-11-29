@@ -1,0 +1,7 @@
+{
+  "id": "tabor-preflight",
+  "kind": "local-command",
+  "summary": "Verify pinned export, GCC14 root qualification and source hashes",
+  "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/dispatch.py preflight",
+  "expected": "Verify pinned export, GCC14 root qualification and source hashes"
+}

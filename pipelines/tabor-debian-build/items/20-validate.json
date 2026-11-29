@@ -1,0 +1,7 @@
+{
+  "id": "tabor-validate",
+  "kind": "local-command",
+  "summary": "Verify complete runtime/dev/data outputs, payload hashes and SPE architecture",
+  "command": "python3 /app/runtime/pipelines/tabor-debian-build/scripts/dispatch.py validate",
+  "expected": "Verify complete runtime/dev/data outputs, payload hashes and SPE architecture"
+}

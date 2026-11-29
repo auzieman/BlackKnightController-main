@@ -1,0 +1,5 @@
+{
+  "host": "root@10.20.0.130",
+  "expected_hostname": "r730-trixie",
+  "factory": "/srv/data1/tabor-build/linux-live-001"
+}
