@@ -44,19 +44,17 @@
   </section>
   <h2>Named HTTPS routes</h2>
   <main>
-    <a class="ok" href="https://lab.auzietek.com/gitea/"><strong>Gitea — Git &amp; packages</strong>Local source hosting, upstream mirrors and APK repository<small>Edge Kubernetes · persistent storage · AlpinE development</small></a>
-    <a class="ok" href="https://bkc.lab.auzietek.com/"><strong>BlackKnight — edge fallback</strong>Existing edge controller retained alongside native OKD</a>
+    <a class="ok" href="https://gitea.lab.auzietek.com/"><strong>Gitea — Git &amp; packages</strong>Local source hosting, upstream mirrors, APK and Debian repositories<small>Edge Kubernetes · kube3 persistent storage</small></a>
+    <a class="ok" href="https://bkc.lab.auzietek.com/"><strong>BlackKnightController</strong>Pipelines, runs, receipts and lab inventory<small>Edge Swarm · normal and slow workers</small></a>
+    <a class="ok" href="https://kube1.lab.auzietek.com/"><strong>Kubernetes Dashboard</strong>Edge kubeadm cluster admin<small>kube1/2/3 · VMs 147/148/149 · token in /var/lib/bkc/k8s-dashboard.token on kube1</small></a>
     <div class="unavailable" aria-disabled="true"><strong>Micro Blog — OpenStack Swarm</strong>Offline after R730 consolidation</div>
     <div class="unavailable" aria-disabled="true"><strong>OpenStack Horizon</strong>Offline after R730 consolidation</div>
-    <a class="ok" href="https://sft-console.lab.auzietek.com/"><strong>OKD Console</strong>R730 projects, workloads, storage and virtual machines</a>
     <a class="ok" href="https://proxmox.lab.auzietek.com/"><strong>Proxmox VE</strong>pve1 / .9 edge hypervisor</a>
 
     <a class="ok" href="https://grafana.lab.auzietek.com/d/bfppoy5unfpxcf/blackknightcontroller-activity?orgId=1&amp;refresh=30s"><strong>BlackKnightController Activity</strong>Growing lab fleet overview</a>
-    <a class="ok" href="https://openwebui.lab.auzietek.com/"><strong>Open WebUI — Ollama</strong>Private AI chat with restored models<small>R730 VM · RTX 3060 Ti · 10.20.0.130 · 500 GiB model storage</small></a>
+    <div class="unavailable" aria-disabled="true"><strong>Open WebUI — Ollama</strong>Not running: the R730 is now a Debian build host; port 8080 serves llama.cpp (Friday)</div>
 
-    <a class="ok" href="https://bkc-okd.lab.auzietek.com/"><strong>BlackKnight — native OKD</strong>Persistent web UI, normal and slow workers<small>R730 · bkc-operations · existing BKC login preserved</small></a>
-    <div class="unavailable" aria-disabled="true"><strong>rx-demo — native OKD</strong>Not restored; planned separately</div>
-    <a class="ok" href="https://grafana.lab.auzietek.com/d/bkc-kubernetes-lab"><strong>Kubernetes monitoring overview</strong>Edge and OKD health, memory, containers and BKC project pods<small>Grafana · Prometheus · Loki · Tempo · seven-day retention</small></a>
+    <a class="ok" href="https://grafana.lab.auzietek.com/d/bkc-kubernetes-lab"><strong>Kubernetes monitoring overview</strong>Edge cluster health, memory, containers and BKC project pods<small>Grafana · Prometheus · Loki · Tempo · seven-day retention</small></a>
     <a class="ok" href="https://portainer.lab.auzietek.com/"><strong>Portainer</strong>Edge services and cluster management<small>Legacy environments may remain listed; OpenStack and ESXi are retired.</small></a>
   </main>
   <h2>Raw HTTP diagnostic ports</h2>
@@ -75,14 +73,15 @@
   </section>
   <h2>Retired destinations</h2>
   <p>Kept here as history, with navigation disabled. The former server2 ESXi platform has been deplatformed.</p>
-  <section class="links" aria-label="Retired ESXi destinations">
-    <div class="retired" aria-disabled="true"><strong>VMware ESXi</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
-    <div class="retired" aria-disabled="true"><strong>Micro Blog — ESXi Swarm</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
-    <div class="retired" aria-disabled="true"><strong>BKC Article Review</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
-    <div class="retired" aria-disabled="true"><strong>This Week at Auzietek</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
-    <div class="retired" aria-disabled="true"><strong>8091 Micro Blog</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
-    <div class="retired" aria-disabled="true"><strong>8443 ESXi</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
-    <div class="retired" aria-disabled="true"><strong>902 ESXi VMRC</strong>Former server2 ESXi lab destination.<small>Server2 now runs OKD. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+  <section class="links" aria-label="Retired destinations">
+    <div class="retired" aria-disabled="true"><strong>OKD Console / native BKC / rx-demo</strong>Former R730 OKD platform.<small>The R730 was rebuilt as a Debian Trixie build host; OKD is retired.</small><span class="status">Retired</span></div>
+    <div class="retired" aria-disabled="true"><strong>VMware ESXi</strong>Former server2 ESXi lab destination.<small>Server2 is decommissioned. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>Micro Blog — ESXi Swarm</strong>Former server2 ESXi lab destination.<small>Server2 is decommissioned. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>BKC Article Review</strong>Former server2 ESXi lab destination.<small>Server2 is decommissioned. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>This Week at Auzietek</strong>Former server2 ESXi lab destination.<small>Server2 is decommissioned. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>8091 Micro Blog</strong>Former server2 ESXi lab destination.<small>Server2 is decommissioned. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>8443 ESXi</strong>Former server2 ESXi lab destination.<small>Server2 is decommissioned. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
+    <div class="retired" aria-disabled="true"><strong>902 ESXi VMRC</strong>Former server2 ESXi lab destination.<small>Server2 is decommissioned. This destination is no longer active.</small><span class="status">Deplatformed</span></div>
   </section>
   <h2>Planned, not deployed</h2>
   <p>rx-demo and additional VM storage remain planned. Ollama runs in its own GPU-equipped VM with the preserved model volume.</p>

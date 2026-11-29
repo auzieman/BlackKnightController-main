@@ -13,3 +13,13 @@
   (finish `lab-auzietek-dns-cert-prepare` spool stage); (2) bump stack.yml to `_v2`; (3) the repo
   `deploy/lab-edge/nginx.conf` lags the live config (live has the `/gitea` route; repo doesn't).
   Capture live → repo before any `stack deploy`, or the deploy will revert routes. (4) kube1:443 serves its own old copy.
+
+## Follow-up (same day): gitea.lab, shortcuts page, admin cert
+
+- kube1 host nginx (Kubernetes Dashboard, kube1.lab.auzietek.com) got the current LE cert via the guest agent.
+  The old files are kept as `*.expired-20261030`.
+- DNS: `gitea.lab.auzietek.com CNAME swarm1.lab.auzietek.com` created with ns1 `ionos_dns.py ensure-record`, and added to the map.
+- Gitea deployment env: ROOT_URL https://gitea.lab.auzietek.com/, DOMAIN gitea.lab.auzietek.com (Recreate
+  strategy, PVCs unchanged). SSH_DOMAIN stays 192.168.1.14:30222. The prior spec is kept locally (gitignored) for rollback.
+- lab-edge configs lab-edge_nginx_19973242e77bfa9f and lab-edge_catalog_acdcde4aea0bc7e3 replace
+  lab-edge_ollama_3665350de737eaee and lab-edge_catalog_c3ed605c008a414f (old ones kept for rollback).
