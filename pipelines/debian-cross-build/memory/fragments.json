@@ -1,0 +1,62 @@
+[
+ {
+  "id": "fragment-2026-11-29-known-good-apt-view",
+  "status": "proven",
+  "summary": "The powerpcspe known-good pool is what the board's apt installs from: cumulative-20261127-005 archive plus the board overlays tabor-runtime-wave-pulse, tabor-desktop-overlay, tabor-runtime-wave-002, plus the GCC14 SPE runtime trio (libgcc-s1, libatomic1, libstdc++6 14.2.0+spe2) which Provides tabor-spe-libgcc-s1/libatomic1.",
+  "evidence": [
+   "Board /etc/apt: tabor-archive + three file: overlays; libatomic1 14.2.0+spe2 Provides tabor-spe-libatomic1 (dpkg status)",
+   "Runtime trio exists only in R730 work/gcc14-final-runtime-20261114-002, in no repo; board has it installed from its base image",
+   "Overlay copies on the R730 match the board's Packages sha256 (dictionary known_good.flat_repos)"
+  ],
+  "proof_run_ids": ["33ec8494-8a75-496d-84d7-455cb408b438", "2af60b9f-7161-4f3e-9524-f3f0d843f12d"],
+  "decision": "known-good step builds/verifies these flat repos by hash before any dependency query.",
+  "anti_patterns": [
+   "Do not treat the SDK repo as a runtime source: it holds 1 package (the toolchain).",
+   "Do not use the factory receipt pool (tabor-sbuild-repositories/*) as the dependency pool: it holds many versions per package."
+  ],
+  "reusable_in": ["debian-cross-build"]
+ },
+ {
+  "id": "fragment-2026-11-29-deps-by-apt-dry-run",
+  "status": "candidate",
+  "summary": "Dependencies come from apt itself: apt-get -s -a powerpcspe -P cross,nocheck,nodoc build-dep per source in the side-apt container with the known-good view; unmet binaries map to their Debian source, which is probed in turn; sources captured with apt-get source --download-only. One structured plan.json.",
+  "evidence": ["forge docs/repository-setup.md: apt-cross-deps-container.sh, report-apt-probe.py", "side-apt image tabor-side-apt:20261119 has apt 3.0.3, python3, dpkg-source, quilt, sbuild"],
+  "proof_run_ids": [],
+  "decision": "deps stage of debian-cross-build; promote to proven once run 1f0a2625 (or its successor) returns a complete plan.",
+  "anti_patterns": [
+   "Do not run tools/app-closure-audit.py over a partial pool: 241 sources and a rustc/gcc/mingw/llvm tail for MATE (runs 33ec8494, 2af60b9f, 15+ min each).",
+   "Do not discover dependencies by failing builds (tetris rounds with one producer per round)."
+  ],
+  "reusable_in": ["debian-cross-build lanes: mate, webkit, firefox, pulse"]
+ },
+ {
+  "id": "fragment-2026-11-29-one-version-per-package",
+  "status": "proven",
+  "summary": "A build pool holding several versions of one package makes apt choose the highest candidate, which can be uninstallable while dose still finds a solution: 11 Mesa variants (be6 chosen, board is be5) broke libdbusmenu; svt-av1 +spe1 vs native M-A same broke jpeg-xl.",
+  "evidence": ["tabor-debian-build factory-state probe of build-pool-artifacts.json", "sbuild logs: libglx-mesa0 / libsvtav1enc2 not installable"],
+  "proof_run_ids": ["2c65e3bb-23e3-4dd7-86fc-4ed9c3450fc4"],
+  "decision": "Lane builds publish into reprepro (one version per package); the known-good view is a real apt archive.",
+  "anti_patterns": ["Do not assemble pools from every successful receipt in work/."],
+  "reusable_in": ["debian-cross-build", "tabor-debian-build"]
+ },
+ {
+  "id": "fragment-2026-11-29-submission-from-one-branch",
+  "status": "proven",
+  "summary": "A submission project must come from one branch: overlaying the checkpoint branch's registry onto a MATE submission from another branch referenced missing specs and killed tetris within a minute (profiles/sbuild/gdk-pixbuf.json not found).",
+  "evidence": ["work/tetris-mate-webkit-prereqs-20261129-r01-audit/receipt.json error"],
+  "proof_run_ids": ["e3514d70-2ab3-4cb4-b3a6-680257ec6f00"],
+  "decision": "Build lanes take sources plus patches from one pinned commit; no cross-branch overlays.",
+  "anti_patterns": ["Do not report a launched unit as a running build without reading its state after start."],
+  "reusable_in": ["debian-cross-build", "tabor-debian-build"]
+ },
+ {
+  "id": "fragment-2026-11-29-tetris-intake-zero",
+  "status": "proven",
+  "summary": "The MATE/WebKit tetris runs used --max-intake 0, so no producer (libnotify, lxml, glib-networking, libayatana-appindicator, tdb, libadwaita) was ever built; 0 retained outputs for any of them.",
+  "evidence": ["journal: tetris.py ... --max-intake 0 (webkit-cairo-hosttools-reviewed)", "factory-state retained_producers all 0"],
+  "proof_run_ids": ["8c86c8a9-1069-4135-b94f-43125aa32d26", "da5fc075-7c6d-48ce-ae57-a1aa23336bcf"],
+  "decision": "Producers come from the deps plan, not from intake limits.",
+  "anti_patterns": ["Do not read 'blocked: intake-limit' as a dependency problem."],
+  "reusable_in": ["debian-cross-build"]
+ }
+]
