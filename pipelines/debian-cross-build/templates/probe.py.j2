@@ -1,6 +1,7 @@
 # Runs inside the side-apt container. apt is the resolver sbuild uses; its answers are the plan.
 import json, os, re, subprocess, hashlib, urllib.request
-targets = {{ lanes[lane].targets | tojson }}
+from concurrent.futures import ThreadPoolExecutor
+targets = {{ lane_targets }}
 heavy = set({{ heavy_sources | tojson }})
 max_depth = int({{ inputs.get('max_depth', plan_limits.max_depth) | tojson }})
 max_build = int({{ inputs.get('max_build_set', plan_limits.max_build_set) | tojson }})
@@ -29,9 +30,16 @@ for block in open('/kg/uncle-bob-dpkg-status').read().split('\n\n'):
     if 'Package' in f and f.get('Status', '').endswith(' installed'):
         ub_bin[f['Package']] = f['Version']
         ub_src.setdefault((f.get('Source') or f['Package']).split()[0], f['Version'])
+ports_src = {}
+for block in open('/ports/Packages-powerpc').read().split('\n\n'):
+    f = dict(re.findall(r'^([A-Za-z-]+): (.*)$', block, re.M))
+    if 'Package' in f:
+        ports_src.setdefault((f.get('Source') or f['Package']).split()[0], f['Version'])
 def proof_of(src):
     if src in ub_src:
         return {'uncle_bob': ub_src[src]}
+    if src in ports_src:                          # Debian ports powerpc built it (32-bit BE): the recipe exists
+        return {'ports': ports_src[src]}
     bins = re.findall(r'^Binary: (.*)$', sh('apt-cache', 'showsrc', '--only-source', src).stdout, re.M)
     hit = sorted({b.strip() for line in bins for b in line.split(',')} & set(ub_bin))
     if hit:
@@ -118,7 +126,19 @@ def missing_sources(out, who, via=None):
                 seen_bins[key] = {src}
         found |= seen_bins[key]
     return found
+def simulate(src):
+    if src in older:
+        return sh('apt-get', '-s', *flags, 'build-dep', older_dsc[src])
+    return sh('apt-get', '-s', *flags, 'build-dep', src)
+pool, sims = ThreadPoolExecutor({{ concurrency }}), {}
+def prefetch():                                   # the layer's simulations run in parallel; results are used in order
+    for s in pending:
+        if s not in sims and s not in plan:
+            if s in older and s not in older_dsc:
+                older_dsc[s] = fetch_dsc(s)
+            sims[s] = pool.submit(simulate, s)
 while pending:
+    prefetch()
     src = pending.pop(0)
     if src in plan:
         continue
@@ -127,11 +147,7 @@ while pending:
         plan[src] = {'status': 'heavy', 'depth': depth[src]}; print(f'BKC: {src} heavy (not expanded)', flush=True); continue
     if depth[src] > max_depth and not proof:
         plan[src] = {'status': 'beyond-depth', 'depth': depth[src]}; print(f'BKC: {src} beyond depth {max_depth}', flush=True); continue
-    if src in older:                              # probe the pinned older source itself, not trixie's
-        older_dsc[src] = older_dsc.get(src) or fetch_dsc(src)
-        r = sh('apt-get', '-s', *flags, 'build-dep', older_dsc[src])
-    else:
-        r = sh('apt-get', '-s', *flags, 'build-dep', src)
+    r = sims.pop(src).result() if src in sims else simulate(src)   # older sources: the pinned .dsc, not trixie's
     out = r.stdout + r.stderr
     if 'Unable to find a source package' in out or 'Unable to locate' in out:
         plan[src] = {'status': 'no-source'}; continue

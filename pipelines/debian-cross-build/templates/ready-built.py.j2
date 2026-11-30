@@ -6,7 +6,7 @@ import apt_pkg
 apt_pkg.init_system()
 
 work = Path({{ factory.root | tojson }}) / 'work'
-out = Path({{ lane_root | tojson }}) / 'ready-built'
+out = Path({{ ready_dir | tojson }})   # per run: concurrent runs and lanes never clobber each other
 statuses = set({{ ready_built.statuses | tojson }})
 host = {{ debian.host_arch | tojson }}
 view_files = [{{ (known_good.archive ~ '/dists/' ~ known_good.suite ~ '/main/binary-' ~ debian.host_arch ~ '/Packages') | tojson }}]
@@ -87,4 +87,4 @@ print(json.dumps({'contract_ok': not failures, 'contract_failures': failures,
                   'summary': {'sources': len(manifest), 'packages': len(names), 'skipped_already_in_view': skipped_in_view,
                               'board_version_picks': sum(1 for m in manifest.values() if m['reason'] == 'board-version'),
                               'pin_mismatch': pin_mismatch,
-                              'lane_sources_ready_built': {s: manifest[s]['version'] for s in {{ (lanes[lane].targets) | tojson }} if s in manifest}}}, indent=1))
+                              'lane_sources_ready_built': {s: manifest[s]['version'] for s in {{ lane_targets }} if s in manifest}}}, indent=1))

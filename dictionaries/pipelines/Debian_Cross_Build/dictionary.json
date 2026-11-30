@@ -144,11 +144,19 @@
         "jpeg-xl"
       ],
       "heavy_decisions": {}
+    },
+    "desktop": {
+      "includes": [
+        "mate",
+        "webkit"
+      ],
+      "heavy_decisions": {},
+      "why": "MATE and WebKit resolved as one plan: shared producers built once, independent branches in parallel"
     }
   },
   "build_user": "owner",
-  "jobs": 4,
-  "concurrency": 2,
+  "jobs": 5,
+  "concurrency": 8,
   "side_apt_image": "tabor-side-apt:20261119",
   "uncle_bob_src": "/srv/data3/x5000-mirror/reference/uncle-bob-src",
   "ready_built": {
@@ -201,6 +209,13 @@
         "rustc-web",
         "cargo-web"
       ]
-    }
-  }
+    },
+    "ports_index": "/srv/data3/x5000-mirror/debian-ports/Packages-powerpc"
+  },
+  "capacity": {
+    "host": "R730 40 threads, 125 GB RAM, rotational disks",
+    "width": "concurrency 8 x jobs 5 = 40",
+    "io": "sbuild unshare tmp on /srv/data2 (separate spindle, 1 TB free); receipts and lane repo stay on /srv/data1"
+  },
+  "lane_tmp": "/srv/data2/tabor-lane-tmp"
 }

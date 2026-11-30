@@ -55,9 +55,9 @@ if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}
   echo "BKC: $src build-failed ($(grep -m1 '^Fail-Stage' sbuild.out || echo no-stage))"; tail -30 sbuild.out; touch failed; exit 1
 fi
 # publish: the next build's dependency (one version per package)
-reprepro -b {{ lane_root }}/repo removesrc tabor-lane "$src" || true
+flock {{ lane_root }}/repo.lock reprepro -b {{ lane_root }}/repo removesrc tabor-lane "$src" || true
 for deb in ./*_{{ debian.host_arch }}.deb ./*_all.deb; do
   case "$deb" in *-dbgsym_*|*'*'*) continue ;; esac
-  reprepro -b {{ lane_root }}/repo includedeb tabor-lane "$deb"
+  flock {{ lane_root }}/repo.lock reprepro -b {{ lane_root }}/repo includedeb tabor-lane "$deb"
 done
 echo "BKC: $src built $(ls ./*.deb | grep -vc dbgsym) packages"
