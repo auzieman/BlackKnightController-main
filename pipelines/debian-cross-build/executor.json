@@ -104,6 +104,11 @@
           "RUN_SCRIPT": false
         },
         {
+          "IN_FILE": "templates/triage.py.j2",
+          "OUT_FILE": "{{ run_dir }}/triage.py",
+          "RUN_SCRIPT": false
+        },
+        {
           "IN_FILE": "templates/make-plan.py.j2",
           "OUT_FILE": "{{ run_dir }}/make-plan.py",
           "RUN_SCRIPT": true,

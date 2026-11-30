@@ -3,6 +3,12 @@
 goal=$1
 cd {{ run_dir }}
 make -k -j{{ concurrency }} -f Makefile "$goal" || true
+# every source that did not build gets a llama.cpp triage + repair prompt (advisory; contract still fails)
+b={{ lane_root }}/{{ lane }}/builds
+want=$(python3 -c "import json;p=json.load(open('{{ run_dir }}/plan.json'));print(' '.join(p['producers_to_build']+(p['targets_to_build'] if '$goal'=='all' else [])))")
+bad=$(for s in $want; do [ -e $b/$s/done ] || { [ -e $b/$s/failed ] || [ -e $b/$s/dep-wait ]; } && [ ! -e $b/$s/done ] && echo $s; done)
+# triage output stays out of stdout: the stage captures the JSON report below
+[ -z "$bad" ] || python3 {{ run_dir }}/triage.py $bad > {{ run_dir }}/triage-$goal.log 2>&1 || true
 python3 - {{ lane_root }}/{{ lane }}/builds {{ run_dir }}/plan.json "$goal" <<'PY'
 import json, sys, pathlib
 b, plan, goal = pathlib.Path(sys.argv[1]), json.load(open(sys.argv[2])), sys.argv[3]
@@ -11,6 +17,11 @@ state = lambda s: 'built' if (b / s / 'done').exists() else 'dep-wait' if (b / s
     else 'failed' if (b / s / 'failed').exists() else 'not-started'
 st = {s: state(s) for s in want}
 bad = {s: v for s, v in st.items() if v != 'built'}
+tri = {s: json.loads((b / s / 'triage.json').read_text()) for s in bad if (b / s / 'triage.json').exists()}
+classes = {}
+for s, t in tri.items():
+    classes.setdefault(t.get('class', t.get('status')), []).append(s)
 print(json.dumps({'contract_ok': not bad, 'contract_failures': [f'{s}: {v}' for s, v in sorted(bad.items())],
-                  'summary': {'goal': goal, 'built': sorted(s for s, v in st.items() if v == 'built'), 'not_built': bad}}, indent=1))
+                  'summary': {'goal': goal, 'built': sorted(s for s, v in st.items() if v == 'built'), 'not_built': bad,
+                              'triage_by_class': classes, 'triage': {s: {k: t.get(k) for k in ('class', 'smallest_fix', 'fix_kind', 'confidence')} for s, t in tri.items()}}}, indent=1))
 PY

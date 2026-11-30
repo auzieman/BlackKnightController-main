@@ -24,7 +24,7 @@ for path in view_files:
 pins = {}
 for line in Path({{ lane_root | tojson }} + '/known-good/board-dpkg.txt').read_text().splitlines():
     name, version, arch = line.split()
-    pins[name] = version
+    pins[name] = version.split(':', 1)[-1]      # .deb filenames carry no epoch
 
 deb_name = re.compile(r'^([^_]+)_([^_]+)_(' + host + r'|all)\.deb$')
 candidates = {}

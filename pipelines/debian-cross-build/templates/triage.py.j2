@@ -1,0 +1,45 @@
+# Failure triage (ollama.receipts.triage pattern): the R730 llama.cpp model reads one failed build's
+# receipts and log tail, classifies it and drafts the smallest fix. Advisory only: it never mutates.
+import json, re, sys, urllib.request
+from pathlib import Path
+b = Path({{ (lane_root ~ '/' ~ lane ~ '/builds') | tojson }})
+plan = json.load(open({{ (run_dir ~ '/plan.json') | tojson }}))
+classes = ['missing-producer', 'version-skew', 'multiarch-conflict', 'cross-tool-missing', 'spe-codegen', 'endian',
+           'configure-feature', 'test-or-doc-in-cross', 'patch-needed', 'infrastructure']
+def ask(prompt):
+    body = {'model': {{ ai_review.model | tojson }}, 'temperature': 0.2, 'max_tokens': 900,
+            'chat_template_kwargs': {'enable_thinking': False},
+            'messages': [{'role': 'system', 'content': 'You triage Debian cross builds (amd64 -> powerpcspe, e500v2 SPE, big-endian, GCC 14, sbuild unshare, profiles {{ debian.profiles }}). Answer with one JSON object only.'},
+                         {'role': 'user', 'content': prompt}]}
+    req = urllib.request.Request({{ ai_review.url | tojson }}, json.dumps(body).encode(), {'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout={{ ai_review.timeout }}) as r:
+        text = json.load(r)['choices'][0]['message']['content']
+    text = re.sub(r'<think>.*?</think>', '', text, flags=re.S)
+    return json.loads(text[text.index('{'):text.rindex('}') + 1])
+out = {}
+for src in sys.argv[1:]:
+    d = b / src
+    log = (d / 'sbuild.out').read_text(errors='replace').splitlines() if (d / 'sbuild.out').exists() else []
+    stage = next((l for l in log if l.startswith('Fail-Stage')), 'Fail-Stage: unknown')
+    unmet = [l.strip() for l in log if re.search(r'Depends: .*(not installable|not going to be installed)', l)][:15]
+    tail = log[-{{ ai_review.log_tail_lines }}:]
+    info = plan['plan'].get(src, {})
+    prompt = (f'Source {src}, {stage}. Plan entry: {json.dumps(info)}.\n'
+              f'Unmet dependency lines: {json.dumps(unmet)}\n'
+              f'Classify into one of {classes}. Return JSON keys: class, root_cause, smallest_fix, '
+              f'fix_kind (quilt-patch|rules-config|producer-build|profile|toolchain|retry), evidence (log lines, verbatim), confidence (0-1).\n'
+              f'Prefer Debian-native fixes (profiles, debian/rules -D options, quilt patches); never autoreconf.\n'
+              'sbuild log tail:\n' + '\n'.join(tail))
+    try:
+        t = ask(prompt); t['status'] = 'reviewed'
+    except Exception as exc:
+        t = {'status': 'unavailable', 'error': str(exc)[:300]}
+    t.update({'source': src, 'fail_stage': stage, 'unmet': unmet, 'model': {{ ai_review.model | tojson }}})
+    (d / 'triage.json').write_text(json.dumps(t, indent=1) + '\n')
+    (d / 'repair-prompt.md').write_text(f'# Repair {src} ({stage})\n\nTriage: {json.dumps(t, indent=1)}\n\nLog: {d}/sbuild.out\n\n{prompt}\n')
+    out[src] = t
+    print(f"BKC: triage {src} {t.get('class', t['status'])}: {str(t.get('smallest_fix', t.get('error', '')))[:200]}", flush=True)
+by_class = {}
+for s, t in out.items():
+    by_class.setdefault(t.get('class', t['status']), []).append(s)
+print(json.dumps({'triage_by_class': by_class}, indent=1))

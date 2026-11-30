@@ -130,5 +130,13 @@
   "plan_limits": {
     "max_depth": 3,
     "max_build_set": 30
+  },
+  "ai_review": {
+    "url": "http://127.0.0.1:8080/v1/chat/completions",
+    "model": "Qwen3-30B-A3B-Q4_K_M",
+    "service": "llama-server.service on the R730 (BKC_OLLAMA_HOST 10.20.0.130; Ollama :11434 is retired)",
+    "timeout": 300,
+    "log_tail_lines": 160,
+    "policy": "receipts-and-logs-only-no-secrets; advisory, never mutates"
   }
 }
