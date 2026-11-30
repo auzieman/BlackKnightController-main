@@ -6,6 +6,8 @@ $unshare_bind_mounts = [
   { directory => '{{ factory.sdk_dir }}', mountpoint => '/usr/lib/tabor-spe-toolchain' },
   { directory => '{{ factory.sdk_repo }}', mountpoint => '/srv/tabor-sdk-packages' },
   { directory => '{{ known_good.archive }}', mountpoint => '/srv/tabor-known-good' },
+  { directory => '{{ lane_root }}/known-good', mountpoint => '/srv/tabor-kg' },
+  { directory => '{{ lane_root }}/ready-built', mountpoint => '/srv/tabor-ready-built' },
   { directory => '{{ lane_root }}/repo', mountpoint => '/srv/tabor-lane' },
   { directory => '{{ lane_root }}/tools', mountpoint => '/srv/tabor-lane-tools' },
 ];

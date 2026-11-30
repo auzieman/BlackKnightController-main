@@ -1,40 +1,39 @@
 #!/bin/sh
-# Build one source the Debian way: dep gate, dget, (quilt patches), sbuild, reprepro include.
+# Build one source the Debian way: captured .dsc, (quilt patches), sbuild against the full lane view, reprepro.
 set -eu
 src=$1
-plan={{ lane_root }}/{{ lane }}/plan
 out={{ lane_root }}/{{ lane }}/builds/$src
 mkdir -p "$out" && cd "$out" && chown {{ build_user }} "$out"
-grep-dctrl -X -F Package "$src" "$plan/Sources" > "$src.Sources"
-ver=$(grep-dctrl -n -s Version "" "$src.Sources" | head -1); dsc="${src}_${ver#*:}.dsc"
-dir=$(grep-dctrl -n -s Directory "" "$src.Sources" | head -1)
-# 1. gate: never start a doomed build
-if ! dose-builddebcheck --deb-native-arch={{ debian.build_arch }} --deb-host-arch={{ debian.host_arch }} \
-     --deb-profiles={{ debian.profiles }} --deb-emulate-sbuild -f -e "$plan/native-amd64" \
-     {{ known_good.archive }}/dists/{{ known_good.suite }}/main/binary-{{ debian.host_arch }}/Packages \
-     {{ factory.sdk_repo }}/Packages {{ lane_root }}/repo/dists/tabor-lane/main/binary-{{ debian.host_arch }}/Packages \
-     "$src.Sources" > gate.yaml; then
-  echo "BKC: $src dep-wait"; touch "$out/dep-wait"; exit 2
-fi
-rm -f "$out/dep-wait"
-# 2. source
-[ -f "$dsc" ] || runuser -u {{ build_user }} -- dget -q -d -u "{{ debian.archive_url }}/$dir/$dsc"
-# 3. patches, the Debian way (quilt), when the lane carries any for this source
+rm -f dep-wait failed
+dsc=$(ls {{ run_dir }}/sources/${src}_*.dsc | head -1)
+cp -f $(dirname "$dsc")/${src}_* . && dsc=$(basename "$dsc") && chown {{ build_user }} ./*
+# patches, the Debian way (quilt), when the lane carries any for this source
 if [ -d "{{ lane_root }}/patches/$src" ]; then
   rm -rf tree && dpkg-source -x "$dsc" tree
   for p in $(cat "{{ lane_root }}/patches/$src/series"); do (cd tree && QUILT_PATCHES=debian/patches quilt import "{{ lane_root }}/patches/$src/$p" && QUILT_PATCHES=debian/patches quilt push); done
-  dpkg-source -b tree && rm -rf tree
+  dpkg-source -b tree && rm -rf tree && dsc=$(ls -t ${src}_*.dsc | head -1)
 fi
-# 4. build
-runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" \
+echo "BKC: $src building $dsc"
+if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" \
   sbuild --chroot-mode=unshare --chroot={{ factory.chroot }} --dist={{ debian.dist }} \
   --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ debian.profiles }} \
-  --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --jobs={{ jobs }} \
+  --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
   --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-lane-tools/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-sdk-packages ./' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-known-good {{ known_good.suite }} main' \
+{% for name in known_good.flat_repos %}  --extra-repository='deb [trusted=yes] file:/srv/tabor-kg/{{ name }} ./' \
+{% endfor %}  --extra-repository='deb [trusted=yes] file:/srv/tabor-ready-built ./' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-lane tabor-lane main' \
-  "$dsc" > sbuild.out 2>&1 || { echo "BKC: $src build-failed"; tail -40 sbuild.out; exit 1; }
-# 5. publish: the next build's dependency
-reprepro -b {{ lane_root }}/repo include tabor-lane ./*_{{ debian.host_arch }}.changes
-echo "BKC: $src built"
+  "$dsc" > sbuild.out 2>&1; then
+  if grep -q '^Fail-Stage: install-deps' sbuild.out; then
+    echo "BKC: $src dep-wait"; grep -E 'Depends: .*(not installable|not going to be installed)' sbuild.out | head -5; touch dep-wait; exit 2
+  fi
+  echo "BKC: $src build-failed ($(grep -m1 '^Fail-Stage' sbuild.out || echo no-stage))"; tail -30 sbuild.out; touch failed; exit 1
+fi
+# publish: the next build's dependency (one version per package)
+reprepro -b {{ lane_root }}/repo removesrc tabor-lane "$src" || true
+for deb in ./*_{{ debian.host_arch }}.deb ./*_all.deb; do
+  case "$deb" in *-dbgsym_*|*'*'*) continue ;; esac
+  reprepro -b {{ lane_root }}/repo includedeb tabor-lane "$deb"
+done
+echo "BKC: $src built $(ls ./*.deb | grep -vc dbgsym) packages"

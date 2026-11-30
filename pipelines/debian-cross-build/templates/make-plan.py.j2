@@ -1,14 +1,21 @@
-# Render the complete plan into one Makefile: each source depends on the sources that produce its build-deps.
+# Render the deps plan into one Makefile: each source waits for the producers of its build-deps.
+# Goal "producers" builds only what the targets are missing; goal "all" adds the targets.
 import json
-c = json.load(open('{{ lane_root }}/{{ lane }}/plan/closure.json'))
-deps = {s: set() for s in c['closure']}
-for producer, info in c['closure'].items():
-    for consumer in info['needed_by']:
-        if consumer in deps:
-            deps[consumer].add(producer)
-with open('{{ lane_root }}/{{ lane }}/plan/Makefile', 'w') as m:
-    m.write('B = {{ lane_root }}/{{ lane }}/builds\nall: ' + ' '.join(f'$(B)/{s}/done' for s in sorted(deps)) + '\n')
-    for s, pre in sorted(deps.items()):
-        m.write(f'$(B)/{s}/done: ' + ' '.join(f'$(B)/{p}/done' for p in sorted(pre)) + '\n')
+p = json.load(open('{{ run_dir }}/plan.json'))
+build = set(p['producers_to_build']) | set(p['targets_to_build'])
+deps = {s: sorted(set(p['edges'].get(s, [])) & build) for s in sorted(build)}
+done = lambda s: f'$(B)/{s}/done'
+with open('{{ run_dir }}/Makefile', 'w') as m:
+    m.write('B = {{ lane_root }}/{{ lane }}/builds\n')
+    m.write('producers: ' + ' '.join(done(s) for s in p['producers_to_build']) + '\n')
+    m.write('all: producers ' + ' '.join(done(s) for s in p['targets_to_build']) + '\n')
+    for s, pre in deps.items():
+        m.write(f'{done(s)}: ' + ' '.join(done(x) for x in pre) + '\n')
         m.write(f'\tsh {{ run_dir }}/build-one.sh {s} && touch $@\n')
-print(json.dumps({'contract_ok': True, 'contract_failures': [], 'summary': {'sources': len(deps), 'edges': sum(map(len, deps.values()))}}))
+missing = sorted(s for s in build if s not in p['source_fetch_rc'] or p['source_fetch_rc'][s])
+fail = [f'no source fetched for: ' + ', '.join(missing)] if missing else []
+if not build: fail.append('nothing to build')
+print(json.dumps({'contract_ok': not fail, 'contract_failures': fail,
+                  'summary': {'producers': p['producers_to_build'], 'targets': p['targets_to_build'],
+                              'targets_already_built': p['targets_already_built'],
+                              'edges': sum(map(len, deps.values()))}}, indent=1))

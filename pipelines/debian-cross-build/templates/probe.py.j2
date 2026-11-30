@@ -2,6 +2,9 @@
 import json, os, re, subprocess
 targets = {{ lanes[lane].targets | tojson }}
 heavy = set({{ heavy_sources | tojson }})
+max_depth = int({{ inputs.get('max_depth', plan_limits.max_depth) | tojson }})
+max_build = int({{ inputs.get('max_build_set', plan_limits.max_build_set) | tojson }})
+ready = json.load(open('/rb/manifest.json'))
 flags = ['-a', {{ debian.host_arch | tojson }}, '-P', {{ debian.profiles | tojson }}, '--no-install-recommends']
 snap = {{ debian.snapshot_date | tojson }}
 lines = [f'deb [arch=amd64 check-valid-until=no] https://snapshot.debian.org/archive/debian/{snap}/ trixie trixie-updates main',
@@ -9,7 +12,9 @@ lines = [f'deb [arch=amd64 check-valid-until=no] https://snapshot.debian.org/arc
          f'deb [arch=amd64 check-valid-until=no] https://snapshot.debian.org/archive/debian-security/{snap}/ trixie-security main',
          f'deb-src [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/{snap}/ trixie-security main',
          'deb [trusted=yes arch={{ debian.host_arch }}] file:/cumulative {{ known_good.suite }} main',
-         'deb [trusted=yes] file:/sdk ./']
+         'deb [trusted=yes] file:/sdk ./', 'deb [trusted=yes] file:/rb ./']
+if os.path.isfile('/lane/dists/tabor-lane/Release'):   # what earlier lane runs built and published
+    lines.append('deb [trusted=yes] file:/lane tabor-lane main')
 lines += [f'deb [trusted=yes] file:/kg/{d} ./' for d in sorted(os.listdir('/kg')) if os.path.isfile(f'/kg/{d}/Packages')]
 os.makedirs('/etc/apt/sources.list.d', exist_ok=True)
 for f in os.listdir('/etc/apt/sources.list.d'):
@@ -35,7 +40,7 @@ def has_candidate(binary, arch):
     return bool(m and m.group(1) != '(none)')
 
 plan, edges, unknown, seen_bins, available = {}, {}, {}, {}, set()
-pending = list(targets)
+pending, depth = list(targets), {t: 0 for t in targets}
 def missing_sources(out, who):
     found = set()
     for binary, arch, why in unmet(out):
@@ -58,35 +63,49 @@ while pending:
     src = pending.pop(0)
     if src in plan:
         continue
+    if src in heavy:                              # a toolchain tail is a decision, not a build to discover
+        plan[src] = {'status': 'heavy', 'depth': depth[src]}; print(f'BKC: {src} heavy (not expanded)', flush=True); continue
+    if depth[src] > max_depth:
+        plan[src] = {'status': 'beyond-depth', 'depth': depth[src]}; print(f'BKC: {src} beyond depth {max_depth}', flush=True); continue
     r = sh('apt-get', '-s', *flags, 'build-dep', src)
     out = r.stdout + r.stderr
     if 'Unable to find a source package' in out or 'Unable to locate' in out:
         plan[src] = {'status': 'no-source'}; continue
     producers = sorted(missing_sources(out, src) - {src}) if r.returncode else []
-    plan[src] = {'status': 'ready' if r.returncode == 0 else 'needs-producers', 'producers': producers,
+    plan[src] = {'status': 'ready' if r.returncode == 0 else 'needs-producers', 'producers': producers, 'depth': depth[src],
                  'uncle_bob': sorted(d for d in os.listdir('/uncle-bob') if d.startswith(src + '-'))}
     if r.returncode == 0:
         available |= set(re.findall(r'^Inst (\S+)', r.stdout, re.M))
     for p in producers:
         edges.setdefault(src, []).append(p)
         if p not in plan and p not in pending:
-            pending.append(p)
+            pending.append(p); depth[p] = depth[src] + 1
     print(f"BKC: {src} {plan[src]['status']} {' '.join(producers)}", flush=True)
 
-to_build = sorted(s for s, v in plan.items() if v['status'] != 'no-source')
-tails = {s: [c for c, ps in edges.items() if s in ps] for s in to_build if s in heavy}
-os.makedirs('/work/sources', exist_ok=True)
-fetch = {s: subprocess.run(['apt-get', 'source', '--download-only', s], cwd='/work/sources',
-                           capture_output=True, text=True).returncode for s in to_build}
-json.dump({'plan': plan, 'edges': edges, 'unknown_binaries': unknown, 'heavy_tails': tails,
-           'available_build_deps': sorted(available), 'source_fetch_rc': fetch}, open('/work/plan.json', 'w'), indent=1)
+already = sorted(t for t in targets if t in ready and not {{ inputs.get('rebuild_targets', '') | tojson }})
+producers_to_build = sorted(s for s, v in plan.items() if s not in targets and v['status'] in ('ready', 'needs-producers'))
+targets_to_build = sorted(t for t in targets if t not in already and plan[t]['status'] != 'no-source')
+to_build = producers_to_build + targets_to_build
+tails = {s: [c for c, ps in edges.items() if s in ps] for s, v in plan.items() if v['status'] == 'heavy'}
+deep = sorted(s for s, v in plan.items() if v['status'] == 'beyond-depth')
 failures = []
+if deep: failures.append(f'closure deeper than {max_depth}: ' + ', '.join(deep[:20]))
+if len(producers_to_build) > max_build: failures.append(f'{len(producers_to_build)} producers > max_build_set {max_build}')
+fetch = {}
+if not failures:                                 # sources only for a plan that will be built
+    os.makedirs('/work/sources', exist_ok=True)
+    fetch = {s: subprocess.run(['apt-get', 'source', '--download-only', s], cwd='/work/sources',
+                               capture_output=True, text=True).returncode for s in to_build}
+json.dump({'plan': plan, 'edges': edges, 'unknown_binaries': unknown, 'heavy_tails': tails,
+           'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build, 'targets_already_built': already,
+           'available_build_deps': sorted(available), 'source_fetch_rc': fetch}, open('/work/plan.json', 'w'), indent=1)
 if unknown: failures.append(f'{len(unknown)} binaries with no source: ' + ', '.join(sorted(unknown)[:20]))
 if tails: failures.append('heavy sources need a decision: ' + ', '.join(sorted(tails)))
 bad = [s for s, rc in fetch.items() if rc]
 if bad: failures.append('source fetch failed: ' + ', '.join(bad))
 print(json.dumps({'contract_ok': not failures, 'contract_failures': failures,
-                  'summary': {'sources': len(to_build), 'ready_now': sorted(s for s, v in plan.items() if v['status'] == 'ready'),
+                  'summary': {'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build,
+                              'targets_already_built': already, 'beyond_depth': deep, 'ready_now': sorted(s for s, v in plan.items() if v['status'] == 'ready'),
                               'needs_producers': {s: v['producers'] for s, v in plan.items() if v['status'] == 'needs-producers'},
                               'no_source': sorted(s for s, v in plan.items() if v['status'] == 'no-source'),
                               'uncle_bob': {s: v['uncle_bob'] for s, v in plan.items() if v.get('uncle_bob')},

@@ -8,12 +8,12 @@
   },
   "stage_plan": [
     {
-      "name": "deps",
+      "name": "ready-built",
       "kind": "local-command",
-      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build deps",
+      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build ready-built",
       "timeout": 1800,
-      "active": "Dry-running apt build-dep for the lane against the board apt view: missing vs available, producers, sources captured",
-      "complete": "Structured plan recorded (plan.json): ready, needs-producers, no-source, heavy tails, Uncle Bob references",
+      "active": "Verifying the known-good view by hash and indexing ready-built factory receipts (board version first, one version per package)",
+      "complete": "ready-built flat repo + manifest.json recorded",
       "templates": [
         {
           "IN_FILE": "templates/known-good.sh.j2",
@@ -22,6 +22,24 @@
           "SHELL": "/bin/sh",
           "RUN_DIR": "{{ run_dir }}"
         },
+        {
+          "IN_FILE": "templates/ready-built.py.j2",
+          "OUT_FILE": "{{ run_dir }}/ready-built.py",
+          "RUN_SCRIPT": true,
+          "SHELL": "python3",
+          "RUN_DIR": "{{ run_dir }}",
+          "CAPTURE": "json"
+        }
+      ]
+    },
+    {
+      "name": "deps",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build deps",
+      "timeout": 3600,
+      "active": "Dry-running apt build-dep for the lane against known-good + ready-built + lane repo: depth-capped, heavy tails not expanded",
+      "complete": "plan.json: producers to build, targets to build, targets already built; sources captured for the build set",
+      "templates": [
         {
           "IN_FILE": "templates/probe.py.j2",
           "OUT_FILE": "{{ run_dir }}/probe.py",
@@ -36,7 +54,107 @@
           "CAPTURE": "json"
         }
       ]
+    },
+    {
+      "name": "payload",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build payload",
+      "timeout": 900,
+      "active": "Rendering the build payload: tools, lane repo, sbuild config, build-one, Makefile from plan.json",
+      "complete": "Makefile recorded with producers and targets goals",
+      "templates": [
+        {
+          "IN_FILE": "templates/ensure-tools.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/ensure-tools.sh",
+          "RUN_SCRIPT": true,
+          "SHELL": "/bin/sh",
+          "RUN_DIR": "{{ run_dir }}",
+          "ARGS": [
+            "reprepro",
+            "sbuild",
+            "quilt",
+            "devscripts"
+          ]
+        },
+        {
+          "IN_FILE": "templates/repo-init.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/repo-init.sh",
+          "RUN_SCRIPT": true,
+          "SHELL": "/bin/sh",
+          "RUN_DIR": "{{ run_dir }}"
+        },
+        {
+          "IN_FILE": "templates/sbuild.conf.j2",
+          "OUT_FILE": "{{ lane_root }}/{{ lane }}/sbuild.conf",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/debcrossgen-gi.sh",
+          "OUT_FILE": "{{ lane_root }}/tools/debcrossgen-gi.sh",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/build-one.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/build-one.sh",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/run-make.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/run-make.sh",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/make-plan.py.j2",
+          "OUT_FILE": "{{ run_dir }}/make-plan.py",
+          "RUN_SCRIPT": true,
+          "SHELL": "python3",
+          "RUN_DIR": "{{ run_dir }}",
+          "CAPTURE": "json"
+        }
+      ]
+    },
+    {
+      "name": "build-producers",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build build-producers",
+      "timeout": 21600,
+      "active": "Building the missing producers in dependency order (sbuild, reprepro)",
+      "complete": "every source of goal producers built and published to the lane repo",
+      "templates": [
+        {
+          "IN_FILE": "templates/run-make.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/run-make.sh",
+          "RUN_SCRIPT": true,
+          "SHELL": "/bin/sh",
+          "RUN_DIR": "{{ run_dir }}",
+          "ARGS": [
+            "producers"
+          ],
+          "CAPTURE": "json"
+        }
+      ]
+    },
+    {
+      "name": "build-targets",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build build-targets",
+      "timeout": 21600,
+      "active": "Building the lane targets against the published producers",
+      "complete": "every source of goal all built and published to the lane repo",
+      "templates": [
+        {
+          "IN_FILE": "templates/run-make.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/run-make.sh",
+          "RUN_SCRIPT": true,
+          "SHELL": "/bin/sh",
+          "RUN_DIR": "{{ run_dir }}",
+          "ARGS": [
+            "all"
+          ],
+          "CAPTURE": "json"
+        }
+      ]
     }
   ],
-  "complete_message": "Lane dependency plan recorded; build stage not wired yet."
+  "complete_message": "Lane built: producers and targets published to the tabor-lane repo"
 }

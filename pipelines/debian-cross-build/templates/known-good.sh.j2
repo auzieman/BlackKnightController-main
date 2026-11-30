@@ -16,3 +16,7 @@ echo "BKC: {{ name }} ok $(grep -c '^Package:' "$kg/{{ name }}/Packages") packag
 got=$(sha256sum {{ known_good.archive }}/dists/{{ known_good.suite }}/main/binary-{{ debian.host_arch }}/Packages | cut -d' ' -f1)
 [ "$got" = "{{ known_good.archive_packages_sha256 }}" ] || { echo "BKC: archive Packages changed: $got"; exit 1; }
 echo "BKC: archive ok $(grep -c '^Package:' {{ known_good.archive }}/dists/{{ known_good.suite }}/main/binary-{{ debian.host_arch }}/Packages) packages"
+pins={{ lane_root }}/{{ known_good.board_pins.path }}
+got=$(sha256sum "$pins" | cut -d' ' -f1)
+[ "$got" = "{{ known_good.board_pins.sha256 }}" ] || { echo "BKC: board pins $got != {{ known_good.board_pins.sha256 }} ({{ known_good.board_pins.from }})"; exit 1; }
+echo "BKC: board pins ok $(wc -l < "$pins") installed packages ({{ known_good.board_pins.from }})"

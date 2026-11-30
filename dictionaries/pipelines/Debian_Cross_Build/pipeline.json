@@ -3,18 +3,46 @@
   "id": "debian-cross-build",
   "workflow": "debian-cross-build",
   "name": "Debian cross build lane (plan deps, patch, sbuild, publish)",
-  "status": "deps-stage",
+  "status": "candidate",
   "resource_class": "slow",
   "inputs": {
     "lane": {
       "required": true,
       "description": "Key under lanes (mate, webkit, ...)"
+    },
+    "max_depth": {
+      "required": false,
+      "description": "Producer depth cap (default plan_limits.max_depth)"
+    },
+    "max_build_set": {
+      "required": false,
+      "description": "Max producers before the deps contract fails (default plan_limits.max_build_set)"
+    },
+    "rebuild_targets": {
+      "required": false,
+      "description": "Non-empty: rebuild targets even when ready-built"
     }
   },
   "stages": [
     {
+      "id": "ready-built",
+      "action": "debian.receipts.ready-built-index"
+    },
+    {
       "id": "deps",
       "action": "debian.apt.build-dep-dry-run"
+    },
+    {
+      "id": "payload",
+      "action": "debian.lane.render-build-payload"
+    },
+    {
+      "id": "build-producers",
+      "action": "debian.sbuild.make-goal"
+    },
+    {
+      "id": "build-targets",
+      "action": "debian.sbuild.make-goal"
     }
   ],
   "repo": "tabor-linux-forge"

@@ -48,6 +48,11 @@
         "from": "board:/opt/tabor-runtime-wave-002",
         "packages_sha256": "168bb9c1aa4ed429bac6b21561cd6e19e56974e0faa670f89f25980554ed75f7"
       }
+    },
+    "board_pins": {
+      "from": "board 192.168.1.249 dpkg-query ii (2026-11-30)",
+      "path": "known-good/board-dpkg.txt",
+      "sha256": "465a9a2821278808d46f08d105b49b49d848579e2fc75ea014c3a5ebaf6c6bfb"
     }
   },
   "lane_root": "/srv/data1/tabor-lanes",
@@ -112,5 +117,18 @@
   "jobs": 4,
   "concurrency": 2,
   "side_apt_image": "tabor-side-apt:20261119",
-  "uncle_bob_src": "/srv/data3/x5000-mirror/reference/uncle-bob-src"
+  "uncle_bob_src": "/srv/data3/x5000-mirror/reference/uncle-bob-src",
+  "ready_built": {
+    "statuses": [
+      "debian-packages-built-not-target-installed",
+      "completed",
+      "completed-with-deferred-items",
+      "completed-with-fallout",
+      "selected-build-stages-completed"
+    ]
+  },
+  "plan_limits": {
+    "max_depth": 3,
+    "max_build_set": 30
+  }
 }

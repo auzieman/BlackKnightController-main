@@ -1,0 +1,90 @@
+# Ready-built view: what the factory already built, one receipt per source, one version per package.
+# The board's installed version wins (Mesa be5, not be6); then the highest version; then the newest build.
+import glob, json, os, re, shutil, subprocess
+from pathlib import Path
+import apt_pkg
+apt_pkg.init_system()
+
+work = Path({{ factory.root | tojson }}) / 'work'
+out = Path({{ lane_root | tojson }}) / 'ready-built'
+statuses = set({{ ready_built.statuses | tojson }})
+host = {{ debian.host_arch | tojson }}
+view_files = [{{ (known_good.archive ~ '/dists/' ~ known_good.suite ~ '/main/binary-' ~ debian.host_arch ~ '/Packages') | tojson }}]
+view_files += [{{ lane_root | tojson }} + f'/known-good/{n}/Packages' for n in {{ known_good.flat_repos.keys() | list | tojson }}]
+
+def stanzas(path):
+    for block in Path(path).read_text().split('\n\n'):
+        f = dict(re.findall(r'^([A-Za-z-]+): (.*)$', block, re.M))
+        if 'Package' in f:
+            yield f
+in_view = {}
+for path in view_files:
+    for f in stanzas(path):
+        in_view.setdefault(f['Package'], f['Version'])
+pins = {}
+for line in Path({{ lane_root | tojson }} + '/known-good/board-dpkg.txt').read_text().splitlines():
+    name, version, arch = line.split()
+    pins[name] = version
+
+deb_name = re.compile(r'^([^_]+)_([^_]+)_(' + host + r'|all)\.deb$')
+candidates = {}
+for receipt in work.glob('*/receipt.json'):
+    try:
+        r = json.loads(receipt.read_text())
+    except ValueError:
+        continue
+    if r.get('status') not in statuses or r.get('sbuild_exit') != 0 or r.get('host_architecture') != host:
+        continue
+    debs = {}
+    for deb in receipt.parent.glob('*.deb'):
+        m = deb_name.match(deb.name)
+        if m and not m.group(1).endswith('-dbgsym'):
+            debs[m.group(1)] = (m.group(2).replace('%3a', ':'), deb)
+    if debs:
+        candidates.setdefault(r['package'], []).append(
+            {'dir': receipt.parent, 'version': r['source_version'], 'mtime': receipt.stat().st_mtime, 'debs': debs})
+
+def pick(cands):
+    pinned = [c for c in cands if any(pins.get(b) == v for b, (v, _) in c['debs'].items())]
+    pool, reason = (pinned, 'board-version') if pinned else (cands, 'highest-version')
+    best = pool[0]
+    for c in pool[1:]:
+        cmp = apt_pkg.version_compare(c['version'], best['version'])
+        if cmp > 0 or (cmp == 0 and c['mtime'] > best['mtime']):
+            best = c
+    return best, reason
+
+shutil.rmtree(out, ignore_errors=True)
+out.mkdir(parents=True)
+manifest, owner, skipped_in_view, pin_mismatch = {}, {}, 0, {}
+for src in sorted(candidates):
+    best, reason = pick(candidates[src])
+    taken = []
+    for binary, (version, deb) in sorted(best['debs'].items()):
+        if binary in in_view:
+            skipped_in_view += 1; continue
+        if binary in owner:
+            continue
+        if binary in pins and pins[binary] != version:
+            pin_mismatch[binary] = {'board': pins[binary], 'ready_built': version, 'source': src}
+        try:
+            os.link(deb, out / deb.name)
+        except OSError:
+            shutil.copy2(deb, out / deb.name)
+        owner[binary] = src; taken.append(binary)
+    if taken:
+        manifest[src] = {'version': best['version'], 'receipt': str(best['dir']), 'reason': reason,
+                         'alternatives': len(candidates[src]), 'binaries': taken}
+packages = subprocess.run(['apt-ftparchive', 'packages', '.'], cwd=out, capture_output=True, text=True, check=True).stdout
+(out / 'Packages').write_text(packages)
+(out / 'manifest.json').write_text(json.dumps(manifest, indent=1) + '\n')
+names = re.findall(r'^Package: (\S+)$', packages, re.M)
+dupes = sorted({n for n in names if names.count(n) > 1})
+failures = []
+if dupes: failures.append('more than one version of: ' + ', '.join(dupes[:20]))
+if not manifest: failures.append('no ready-built sources found')
+print(json.dumps({'contract_ok': not failures, 'contract_failures': failures,
+                  'summary': {'sources': len(manifest), 'packages': len(names), 'skipped_already_in_view': skipped_in_view,
+                              'board_version_picks': sum(1 for m in manifest.values() if m['reason'] == 'board-version'),
+                              'pin_mismatch': pin_mismatch,
+                              'lane_sources_ready_built': {s: manifest[s]['version'] for s in {{ (lanes[lane].targets) | tojson }} if s in manifest}}}, indent=1))
