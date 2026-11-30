@@ -223,9 +223,9 @@
   "capacity": {
     "host": "R730 40 threads, 125 GB RAM, rotational disks",
     "width": "per run: concurrency 4 x jobs 5 = 20 threads; BKC slow-worker pool of 3 -> two runs fill the R730's 40, a third oversubscribes mildly",
-    "io": "sbuild unshare tmp on /srv/data2 (separate spindle, 1 TB free); receipts and lane repo stay on /srv/data1"
+    "io": "sbuild unshare tmp (chroot unpack + build tree) in RAM: /dev/shm tmpfs, 63 GB on the R730's 125 GB; disks are all rotational. Watch webkit2gtk's tree size."
   },
-  "lane_tmp": "/srv/data2/tabor-lane-tmp",
+  "lane_tmp": "/dev/shm/tabor-lane-tmp",
   "uncle_bob_aliases": {
     "iceweasel": "firefox-esr",
     "icedove": "thunderbird",
