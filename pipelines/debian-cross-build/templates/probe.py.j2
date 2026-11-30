@@ -69,6 +69,13 @@ sh = lambda *c: subprocess.run(list(c), capture_output=True, text=True)
 sh('dpkg', '--add-architecture', {{ debian.host_arch | tojson }})
 up = sh('apt-get', 'update')
 print('BKC: apt sources', len(lines), 'update rc', up.returncode, flush=True)
+# Docker images set Dir::Cache::pkgcache "" (docker-clean): every apt call re-parsed all lists, ~1.2 s each
+# (run 2be0dacf: load 3 on 40 threads). Build the binary cache once, before any parallel call: ~0.23 s per call.
+for f in os.listdir('/etc/apt/apt.conf.d'):
+    if 'clean' in f:
+        os.remove('/etc/apt/apt.conf.d/' + f)
+gen = sh('apt-cache', 'gencaches')
+print('BKC: apt binary cache built rc', gen.returncode, flush=True)
 
 UNMET = re.compile(r'Depends: ([^\s:]+)(?::(\S+))?[^\n]*?(not installable|not going to be installed|no installation candidate)')
 def unmet(out):
