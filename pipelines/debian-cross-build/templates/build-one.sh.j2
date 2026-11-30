@@ -62,6 +62,27 @@ if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}
   echo "BKC: $src build-failed (${stage:-no Fail-Stage}): $(grep -hE '^(E:|error:|.*Error [0-9])' "$log" | tail -2 | tr '\n' ';')"
   touch failed; exit 1
 fi
+# publish gate: what we publish must run on e500v2. ELF32 big-endian PowerPC, and no classic-FPU instruction
+# (e500v2 has only SPE; GCC's SPE ABI also tags "hard float", so the instructions are what is checked).
+# Default decoding, never -M e500x2: e500x2 mode prints classic-FPU opcodes as .long and would hide them
+# (control: classic-PowerPC SeaLion libmozsqlite3 = 1356 FPU ops by default, 0 with -M e500x2).
+od=/usr/bin/powerpc-linux-gnu-objdump
+abi_bad=""
+for deb in ./*_{{ debian.host_arch }}.deb; do
+  case "$deb" in *-dbgsym_*|*'*'*) continue ;; esac
+  x=$(mktemp -d) && dpkg-deb -x "$deb" "$x"
+  for f in $(find "$x" -type f \( -name '*.so*' -o -perm -u+x \) 2>/dev/null); do
+    h=$(readelf -h "$f" 2>/dev/null) || continue
+    echo "$h" | grep -q 'Class:.*ELF32' && echo "$h" | grep -q 'big endian' && echo "$h" | grep -q 'Machine:.*PowerPC' \
+      || { abi_bad="$abi_bad $(basename "$deb"):$(basename "$f"):not-ppc32be"; continue; }
+    n=$("$od" -d "$f" 2>/dev/null | grep -cE '\s(lfd|stfd|lfs|stfs|fadd|fmul|fdiv|fsub|fmadd|fcmpu|fctiwz)\s')
+    [ "$n" = 0 ] || abi_bad="$abi_bad $(basename "$deb"):$(basename "$f"):classic-fpu=$n"
+  done
+  rm -rf "$x"
+done
+if [ -n "$abi_bad" ]; then
+  echo "BKC: $src build-failed (abi): not e500v2 code:$abi_bad" | cut -c1-600; touch failed; exit 1
+fi
 # publish: the next build's dependency (one version per package)
 flock {{ lane_root }}/repo.lock reprepro -b {{ lane_root }}/repo removesrc tabor-lane "$src" || true
 for deb in ./*_{{ debian.host_arch }}.deb ./*_all.deb; do
