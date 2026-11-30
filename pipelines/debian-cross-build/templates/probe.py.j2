@@ -106,6 +106,7 @@ def native_only(binary):
     return not ma and not binary.startswith('lib') and not binary.endswith('-dev')
 provided = set({{ factory.provided_binaries | tojson }})
 superseded, derived_done = {}, []
+plan, edges, unknown, annotations, outside_set = {}, {}, {}, {}, {}
 if lane_cfg.get('targets_from') == 'uncle-bob':
     # The base is what the legacy SPE desktop installed: its arch-specific sources, mapped to trixie
     # (same source; else the alias table; else the trixie source of the same binary or its t64 rename).
@@ -124,24 +125,33 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
     def stanzas_of(path):
         text = subprocess.run(['/usr/lib/apt/apt-helper', 'cat-file', path], capture_output=True, text=True).stdout
         for block in text.split('\n\n'):
-            f = dict(re.findall(r'^([A-Za-z-]+): (.*)$', block, re.M))
+            # deb822: a field continues on lines that start with whitespace (Package-List, Build-Depends ...)
+            f = {k: v.strip() for k, v in re.findall(r'^([A-Za-z0-9-]+):[ \t]*(.*(?:\n[ \t].*)*)', block, re.M)}
             if f: yield f
     lists = '/var/lib/apt/lists/'
     trixie_src_bins, bin_to_src, built_srcs = {}, {}, set()
+    trixie_bdeps, bin_info, provided_by, host_have, built_bins_of = {}, {}, {}, set(), {}
     for name in sorted(os.listdir(lists)):
         if name.startswith('snapshot.debian.org') and '_source_Sources' in name:
             for f in stanzas_of(lists + name):
                 if 'Package' in f:
-                    pl = re.findall(r'^ (\S+) \S+ \S+ \S+ arch=(\S+)', f.get('Package-List', ''), re.M)
+                    pl = re.findall(r'^\s*(\S+) \S+ \S+ \S+ arch=(\S+)', f.get('Package-List', ''), re.M)
                     trixie_src_bins[f['Package']] = {b for b, a in pl if a != 'all' and not b.endswith('-udeb')}
+                    trixie_bdeps[f['Package']] = ', '.join(f.get(k, '').replace('\n', ' ') for k in ('Build-Depends', 'Build-Depends-Arch'))
         elif name.startswith('snapshot.debian.org') and '_binary-amd64_Packages' in name:
             for f in stanzas_of(lists + name):
                 if 'Package' in f:
                     bin_to_src.setdefault(f['Package'], (f.get('Source') or f['Package']).split()[0])
+                    bin_info.setdefault(f['Package'], (f.get('Architecture', ''), f.get('Multi-Arch', '')))
+                    for pv in re.findall(r'([a-z0-9][a-z0-9+.-]+)', f.get('Provides', '')):
+                        provided_by.setdefault(pv, f['Package'])
         elif '_Packages' in name:                     # the view: cumulative, known-good, ready-built, lane repo, sdk
             for f in stanzas_of(lists + name):
-                if 'Package' in f and f.get('Architecture') != 'all':
-                    built_srcs.add((f.get('Source') or f['Package']).split()[0])
+                if 'Package' in f:
+                    host_have.add(f['Package'])
+                    host_have.update(re.findall(r'([a-z0-9][a-z0-9+.-]+)', f.get('Provides', '')))
+                    if f.get('Architecture') != 'all':
+                        built_bins_of.setdefault((f.get('Source') or f['Package']).split()[0], set()).add(f['Package'])
     def trixie_source(ub, bins):
         if ub in aliases:
             return aliases[ub]
@@ -163,12 +173,66 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
         if t in heavy and t not in ub_src:
             superseded[ub] = ['heavy: ' + t]; continue
         derived.add(t)
-    derived_done = sorted(t for t in derived if t in built_srcs)
+    def is_built(t):                              # a source whose runtime is built but -dev is not is not built
+        have = built_bins_of.get(t, set())
+        devs = {b for b in trixie_src_bins.get(t, set()) if b.endswith('-dev')}
+        return bool(have) and (devs <= have if devs else True)
+    derived_done = sorted(t for t in derived if is_built(t))
     targets = sorted(derived - set(derived_done))
+    # Closed world: the build set is known (Uncle Bob's, minus what is built). Order it by Debian's own
+    # Build-Depends from the trixie Sources index, keeping only edges inside the set; nothing outside the
+    # set is built (outside-set deps are listed for a decision). sbuild's resolver stays the final check.
+    profiles = set({{ debian.profiles.split(',') | tojson }})
+    host_arch = {{ debian.host_arch | tojson }}
+    def clause_applies(c):
+        a = re.search(r'\[([^\]]*)\]', c)
+        if a:
+            alist = a.group(1).split()
+            if any(x.startswith('!') for x in alist):
+                if '!' + host_arch in alist or '!linux-any' in alist: return False
+            elif not ({host_arch, 'any', 'linux-any', 'powerpc-any'} & set(alist)): return False
+        for grp in re.findall(r'<([^>]*)>', c):
+            terms = grp.split()
+            if all((t[1:] not in profiles) if t.startswith('!') else (t in profiles) for t in terms):
+                return True
+        return not re.search(r'<[^>]*>', c)
+    def native_only_info(b):
+        arch, ma = bin_info.get(b, ('', ''))
+        if not arch or ma in ('foreign', 'allowed'): return False
+        if arch == 'all': return True
+        return not ma and not b.startswith('lib') and not b.endswith('-dev')
+    tset, outside = set(targets), {}
+    for t in targets:
+        plan[t] = {'status': 'closed-world', 'producers': [], 'depth': 0, 'proof': {'uncle_bob': ub_src.get(t) or 'mapped'}}
+        for clause in trixie_bdeps.get(t, '').split(','):
+            if not clause.strip() or not clause_applies(clause): continue
+            alts = [re.sub(r'[\(\[<].*', '', a).strip() for a in clause.split('|')]
+            names = [x.split(':')[0] for x in alts if x]
+            if not names: continue
+            if any(x.endswith(':native') or x.endswith(':any') for x in alts if x): continue     # build-arch tools
+            if any(n in host_have for n in names): continue                                     # already built for the host
+            names = [n if n in bin_info else provided_by.get(n, n) for n in names]   # virtual -> its provider
+            if any(n in host_have for n in names): continue
+            b = names[0]
+            if any(bin_info.get(n, ('', ''))[1] in ('foreign', 'allowed') for n in names): continue   # native satisfies it
+            if native_only_info(b):
+                annotations.setdefault(t, set()).add(b); continue
+            src = bin_to_src.get(b) or bin_to_src.get(provided_by.get(b, ''), '')
+            if src in tset and src != t:
+                edges.setdefault(t, []).append(src); plan[t]['producers'].append(src)
+            elif src != t:
+                outside.setdefault(b, set()).add(t)
+    for t in targets:
+        plan[t]['producers'] = sorted(set(plan[t]['producers']))
+        if t in edges: edges[t] = sorted(set(edges[t]))
+    outside_set.update({b: sorted(v) for b, v in outside.items()})   # reported, not blocking: sbuild decides
+    print(f'BKC: base {layer}: ordered {len(targets)} sources by Debian Build-Depends: {sum(map(len, edges.values()))} in-set edges, '
+          f'{len(annotations)} sources with :native annotations, {len(outside)} outside-set dependencies (not built)', flush=True)
     print(f'BKC: base {layer}: {len(by_src)} uncle bob sources, {len(derived)} trixie sources, {len(derived_done)} already built, {len(targets)} to build, {len(superseded)} superseded', flush=True)
-plan, edges, unknown, seen_bins, available = {}, {}, {}, {}, set()
-annotations, multiarch_gaps = {}, {}
-pending, depth = list(targets), {t: 0 for t in targets}
+seen_bins, available = {}, set()
+multiarch_gaps = {}
+closed_world = lane_cfg.get('targets_from') == 'uncle-bob'
+pending, depth = ([] if closed_world else list(targets)), {t: 0 for t in targets}
 def missing_sources(out, who, via=None):
     found = set()
     for binary, arch, why in unmet(out):
@@ -275,7 +339,7 @@ if not failures:                                 # sources only for a plan that 
                                capture_output=True, text=True).returncode for s in to_build}
 json.dump({'plan': plan, 'edges': edges, 'unknown_binaries': unknown, 'heavy_tails': tails,
            'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build, 'targets_already_built': already + derived_done,
-           'blocked': blocked, 'superseded': superseded, 'chain': chain,
+           'blocked': blocked, 'superseded': superseded, 'chain': chain, 'outside_set': outside_set,
            'older_sources': {s: older[s]['dsc'] for s in older_dsc},
            'native_annotations': {k: sorted(v) for k, v in annotations.items()},
            'multiarch_gaps': {k: sorted(v) for k, v in multiarch_gaps.items()},
@@ -298,6 +362,7 @@ print(json.dumps({'contract_ok': not failures, 'contract_failures': failures,
                   'summary': {'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build,
                               'proven': {s: plan[s]['proof'] for s in producers_to_build + targets_to_build if plan[s].get('proof')},
                               'chain': chain, 'blocked': blocked, 'superseded': superseded, 'base_already_built': len(derived_done),
+                              'outside_set': outside_set,
                               'unproven': sorted(s for s in producers_to_build + targets_to_build if not plan[s].get('proof')),
                               'targets_already_built': already, 'beyond_depth': deep,
                               'native_annotations': {k: sorted(v) for k, v in annotations.items()},

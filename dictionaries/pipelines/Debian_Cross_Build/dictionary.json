@@ -154,20 +154,12 @@
       "why": "MATE and WebKit resolved as one plan: shared producers built once, independent branches in parallel; chain: one unproven WebKit tail (llvm-19, postgresql, boost1.83 in cb3d31f2) must not hold back all of MATE",
       "chain": true
     },
-    "base-libs": {
+    "base": {
       "targets_from": "uncle-bob",
-      "layer": "libs",
-      "chain": true,
-      "next_lane": "base-apps",
-      "heavy_decisions": {},
-      "why": "install order: the libs and deps the legacy SPE desktop shipped, built until a pass makes no progress, then base-apps"
-    },
-    "base-apps": {
-      "targets_from": "uncle-bob",
-      "layer": "apps",
+      "layer": "all",
       "chain": true,
       "heavy_decisions": {},
-      "why": "the applications the legacy SPE desktop shipped, on top of the published base-libs chain"
+      "why": "the legacy SPE desktop's whole set (Uncle Bob), closed world: missing = mapped set - built; ordered by Debian Build-Depends inside the set (libs land first by that order); nothing outside the set is built, it is reported"
     }
   },
   "build_user": "owner",
