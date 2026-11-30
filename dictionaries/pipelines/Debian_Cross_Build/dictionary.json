@@ -75,6 +75,14 @@
           "tabor-rust-web-spe-cross_1.96.0+spe1_all.deb"
         ],
         "packages_sha256": "38a54100292a4ca498b365709a863fb33dcaea97487afaeb7dba283eb14eb212"
+      },
+      "qemu-spe": {
+        "from": "/srv/data1/tabor-build/linux-live-001/work/qemu-spe-cross-package-20261116-001",
+        "why": "the factory's cross-exe-wrapper 0.2.6 depends on 'native-architecture | tabor-qemu-spe'; tabor-qemu-spe (qemu with e500v2, amd64, M-A foreign) is the host exe wrapper every GIR/meson-introspection cross build needs. Run 620944f3: libnotify, libmatekbd, glib-networking ... dep-waited on it.",
+        "debs": [
+          "tabor-qemu-spe_10.0.13+spe1_amd64.deb"
+        ],
+        "packages_sha256": "59fcb15b73f128e35c7a65a8e8766b317f75af3cb017c442809065a837e7a428"
       }
     },
     "board_pins": {
@@ -283,7 +291,8 @@
   },
   "build_world": {
     "first": [
-      "cross-core"
+      "cross-core",
+      "qemu-spe"
     ],
     "exclude": [
       "libgcc-s1",
