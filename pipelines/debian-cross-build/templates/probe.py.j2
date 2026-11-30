@@ -21,6 +21,24 @@ def fetch_dsc(src):
         open(f'/work/sources/{fn}', 'wb').write(data)
     return f'/work/sources/{name}'
 older_dsc = {}
+# Uncle Bob (Debian 8 SPE): what the legacy desktop built and ran. A source it proves is an expected
+# producer, never a stop; the depth and build-set caps apply only to sources nothing proves.
+ub_bin, ub_src = {}, {}
+for block in open('/kg/uncle-bob-dpkg-status').read().split('\n\n'):
+    f = dict(re.findall(r'^([A-Za-z-]+): (.*)$', block, re.M))
+    if 'Package' in f and f.get('Status', '').endswith(' installed'):
+        ub_bin[f['Package']] = f['Version']
+        ub_src.setdefault((f.get('Source') or f['Package']).split()[0], f['Version'])
+def proof_of(src):
+    if src in ub_src:
+        return {'uncle_bob': ub_src[src]}
+    bins = re.findall(r'^Binary: (.*)$', sh('apt-cache', 'showsrc', '--only-source', src).stdout, re.M)
+    hit = sorted({b.strip() for line in bins for b in line.split(',')} & set(ub_bin))
+    if hit:
+        return {'uncle_bob': ub_bin[hit[0]], 'via_binary': hit[0]}
+    if src in ready:
+        return {'ready_built': ready[src]['version']}
+    return None
 flags = ['-a', {{ debian.host_arch | tojson }}, '-P', {{ debian.profiles | tojson }}, '--no-install-recommends']
 snap = {{ debian.snapshot_date | tojson }}
 lines = [f'deb [arch=amd64 check-valid-until=no] https://snapshot.debian.org/archive/debian/{snap}/ trixie trixie-updates main',
@@ -104,9 +122,10 @@ while pending:
     src = pending.pop(0)
     if src in plan:
         continue
-    if src in heavy:                              # a toolchain tail is a decision, not a build to discover
+    proof = proof_of(src)
+    if src in heavy and not proof:                              # a toolchain tail is a decision, not a build to discover
         plan[src] = {'status': 'heavy', 'depth': depth[src]}; print(f'BKC: {src} heavy (not expanded)', flush=True); continue
-    if depth[src] > max_depth:
+    if depth[src] > max_depth and not proof:
         plan[src] = {'status': 'beyond-depth', 'depth': depth[src]}; print(f'BKC: {src} beyond depth {max_depth}', flush=True); continue
     if src in older:                              # probe the pinned older source itself, not trixie's
         older_dsc[src] = older_dsc.get(src) or fetch_dsc(src)
@@ -118,7 +137,7 @@ while pending:
         plan[src] = {'status': 'no-source'}; continue
     producers = sorted(missing_sources(out, src) - {src}) if r.returncode else []
     status = 'ready' if r.returncode == 0 else 'needs-annotations' if not producers and src in annotations else 'needs-producers'
-    plan[src] = {'status': status, 'producers': producers, 'annotate_native': sorted(annotations.get(src, ())), 'depth': depth[src],
+    plan[src] = {'status': status, 'producers': producers, 'annotate_native': sorted(annotations.get(src, ())), 'depth': depth[src], 'proof': proof,
                  'uncle_bob': sorted(d for d in os.listdir('/uncle-bob') if d.startswith(src + '-'))}
     if r.returncode == 0:
         available |= set(re.findall(r'^Inst (\S+)', r.stdout, re.M))
@@ -126,7 +145,8 @@ while pending:
         edges.setdefault(src, []).append(p)
         if p not in plan and p not in pending:
             pending.append(p); depth[p] = depth[src] + 1
-    print(f"BKC: {src} {plan[src]['status']} {' '.join(producers)}", flush=True)
+    tag = f" [uncle-bob {proof['uncle_bob']}]" if proof and 'uncle_bob' in proof else ' [ready-built]' if proof else ' [unproven]'
+    print(f"BKC: {src} {plan[src]['status']}{tag} {' '.join(producers)}", flush=True)
 
 already = sorted(t for t in targets if t in ready and not {{ inputs.get('rebuild_targets', '') | tojson }})
 producers_to_build = sorted(s for s, v in plan.items() if s not in targets and v['status'] in ('ready', 'needs-annotations', 'needs-producers'))
@@ -141,7 +161,8 @@ if not producers_to_build and any(v['status'] == 'needs-producers' for v in plan
     failures.append('sources need producers but no producer is planned')
 if multiarch_gaps: failures.append('host packages depend on native-only packages (Multi-Arch metadata): ' + ', '.join(f'{b}<{",".join(sorted(v))}' for b, v in sorted(multiarch_gaps.items())[:15]))
 if deep: failures.append(f'closure deeper than {max_depth}: ' + ', '.join(deep[:20]))
-if len(producers_to_build) > max_build: failures.append(f'{len(producers_to_build)} producers > max_build_set {max_build}')
+unproven = [s for s in producers_to_build if not plan[s].get('proof')]
+if len(unproven) > max_build: failures.append(f'{len(unproven)} unproven producers > max_build_set {max_build}: ' + ', '.join(unproven[:20]))
 fetch = {}
 if not failures:                                 # sources only for a plan that will be built
     os.makedirs('/work/sources', exist_ok=True)
@@ -159,6 +180,8 @@ bad = [s for s, rc in fetch.items() if rc]
 if bad: failures.append('source fetch failed: ' + ', '.join(bad))
 print(json.dumps({'contract_ok': not failures, 'contract_failures': failures,
                   'summary': {'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build,
+                              'proven': {s: plan[s]['proof'] for s in producers_to_build + targets_to_build if plan[s].get('proof')},
+                              'unproven': sorted(s for s in producers_to_build + targets_to_build if not plan[s].get('proof')),
                               'targets_already_built': already, 'beyond_depth': deep,
                               'native_annotations': {k: sorted(v) for k, v in annotations.items()},
                               'multiarch_gaps': {k: sorted(v) for k, v in multiarch_gaps.items()}, 'ready_now': sorted(s for s, v in plan.items() if v['status'] == 'ready'),
