@@ -1,10 +1,26 @@
 # Runs inside the side-apt container. apt is the resolver sbuild uses; its answers are the plan.
-import json, os, re, subprocess
+import json, os, re, subprocess, hashlib, urllib.request
 targets = {{ lanes[lane].targets | tojson }}
 heavy = set({{ heavy_sources | tojson }})
 max_depth = int({{ inputs.get('max_depth', plan_limits.max_depth) | tojson }})
 max_build = int({{ inputs.get('max_build_set', plan_limits.max_build_set) | tojson }})
 ready = json.load(open('/rb/manifest.json'))
+older = {{ proof.older_sources | tojson }}          # built proof: older Debian sources the legacy SPE desktop shipped
+older_of = {b: src for src, o in older.items() for b in o['binaries']}
+os.makedirs('/work/sources', exist_ok=True)
+def fetch_dsc(src):
+    # the pinned .dsc and every file it lists, checked against the dictionary's sha1 and the dsc's sha256 lines
+    url = older[src]['dsc']; base = url.rsplit('/', 1)[0]
+    dsc = urllib.request.urlopen(url, timeout=120).read()
+    assert hashlib.sha1(dsc).hexdigest() == older[src]['sha1'], f'{src}: dsc sha1 mismatch'
+    name = url.rsplit('/', 1)[1]; open(f'/work/sources/{name}', 'wb').write(dsc)
+    block = dsc.decode().split('Checksums-Sha256:')[1].split('\n\n')[0]
+    for sha, size, fn in re.findall(r'^ (\S+) (\d+) (\S+)$', block, re.M):
+        data = urllib.request.urlopen(f'{base}/{fn}', timeout=600).read()
+        assert hashlib.sha256(data).hexdigest() == sha, f'{src}: {fn} sha256 mismatch'
+        open(f'/work/sources/{fn}', 'wb').write(data)
+    return f'/work/sources/{name}'
+older_dsc = {}
 flags = ['-a', {{ debian.host_arch | tojson }}, '-P', {{ debian.profiles | tojson }}, '--no-install-recommends']
 snap = {{ debian.snapshot_date | tojson }}
 lines = [f'deb [arch=amd64 check-valid-until=no] https://snapshot.debian.org/archive/debian/{snap}/ trixie trixie-updates main',
@@ -43,10 +59,15 @@ def native_only(binary):
     # Architecture: all without Multi-Arch: foreign can never be a host package: :native is the fix.
     # Anything arch-any (M-A same libraries above all) is a producer the lane has to build. (run fcea4af6
     # classified 16 M-A same -dev packages as annotations and went green with zero producers.)
+    # A build tool (arch-any, no Multi-Arch, not a library or -dev: rustc, cargo, cargo-c, nasm) is native too.
     r = sh('apt-cache', 'show', '--no-all-versions', binary + ':amd64')
     arch = re.search(r'^Architecture: (\S+)', r.stdout, re.M)
     ma = re.search(r'^Multi-Arch: (\S+)', r.stdout, re.M)
-    return bool(arch and arch.group(1) == 'all' and not (ma and ma.group(1) == 'foreign'))
+    if not arch or (ma and ma.group(1) == 'foreign'):
+        return False
+    if arch.group(1) == 'all':
+        return True
+    return not ma and not binary.startswith('lib') and not binary.endswith('-dev')
 provided = set({{ factory.provided_binaries | tojson }})
 plan, edges, unknown, seen_bins, available = {}, {}, {}, {}, set()
 annotations, multiarch_gaps = {}, {}
@@ -69,6 +90,8 @@ def missing_sources(out, who, via=None):
         if has_candidate(binary, arch):          # exists but its own deps fail: look one level down
             r = sh('apt-get', '-s', *flags, 'install', f'{binary}:{arch or {{ debian.host_arch | tojson }}}')
             seen_bins[key] = missing_sources(r.stdout + r.stderr, who, via=binary)
+        elif binary in older_of:                # built proof: the older standalone source produces it
+            seen_bins[key] = {older_of[binary]}
         else:
             src = source_of(binary)
             if src is None:
@@ -85,7 +108,11 @@ while pending:
         plan[src] = {'status': 'heavy', 'depth': depth[src]}; print(f'BKC: {src} heavy (not expanded)', flush=True); continue
     if depth[src] > max_depth:
         plan[src] = {'status': 'beyond-depth', 'depth': depth[src]}; print(f'BKC: {src} beyond depth {max_depth}', flush=True); continue
-    r = sh('apt-get', '-s', *flags, 'build-dep', src)
+    if src in older:                              # probe the pinned older source itself, not trixie's
+        older_dsc[src] = older_dsc.get(src) or fetch_dsc(src)
+        r = sh('apt-get', '-s', *flags, 'build-dep', older_dsc[src])
+    else:
+        r = sh('apt-get', '-s', *flags, 'build-dep', src)
     out = r.stdout + r.stderr
     if 'Unable to find a source package' in out or 'Unable to locate' in out:
         plan[src] = {'status': 'no-source'}; continue
@@ -118,10 +145,11 @@ if len(producers_to_build) > max_build: failures.append(f'{len(producers_to_buil
 fetch = {}
 if not failures:                                 # sources only for a plan that will be built
     os.makedirs('/work/sources', exist_ok=True)
-    fetch = {s: subprocess.run(['apt-get', 'source', '--download-only', s], cwd='/work/sources',
+    fetch = {s: 0 if s in older_dsc else subprocess.run(['apt-get', 'source', '--download-only', s], cwd='/work/sources',
                                capture_output=True, text=True).returncode for s in to_build}
 json.dump({'plan': plan, 'edges': edges, 'unknown_binaries': unknown, 'heavy_tails': tails,
            'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build, 'targets_already_built': already,
+           'older_sources': {s: older[s]['dsc'] for s in older_dsc},
            'native_annotations': {k: sorted(v) for k, v in annotations.items()},
            'multiarch_gaps': {k: sorted(v) for k, v in multiarch_gaps.items()},
            'available_build_deps': sorted(available), 'source_fetch_rc': fetch}, open('/work/plan.json', 'w'), indent=1)

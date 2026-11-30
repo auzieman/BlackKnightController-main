@@ -34,11 +34,14 @@ PY
   fi
   dpkg-source -b tree && rm -rf tree && dsc=$(ls -t ${src}_*.dsc | head -1)
 fi
-echo "BKC: $src building $dsc"
+# built-proof extra build-deps (e.g. the qualified SPE rust for librsvg), from the dictionary
+add_depends=""
+{% for s, deps in proof.add_depends.items() %}[ "$src" = {{ s | tojson }} ] && add_depends="{% for d in deps %}--add-depends={{ d }} {% endfor %}"
+{% endfor %}echo "BKC: $src building $dsc $add_depends"
 if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" \
   sbuild --chroot-mode=unshare --chroot={{ factory.chroot }} --dist={{ debian.dist }} \
   --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ debian.profiles }} \
-  --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
+  $add_depends --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
   --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-lane-tools/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-sdk-packages ./' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-known-good {{ known_good.suite }} main' \

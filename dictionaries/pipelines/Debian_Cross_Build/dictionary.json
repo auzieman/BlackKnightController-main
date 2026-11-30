@@ -67,12 +67,25 @@
           "tabor-spe-libstdc++6_14.2.0+spe1_powerpcspe.deb"
         ],
         "packages_sha256": "270ffd78cd943c1997f7a865f253abdedbf95ee9e7f0438a0ff32ab7247d75f1"
+      },
+      "rust-spe": {
+        "from": "/srv/data1/tabor-build/linux-live-001/work/rust-web-spe-cross-package-20261125-001",
+        "why": "qualified SPE rust: powerpc-unknown-linux-gnuspe std rlibs + wrapper for Debian rustc-web/cargo-web 1.96 (Provides rustc, cargo); the Firefox ESR toolchain",
+        "debs": [
+          "tabor-rust-web-spe-cross_1.96.0+spe1_all.deb"
+        ],
+        "packages_sha256": "38a54100292a4ca498b365709a863fb33dcaea97487afaeb7dba283eb14eb212"
       }
     },
     "board_pins": {
       "from": "board 192.168.1.249 dpkg-query ii (2026-11-30)",
       "path": "known-good/board-dpkg.txt",
       "sha256": "465a9a2821278808d46f08d105b49b49d848579e2fc75ea014c3a5ebaf6c6bfb"
+    },
+    "uncle_bob": {
+      "path": "known-good/uncle-bob-dpkg-status",
+      "sha256": "fccaf7b29dac30b0fb122352ab175769b2ba8b1e0448372fed05c8a04441534f",
+      "from": "Tabor_debian_8_powerpcspe_5.img /var/lib/dpkg/status (Debian 8 SPE, 1468 packages): the built proof of the legacy desktop"
     }
   },
   "lane_root": "/srv/data1/tabor-lanes",
@@ -158,5 +171,36 @@
     "timeout": 300,
     "log_tail_lines": 160,
     "policy": "receipts-and-logs-only-no-secrets; advisory, never mutates"
+  },
+  "proof": {
+    "older_sources": {
+      "tdb": {
+        "dsc": "https://snapshot.debian.org/archive/debian/20240814T143527Z/pool/main/t/tdb/tdb_1.4.12-1.dsc",
+        "sha1": "93c3ca260bf059df9be0ff1d290ab93432574aa5",
+        "binaries": [
+          "libtdb-dev",
+          "libtdb1",
+          "python3-tdb",
+          "tdb-tools"
+        ],
+        "evidence": "Uncle Bob built tdb as its own source (libtdb1 1.3.4 powerpcspe); trixie folds tdb into samba (mingw). Last standalone Debian tdb."
+      },
+      "zenity": {
+        "dsc": "https://snapshot.debian.org/archive/debian/20230811T092157Z/pool/main/z/zenity/zenity_3.44.2-1.dsc",
+        "sha1": "912c55313b139f62b1caff7fb1be233fce13b7b6",
+        "binaries": [
+          "zenity",
+          "zenity-common"
+        ],
+        "evidence": "Uncle Bob shipped GTK3 zenity 3.14 with MATE 1.8; trixie zenity 4.x pulls libadwaita/gtk4/appstream/Qt. Last GTK3 Debian zenity."
+      }
+    },
+    "add_depends": {
+      "librsvg": [
+        "tabor-rust-web-spe-cross",
+        "rustc-web",
+        "cargo-web"
+      ]
+    }
   }
 }

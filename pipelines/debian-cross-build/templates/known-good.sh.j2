@@ -20,3 +20,7 @@ pins={{ lane_root }}/{{ known_good.board_pins.path }}
 got=$(sha256sum "$pins" | cut -d' ' -f1)
 [ "$got" = "{{ known_good.board_pins.sha256 }}" ] || { echo "BKC: board pins $got != {{ known_good.board_pins.sha256 }} ({{ known_good.board_pins.from }})"; exit 1; }
 echo "BKC: board pins ok $(wc -l < "$pins") installed packages ({{ known_good.board_pins.from }})"
+ub={{ lane_root }}/{{ known_good.uncle_bob.path }}
+got=$(sha256sum "$ub" | cut -d' ' -f1)
+[ "$got" = "{{ known_good.uncle_bob.sha256 }}" ] || { echo "BKC: uncle bob status $got != {{ known_good.uncle_bob.sha256 }}"; exit 1; }
+echo "BKC: uncle bob ok $(grep -c '^Package:' "$ub") packages ({{ known_good.uncle_bob.from }})"
