@@ -6,7 +6,7 @@ Renders every step of every stage exactly as deliver.py would (StrictUndefined, 
 run inputs) and syntax-checks the result: .py with py_compile, .sh with sh -n. Nothing runs and
 nothing is delivered. Exit 1 when any step fails to render or check.
 """
-import json, subprocess, sys, tempfile
+import ast, json, subprocess, sys, tempfile
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
@@ -33,6 +33,10 @@ for stage in executor['stage_plan']:
                  ['sh', '-n', str(f)] if target.endswith('.sh') else None)
         r = subprocess.run(check, capture_output=True, text=True) if check else None
         ok = r is None or r.returncode == 0
+        if ok and target.endswith('.py'):    # JSON literals rendered into Python are runtime NameErrors (run 1527bb04)
+            names = {n.id for n in ast.walk(ast.parse(body)) if isinstance(n, ast.Name)} & {'true', 'false', 'null'}
+            if names:
+                ok, r = False, subprocess.CompletedProcess([], 1, '', f'JSON literal used as a Python name: {sorted(names)}')
         bad += not ok
         print(f'{"ok  " if ok else "FAIL"} {stage["name"]}[{i}] {target} {args or ""}{"" if ok else " " + r.stderr[:300]}')
 print(f'rendered into {out}; {bad} failing')

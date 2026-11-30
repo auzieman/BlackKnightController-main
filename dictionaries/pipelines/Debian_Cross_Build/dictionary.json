@@ -151,7 +151,8 @@
         "webkit"
       ],
       "heavy_decisions": {},
-      "why": "MATE and WebKit resolved as one plan: shared producers built once, independent branches in parallel"
+      "why": "MATE and WebKit resolved as one plan: shared producers built once, independent branches in parallel; chain: one unproven WebKit tail (llvm-19, postgresql, boost1.83 in cb3d31f2) must not hold back all of MATE",
+      "chain": true
     },
     "base-libs": {
       "targets_from": "uncle-bob",

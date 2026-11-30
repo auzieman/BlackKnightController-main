@@ -2,13 +2,13 @@
 import json, os, re, subprocess, hashlib, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 targets = {{ lane_targets }}
-lane_cfg = {{ lanes[lane] | tojson }}
+lane_cfg = json.loads({{ lanes[lane] | tojson | tojson }})   # JSON objects via json.loads: true/false/null
 chain = bool(lane_cfg.get('chain'))                # base lanes: build all that can build, set the rest aside
 heavy = set({{ heavy_sources | tojson }})
 max_depth = int({{ inputs.get('max_depth', plan_limits.max_depth) | tojson }})
 max_build = int({{ inputs.get('max_build_set', plan_limits.max_build_set) | tojson }})
 ready = json.load(open('/rb/manifest.json'))
-older = {{ proof.older_sources | tojson }}          # built proof: older Debian sources the legacy SPE desktop shipped
+older = json.loads({{ proof.older_sources | tojson | tojson }})          # built proof: older Debian sources the legacy SPE desktop shipped
 older_of = {b: src for src, o in older.items() for b in o['binaries']}
 os.makedirs('/work/sources', exist_ok=True)
 def fetch_dsc(src):
@@ -102,7 +102,7 @@ superseded, derived_done = {}, []
 if lane_cfg.get('targets_from') == 'uncle-bob':
     # The base is what the legacy SPE desktop installed: its arch-specific sources, mapped to trixie
     # (same source; else the alias table; else the trixie source of the same binary or its t64 rename).
-    aliases = {{ uncle_bob_aliases | tojson }}
+    aliases = json.loads({{ uncle_bob_aliases | tojson | tojson }})
     base_exclude = set({{ base_exclude.sources | tojson }})
     by_src = {}
     for block in open('/kg/uncle-bob-dpkg-status').read().split('\n\n'):
