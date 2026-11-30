@@ -11,7 +11,8 @@
     "host_arch": "powerpcspe",
     "profiles": "cross,nocheck,nodoc",
     "snapshot": "https://snapshot.debian.org/archive/debian/20261102T220000Z/dists/trixie/main",
-    "metadata_cache": "/srv/data1/tabor-build/scratch-closure-workstation-002"
+    "metadata_cache": "/srv/data1/tabor-build/scratch-closure-workstation-002",
+    "archive_url": "https://snapshot.debian.org/archive/debian/20261102T220000Z"
   },
   "factory": {
     "root": "/srv/data1/tabor-build/linux-live-001",
@@ -84,5 +85,8 @@
       ],
       "heavy_decisions": {}
     }
-  }
+  },
+  "build_user": "owner",
+  "jobs": 4,
+  "concurrency": 2
 }

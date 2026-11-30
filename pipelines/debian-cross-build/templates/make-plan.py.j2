@@ -1,0 +1,14 @@
+# Render the complete plan into one Makefile: each source depends on the sources that produce its build-deps.
+import json
+c = json.load(open('{{ lane_root }}/{{ lane }}/plan/closure.json'))
+deps = {s: set() for s in c['closure']}
+for producer, info in c['closure'].items():
+    for consumer in info['needed_by']:
+        if consumer in deps:
+            deps[consumer].add(producer)
+with open('{{ lane_root }}/{{ lane }}/plan/Makefile', 'w') as m:
+    m.write('B = {{ lane_root }}/{{ lane }}/builds\nall: ' + ' '.join(f'$(B)/{s}/done' for s in sorted(deps)) + '\n')
+    for s, pre in sorted(deps.items()):
+        m.write(f'$(B)/{s}/done: ' + ' '.join(f'$(B)/{p}/done' for p in sorted(pre)) + '\n')
+        m.write(f'\tsh {{ run_dir }}/build-one.sh {s} && touch $@\n')
+print(json.dumps({'contract_ok': True, 'contract_failures': [], 'summary': {'sources': len(deps), 'edges': sum(map(len, deps.values()))}}))

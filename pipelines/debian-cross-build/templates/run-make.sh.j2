@@ -1,0 +1,14 @@
+#!/bin/sh
+# Build the whole plan: make orders producers first, -k keeps going past failures, gates hold dep-waits.
+cd {{ lane_root }}/{{ lane }}/plan
+make -k -j{{ concurrency }} -f Makefile all || true
+b={{ lane_root }}/{{ lane }}/builds
+python3 - "$b" <<'PY'
+import json, sys, pathlib
+b = pathlib.Path(sys.argv[1])
+done = sorted(p.parent.name for p in b.glob('*/done'))
+wait = sorted(p.parent.name for p in b.glob('*/dep-wait'))
+failed = sorted(p.parent.name for p in b.glob('*/sbuild.out') if not (p.parent / 'done').exists() and not (p.parent / 'dep-wait').exists())
+print(json.dumps({'contract_ok': not failed, 'contract_failures': [f'build failed: {s}' for s in failed],
+                  'summary': {'built': done, 'dep_wait': wait, 'failed': failed}}, indent=1))
+PY

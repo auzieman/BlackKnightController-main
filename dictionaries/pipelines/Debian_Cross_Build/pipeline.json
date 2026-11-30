@@ -3,11 +3,23 @@
   "id": "debian-cross-build",
   "workflow": "debian-cross-build",
   "name": "Debian cross build lane (plan deps, patch, sbuild, publish)",
-  "status": "deps-stage",
+  "status": "deps-and-build",
   "resource_class": "slow",
   "inputs": {
-    "lane": {"required": true, "description": "Key under lanes (mate, webkit, ...)"}
+    "lane": {
+      "required": true,
+      "description": "Key under lanes (mate, webkit, ...)"
+    }
   },
-  "stages": [{"id": "deps", "action": "debian.closure.plan"}],
+  "stages": [
+    {
+      "id": "deps",
+      "action": "debian.closure.plan"
+    },
+    {
+      "id": "build",
+      "action": "debian.sbuild.make"
+    }
+  ],
   "repo": "tabor-linux-forge"
 }

@@ -23,8 +23,19 @@
           "RUN_DIR": "{{ run_dir }}",
           "ARGS": [
             "dose-distcheck",
-            "dose-builddebcheck"
+            "dose-builddebcheck",
+            "reprepro",
+            "devscripts",
+            "dctrl-tools",
+            "quilt"
           ]
+        },
+        {
+          "IN_FILE": "templates/repo-init.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/repo-init.sh",
+          "RUN_SCRIPT": true,
+          "SHELL": "/bin/sh",
+          "RUN_DIR": "/"
         },
         {
           "IN_FILE": "templates/targets.json.j2",
@@ -55,7 +66,48 @@
           "CAPTURE": "json"
         }
       ]
+    },
+    {
+      "name": "build",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build build",
+      "timeout": 86400,
+      "active": "Building the plan in dependency order (gate, dget, quilt, sbuild, reprepro include)",
+      "complete": "Every planned source built and published to the lane repository",
+      "templates": [
+        {
+          "IN_FILE": "templates/debcrossgen-gi.sh",
+          "OUT_FILE": "{{ lane_root }}/tools/debcrossgen-gi.sh",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/sbuild.conf.j2",
+          "OUT_FILE": "{{ lane_root }}/{{ lane }}/sbuild.conf",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/build-one.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/build-one.sh",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/make-plan.py.j2",
+          "OUT_FILE": "{{ run_dir }}/make-plan.py",
+          "RUN_SCRIPT": true,
+          "SHELL": "python3",
+          "RUN_DIR": "{{ run_dir }}",
+          "CAPTURE": "json"
+        },
+        {
+          "IN_FILE": "templates/run-make.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/run-make.sh",
+          "RUN_SCRIPT": true,
+          "SHELL": "/bin/sh",
+          "RUN_DIR": "{{ run_dir }}",
+          "CAPTURE": "json"
+        }
+      ]
     }
   ],
-  "complete_message": "Lane dependency plan recorded; no package built in this stage."
+  "complete_message": "Lane planned and built; packages published to the lane repository."
 }

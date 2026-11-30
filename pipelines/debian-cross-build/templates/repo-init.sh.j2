@@ -1,0 +1,13 @@
+#!/bin/sh
+# One reprepro repository for every lane: exactly one version per package.
+set -eu
+mkdir -p {{ lane_root }}/repo/conf {{ lane_root }}/tmp {{ lane_root }}/tools {{ lane_root }}/{{ lane }}/plan {{ lane_root }}/{{ lane }}/builds
+[ -f {{ lane_root }}/repo/conf/distributions ] || cat > {{ lane_root }}/repo/conf/distributions <<CONF
+Codename: tabor-lane
+Architectures: {{ debian.host_arch }} all source
+Components: main
+Description: Tabor lane builds (reprepro, one version per package)
+CONF
+reprepro -b {{ lane_root }}/repo export tabor-lane
+chown -R {{ build_user }} {{ lane_root }}
+echo "BKC: repo $(grep -c '^Package:' {{ lane_root }}/repo/dists/tabor-lane/main/binary-{{ debian.host_arch }}/Packages || true) packages"

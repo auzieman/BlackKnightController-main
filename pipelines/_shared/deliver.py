@@ -13,7 +13,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 sys.path.insert(0, '/app')
-from services.automation_runs import update_run
+from services.automation_runs import append_event, update_run
 from services.pipeline_catalog import pipeline_by_id, resolve_pipeline_dictionary
 
 pipeline_id, stage_name = sys.argv[1], sys.argv[2]
@@ -49,18 +49,28 @@ for i, step in enumerate(stage['templates']):
     subprocess.run(ssh + [f'mkdir -p $(dirname {q}) && cat > {q} && chmod {mode} {q}'],
                    input=content, check=True, timeout=120)
     if not step.get('RUN_SCRIPT'):
-        print(f'delivered {out} ({mode})', flush=True)
+        append_event(run, 'info', stage_name, f'step {i}: delivered {out} ({mode})')
         continue
     args = ' '.join(shlex.quote(render(a)) for a in step.get('ARGS', []))
     redirect = f' > {shlex.quote(render(step["STDOUT"]))}' if step.get('STDOUT') else ''
     command = f'cd {shlex.quote(render(step.get("RUN_DIR", "/")))} && {step.get("SHELL", "/bin/sh")} {q} {args}{redirect}'
-    proc = subprocess.run(ssh + [command], capture_output=True, text=True, timeout=int(stage.get('timeout', 3600)))
-    (artifacts / f'{i:02d}-{Path(out).name}.log').write_text(proc.stdout + '\n--- stderr ---\n' + proc.stderr)
-    print(f'ran {out}: exit {proc.returncode}\n{proc.stdout[-1500:]}{proc.stderr[-1500:]}', flush=True)
+    append_event(run, 'info', stage_name, f'step {i}: running {Path(out).name} {args}'.strip())
+    log = (artifacts / f'{i:02d}-{Path(out).name}.log').open('w')
+    proc = subprocess.Popen(ssh + [command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    lines, batch = [], []
+    for line in proc.stdout:
+        log.write(line); lines.append(line); batch.append(line)
+        if len(batch) >= 20 or line.startswith(('BKC:', 'E:', 'ERROR')):
+            append_event(run, 'info', stage_name, ''.join(batch)[-3000:]); batch = []
+    proc.wait(); log.close()
+    if batch:
+        append_event(run, 'info', stage_name, ''.join(batch)[-3000:])
+    proc.stdout = ''.join(lines)
+    append_event(run, 'info' if proc.returncode == 0 else 'error', stage_name, f'step {i}: {Path(out).name} exit {proc.returncode}')
     if proc.returncode:
         raise SystemExit(f'step {i} ({src}) failed with exit {proc.returncode}')
     if step.get('CAPTURE') == 'json':
-        result = json.loads(proc.stdout)
+        result = json.loads(proc.stdout[proc.stdout.index('{'):])
         (artifacts / 'result.json').write_text(json.dumps(result, indent=1) + '\n')
 
 update_run(run, lambda r: r.setdefault('artifacts', {}).update({stage_name: str(artifacts)}))
