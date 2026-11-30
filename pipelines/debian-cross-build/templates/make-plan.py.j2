@@ -14,8 +14,10 @@ with open('{{ run_dir }}/Makefile', 'w') as m:
         m.write(f'\tsh {{ run_dir }}/build-one.sh {s} && touch $@\n')
 missing = sorted(s for s in build if s not in p['source_fetch_rc'] or p['source_fetch_rc'][s])
 fail = [f'no source fetched for: ' + ', '.join(missing)] if missing else []
-if not build: fail.append('nothing to build')
+lane_complete = not build and p.get('chain')      # a chain lane with nothing left to build is done, not failed
+if not build and not lane_complete: fail.append('nothing to build')
 print(json.dumps({'contract_ok': not fail, 'contract_failures': fail,
                   'summary': {'producers': p['producers_to_build'], 'targets': p['targets_to_build'],
                               'targets_already_built': p['targets_already_built'],
-                              'edges': sum(map(len, deps.values()))}}, indent=1))
+                              'edges': sum(map(len, deps.values())), 'lane_complete': bool(lane_complete),
+                              'blocked': p.get('blocked', {})}}, indent=1))

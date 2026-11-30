@@ -152,6 +152,21 @@
       ],
       "heavy_decisions": {},
       "why": "MATE and WebKit resolved as one plan: shared producers built once, independent branches in parallel"
+    },
+    "base-libs": {
+      "targets_from": "uncle-bob",
+      "layer": "libs",
+      "chain": true,
+      "next_lane": "base-apps",
+      "heavy_decisions": {},
+      "why": "install order: the libs and deps the legacy SPE desktop shipped, built until a pass makes no progress, then base-apps"
+    },
+    "base-apps": {
+      "targets_from": "uncle-bob",
+      "layer": "apps",
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "the applications the legacy SPE desktop shipped, on top of the published base-libs chain"
     }
   },
   "build_user": "owner",
@@ -217,5 +232,54 @@
     "width": "concurrency 8 x jobs 5 = 40",
     "io": "sbuild unshare tmp on /srv/data2 (separate spindle, 1 TB free); receipts and lane repo stay on /srv/data1"
   },
-  "lane_tmp": "/srv/data2/tabor-lane-tmp"
+  "lane_tmp": "/srv/data2/tabor-lane-tmp",
+  "uncle_bob_aliases": {
+    "iceweasel": "firefox-esr",
+    "icedove": "thunderbird",
+    "libav": "ffmpeg",
+    "gstreamer0.10": "gstreamer1.0",
+    "gst-plugins-base0.10": "gst-plugins-base1.0",
+    "gst-plugins-good0.10": "gst-plugins-good1.0",
+    "gnutls26": "gnutls28",
+    "libgcrypt11": "libgcrypt20",
+    "libjpeg8": "libjpeg-turbo",
+    "libjpeg9": "libjpeg-turbo",
+    "libpng": "libpng1.6",
+    "boost1.49": "boost-defaults",
+    "boost1.50": "boost-defaults",
+    "boost1.54": "boost-defaults",
+    "boost1.55": "boost-defaults",
+    "gtk+2.0": "gtk+2.0",
+    "db": "db-defaults",
+    "lcms": "lcms2",
+    "jasper": "-",
+    "gconf": "-",
+    "gnome-vfs": "-",
+    "esound": "-",
+    "libgksu": "-",
+    "gksu": "-"
+  },
+  "base_exclude": {
+    "sources": [
+      "gcc-defaults",
+      "gcc-14",
+      "gcc-13",
+      "binutils",
+      "build-essential",
+      "glibc",
+      "linux",
+      "dpkg",
+      "apt",
+      "debianutils",
+      "base-files",
+      "libtool",
+      "autoconf",
+      "automake-1.17",
+      "make-dfsg",
+      "perl",
+      "python3-defaults",
+      "python3.13"
+    ],
+    "why": "the factory toolchain and base image own these; a base lane never rebuilds them"
+  }
 }

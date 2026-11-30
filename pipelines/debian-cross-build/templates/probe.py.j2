@@ -2,6 +2,8 @@
 import json, os, re, subprocess, hashlib, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 targets = {{ lane_targets }}
+lane_cfg = {{ lanes[lane] | tojson }}
+chain = bool(lane_cfg.get('chain'))                # base lanes: build all that can build, set the rest aside
 heavy = set({{ heavy_sources | tojson }})
 max_depth = int({{ inputs.get('max_depth', plan_limits.max_depth) | tojson }})
 max_build = int({{ inputs.get('max_build_set', plan_limits.max_build_set) | tojson }})
@@ -96,6 +98,52 @@ def native_only(binary):
         return True
     return not ma and not binary.startswith('lib') and not binary.endswith('-dev')
 provided = set({{ factory.provided_binaries | tojson }})
+superseded, derived_done = {}, []
+if lane_cfg.get('targets_from') == 'uncle-bob':
+    # The base is what the legacy SPE desktop installed: its arch-specific sources, mapped to trixie
+    # (same source; else the alias table; else the trixie source of the same binary or its t64 rename).
+    aliases = {{ uncle_bob_aliases | tojson }}
+    base_exclude = set({{ base_exclude.sources | tojson }})
+    by_src = {}
+    for block in open('/kg/uncle-bob-dpkg-status').read().split('\n\n'):
+        f = dict(re.findall(r'^([A-Za-z-]+): (.*)$', block, re.M))
+        if 'Package' in f and f.get('Status', '').endswith(' installed') and f.get('Architecture') != 'all':
+            by_src.setdefault((f.get('Source') or f['Package']).split()[0], set()).add(f['Package'])
+    layer = lane_cfg.get('layer', 'all')
+    def is_lib(bins):
+        return any(b.startswith('lib') or b.endswith('-dev') for b in bins)
+    def trixie_source(ub, bins):
+        if ub in aliases:
+            return aliases[ub]
+        if sh('apt-cache', 'showsrc', '--only-source', ub).stdout:
+            return ub
+        for b in sorted(bins):
+            for cand in (b, b + 't64'):
+                m = re.search(r'^Source: (\S+)', sh('apt-cache', 'show', '--no-all-versions', cand + ':amd64').stdout, re.M)
+                if m:
+                    return m.group(1)
+                if sh('apt-cache', 'show', '--no-all-versions', cand + ':amd64').stdout:
+                    return cand
+        return None
+    def built_in_view(src):
+        pl = re.search(r'^Package-List:\n((?: .*\n)+)', sh('apt-cache', 'showsrc', '--only-source', src).stdout, re.M)
+        arch_bins = [l.split()[0] for l in (pl.group(1).splitlines() if pl else []) if 'arch=all' not in l and not l.split()[0].endswith('-udeb')]
+        return bool(arch_bins) and any(has_candidate(b, None) for b in arch_bins)
+    derived = set()
+    for ub, bins in sorted(by_src.items()):
+        if (layer == 'libs') != is_lib(bins) and layer != 'all':
+            continue
+        t = trixie_source(ub, bins)
+        if t is None or t == '-':
+            superseded[ub] = sorted(bins)[:5]; continue
+        if t in base_exclude:
+            superseded[ub] = ['factory owns: ' + t]; continue
+        if t in heavy and t not in ub_src:
+            superseded[ub] = ['heavy: ' + t]; continue
+        derived.add(t)
+    derived_done = sorted(t for t in derived if built_in_view(t))
+    targets = sorted(derived - set(derived_done))
+    print(f'BKC: base {layer}: {len(by_src)} uncle bob sources, {len(derived)} trixie sources, {len(derived_done)} already built, {len(targets)} to build, {len(superseded)} superseded', flush=True)
 plan, edges, unknown, seen_bins, available = {}, {}, {}, {}, set()
 annotations, multiarch_gaps = {}, {}
 pending, depth = list(targets), {t: 0 for t in targets}
@@ -178,26 +226,56 @@ if not producers_to_build and any(v['status'] == 'needs-producers' for v in plan
     failures.append('sources need producers but no producer is planned')
 if multiarch_gaps: failures.append('host packages depend on native-only packages (Multi-Arch metadata): ' + ', '.join(f'{b}<{",".join(sorted(v))}' for b, v in sorted(multiarch_gaps.items())[:15]))
 if deep: failures.append(f'closure deeper than {max_depth}: ' + ', '.join(deep[:20]))
+blocked = {}
+if chain:
+    # fall-through: whatever depends on an unbuildable node is set aside; everything else builds now
+    bad = {s: v['status'] for s, v in plan.items() if v['status'] in ('heavy', 'beyond-depth', 'no-source')}
+    for b, who in unknown.items():
+        for w in who:
+            bad.setdefault(w, f'no source for {b}')
+    blocked = dict(bad)
+    changed = True
+    while changed:
+        changed = False
+        for c, ps in edges.items():
+            if c not in blocked and any(p in blocked for p in ps):
+                blocked[c] = 'needs ' + ','.join(sorted(p for p in ps if p in blocked)); changed = True
+    producers_to_build = [s for s in producers_to_build if s not in blocked]
+    targets_to_build = [s for s in targets_to_build if s not in blocked]
+    to_build = producers_to_build + targets_to_build
+    failures = [f for f in failures if f.startswith('annotations that are not arch:all')]   # bug guards stay hard
 unproven = [s for s in producers_to_build if not plan[s].get('proof')]
-if len(unproven) > max_build: failures.append(f'{len(unproven)} unproven producers > max_build_set {max_build}: ' + ', '.join(unproven[:20]))
+if len(unproven) > max_build and not chain: failures.append(f'{len(unproven)} unproven producers > max_build_set {max_build}: ' + ', '.join(unproven[:20]))
 fetch = {}
 if not failures:                                 # sources only for a plan that will be built
     os.makedirs('/work/sources', exist_ok=True)
     fetch = {s: 0 if s in older_dsc else subprocess.run(['apt-get', 'source', '--download-only', s], cwd='/work/sources',
                                capture_output=True, text=True).returncode for s in to_build}
 json.dump({'plan': plan, 'edges': edges, 'unknown_binaries': unknown, 'heavy_tails': tails,
-           'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build, 'targets_already_built': already,
+           'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build, 'targets_already_built': already + derived_done,
+           'blocked': blocked, 'superseded': superseded, 'chain': chain,
            'older_sources': {s: older[s]['dsc'] for s in older_dsc},
            'native_annotations': {k: sorted(v) for k, v in annotations.items()},
            'multiarch_gaps': {k: sorted(v) for k, v in multiarch_gaps.items()},
            'available_build_deps': sorted(available), 'source_fetch_rc': fetch}, open('/work/plan.json', 'w'), indent=1)
-if unknown: failures.append(f'{len(unknown)} binaries with no source: ' + ', '.join(sorted(unknown)[:20]))
-if tails: failures.append('heavy sources need a decision: ' + ', '.join(sorted(tails)))
-bad = [s for s, rc in fetch.items() if rc]
-if bad: failures.append('source fetch failed: ' + ', '.join(bad))
+if not chain:
+    if unknown: failures.append(f'{len(unknown)} binaries with no source: ' + ', '.join(sorted(unknown)[:20]))
+    if tails: failures.append('heavy sources need a decision: ' + ', '.join(sorted(tails)))
+    bad = [s for s, rc in fetch.items() if rc]
+    if bad: failures.append('source fetch failed: ' + ', '.join(bad))
+else:                                             # a source that cannot be fetched is set aside, the rest builds
+    for s_, rc in fetch.items():
+        if rc:
+            blocked[s_] = 'source fetch failed'
+    producers_to_build = [x for x in producers_to_build if x not in blocked]
+    targets_to_build = [x for x in targets_to_build if x not in blocked]
+    plan_doc = json.load(open('/work/plan.json'))
+    plan_doc.update(producers_to_build=producers_to_build, targets_to_build=targets_to_build, blocked=blocked)
+    json.dump(plan_doc, open('/work/plan.json', 'w'), indent=1)
 print(json.dumps({'contract_ok': not failures, 'contract_failures': failures,
                   'summary': {'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build,
                               'proven': {s: plan[s]['proof'] for s in producers_to_build + targets_to_build if plan[s].get('proof')},
+                              'chain': chain, 'blocked': blocked, 'superseded': superseded, 'base_already_built': len(derived_done),
                               'unproven': sorted(s for s in producers_to_build + targets_to_build if not plan[s].get('proof')),
                               'targets_already_built': already, 'beyond_depth': deep,
                               'native_annotations': {k: sorted(v) for k, v in annotations.items()},

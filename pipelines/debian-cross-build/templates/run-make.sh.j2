@@ -21,7 +21,10 @@ tri = {s: json.loads((b / s / 'triage.json').read_text()) for s in bad if (b / s
 classes = {}
 for s, t in tri.items():
     classes.setdefault(t.get('class', t.get('status')), []).append(s)
-print(json.dumps({'contract_ok': not bad, 'contract_failures': [f'{s}: {v}' for s, v in sorted(bad.items())],
+built = sorted(s for s, v in st.items() if v == 'built')
+# a chain pass passes on progress (make -k already kept going; every failure is triaged), never on zero progress
+ok = (bool(built) or not want) if plan.get('chain') else not bad
+print(json.dumps({'contract_ok': ok, 'contract_failures': [] if ok else [f'{s}: {v}' for s, v in sorted(bad.items())] or ['no progress'],
                   'summary': {'goal': goal, 'built': sorted(s for s, v in st.items() if v == 'built'), 'not_built': bad,
                               'triage_by_class': classes, 'triage': {s: {k: t.get(k) for k in ('class', 'smallest_fix', 'fix_kind', 'confidence')} for s, t in tri.items()}}}, indent=1))
 PY
