@@ -40,9 +40,13 @@ def has_candidate(binary, arch):
     return bool(m and m.group(1) != '(none)')
 
 def native_only(binary):
-    # an amd64 candidate but none for the host: a build tool or an arch:all package without M-A foreign
+    # Architecture: all without Multi-Arch: foreign can never be a host package: :native is the fix.
+    # Anything arch-any (M-A same libraries above all) is a producer the lane has to build. (run fcea4af6
+    # classified 16 M-A same -dev packages as annotations and went green with zero producers.)
     r = sh('apt-cache', 'show', '--no-all-versions', binary + ':amd64')
-    return bool(r.stdout) and not has_candidate(binary, None)
+    arch = re.search(r'^Architecture: (\S+)', r.stdout, re.M)
+    ma = re.search(r'^Multi-Arch: (\S+)', r.stdout, re.M)
+    return bool(arch and arch.group(1) == 'all' and not (ma and ma.group(1) == 'foreign'))
 provided = set({{ factory.provided_binaries | tojson }})
 plan, edges, unknown, seen_bins, available = {}, {}, {}, {}, set()
 annotations, multiarch_gaps = {}, {}
@@ -104,6 +108,10 @@ to_build = producers_to_build + targets_to_build
 tails = {s: [c for c, ps in edges.items() if s in ps] for s, v in plan.items() if v['status'] == 'heavy'}
 deep = sorted(s for s, v in plan.items() if v['status'] == 'beyond-depth')
 failures = []
+wrong = sorted(b for v in annotations.values() for b in v if not native_only(b))
+if wrong: failures.append('annotations that are not arch:all: ' + ', '.join(wrong))
+if not producers_to_build and any(v['status'] == 'needs-producers' for v in plan.values()):
+    failures.append('sources need producers but no producer is planned')
 if multiarch_gaps: failures.append('host packages depend on native-only packages (Multi-Arch metadata): ' + ', '.join(f'{b}<{",".join(sorted(v))}' for b, v in sorted(multiarch_gaps.items())[:15]))
 if deep: failures.append(f'closure deeper than {max_depth}: ' + ', '.join(deep[:20]))
 if len(producers_to_build) > max_build: failures.append(f'{len(producers_to_build)} producers > max_build_set {max_build}')

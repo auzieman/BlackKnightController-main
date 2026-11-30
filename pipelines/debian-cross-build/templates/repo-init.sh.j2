@@ -1,10 +1,10 @@
 #!/bin/sh
-# One reprepro repository for every lane: exactly one version per package.
+# One reprepro repository for every lane: exactly one version per package. The template owns conf/.
 set -eu
 mkdir -p {{ lane_root }}/repo/conf {{ lane_root }}/tmp {{ lane_root }}/tools {{ lane_root }}/{{ lane }}/builds
-[ -f {{ lane_root }}/repo/conf/distributions ] || cat > {{ lane_root }}/repo/conf/distributions <<CONF
+cat > {{ lane_root }}/repo/conf/distributions <<CONF
 Codename: tabor-lane
-Architectures: {{ debian.host_arch }} all source
+Architectures: {{ debian.host_arch }} source
 Components: main
 Description: Tabor lane builds (reprepro, one version per package)
 CONF
