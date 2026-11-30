@@ -130,10 +130,15 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
         arch_bins = [l.split()[0] for l in (pl.group(1).splitlines() if pl else []) if 'arch=all' not in l and not l.split()[0].endswith('-udeb')]
         return bool(arch_bins) and any(has_candidate(b, None) for b in arch_bins)
     derived = set()
-    for ub, bins in sorted(by_src.items()):
-        if (layer == 'libs') != is_lib(bins) and layer != 'all':
-            continue
-        t = trixie_source(ub, bins)
+    todo = [(ub, bins) for ub, bins in sorted(by_src.items()) if layer == 'all' or (layer == 'libs') == is_lib(bins)]
+    mapped = {}
+    with ThreadPoolExecutor({{ concurrency * 2 }}) as px:   # apt-cache lookups are independent: run them wide
+        for n, (ub, t) in enumerate(zip([u for u, _ in todo], px.map(lambda x: trixie_source(*x), todo)), 1):
+            mapped[ub] = t
+            if n % 50 == 0 or n == len(todo):
+                print(f'BKC: base {layer}: mapped {n}/{len(todo)} uncle bob sources to trixie', flush=True)
+    for ub, bins in todo:
+        t = mapped[ub]
         if t is None or t == '-':
             superseded[ub] = sorted(bins)[:5]; continue
         if t in base_exclude:
@@ -141,7 +146,9 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
         if t in heavy and t not in ub_src:
             superseded[ub] = ['heavy: ' + t]; continue
         derived.add(t)
-    derived_done = sorted(t for t in derived if built_in_view(t))
+    with ThreadPoolExecutor({{ concurrency * 2 }}) as px:
+        done_flags = dict(zip(sorted(derived), px.map(built_in_view, sorted(derived))))
+    derived_done = sorted(t for t, d in done_flags.items() if d)
     targets = sorted(derived - set(derived_done))
     print(f'BKC: base {layer}: {len(by_src)} uncle bob sources, {len(derived)} trixie sources, {len(derived_done)} already built, {len(targets)} to build, {len(superseded)} superseded', flush=True)
 plan, edges, unknown, seen_bins, available = {}, {}, {}, {}, set()
