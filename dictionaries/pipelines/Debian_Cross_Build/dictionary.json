@@ -20,7 +20,13 @@
     "chroot": "/srv/data1/tabor-build/linux-live-001/work/gcc14-shared-buildd-20261113-008/trixie-amd64.tar",
     "sdk_dir": "/srv/data1/tabor-shared-sdk/26ffb70b80ed99a56a5a8f091efb40162d61786ed00a0e138dea90228c746f3f/usr/lib/tabor-spe-toolchain",
     "sdk_repo": "/srv/data1/tabor-gcc14-repository-20261113-005",
-    "crossbuild_core": "crossbuild-essential-powerpcspe:native (= 1.0+spe12)"
+    "crossbuild_core": "crossbuild-essential-powerpcspe:native (= 1.0+spe12)",
+    "provided_binaries": [
+      "gcc-powerpc-linux-gnuspe",
+      "g++-powerpc-linux-gnuspe",
+      "cpp-powerpc-linux-gnuspe",
+      "binutils-powerpc-linux-gnuspe"
+    ]
   },
   "known_good": {
     "archive": "/srv/data1/tabor-build/linux-live-001/archive/snapshots/cumulative-20261127-005",
@@ -47,6 +53,20 @@
       "tabor-runtime-wave-002": {
         "from": "board:/opt/tabor-runtime-wave-002",
         "packages_sha256": "168bb9c1aa4ed429bac6b21561cd6e19e56974e0faa670f89f25980554ed75f7"
+      },
+      "cross-core": {
+        "from": "/srv/data1/tabor-sbuild-repositories/772ebe6acfe277a327b08706b9009f25be02ee4a13fc38d3b49764ea64e0b983",
+        "why": "crossbuild-essential-powerpcspe 1.0+spe12 and the exact set it pins; the factory supplies it to every sbuild through its local repository (glib2.0 receipt workstation-mass-20261120-007)",
+        "debs": [
+          "crossbuild-essential-powerpcspe_1.0+spe12_all.deb",
+          "dh-golang_1.63+spe1_all.deb",
+          "linux-libc-dev_6.12.115-2+spe1_all.deb",
+          "tabor-spe-libatomic-dev_14.2.0+spe1_powerpcspe.deb",
+          "tabor-spe-libatomic1_14.2.0+spe1_powerpcspe.deb",
+          "tabor-spe-libgcc-s1_14.2.0+spe1_powerpcspe.deb",
+          "tabor-spe-libstdc++6_14.2.0+spe1_powerpcspe.deb"
+        ],
+        "packages_sha256": "270ffd78cd943c1997f7a865f253abdedbf95ee9e7f0438a0ff32ab7247d75f1"
       }
     },
     "board_pins": {

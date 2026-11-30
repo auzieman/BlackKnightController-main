@@ -39,18 +39,32 @@ def has_candidate(binary, arch):
     m = re.search(r'Candidate: (\S+)', r.stdout)
     return bool(m and m.group(1) != '(none)')
 
+def native_only(binary):
+    # an amd64 candidate but none for the host: a build tool or an arch:all package without M-A foreign
+    r = sh('apt-cache', 'show', '--no-all-versions', binary + ':amd64')
+    return bool(r.stdout) and not has_candidate(binary, None)
+provided = set({{ factory.provided_binaries | tojson }})
 plan, edges, unknown, seen_bins, available = {}, {}, {}, {}, set()
+annotations, multiarch_gaps = {}, {}
 pending, depth = list(targets), {t: 0 for t in targets}
-def missing_sources(out, who):
+def missing_sources(out, who, via=None):
     found = set()
     for binary, arch, why in unmet(out):
+        if binary in provided:                  # the factory's crossbuild core, not an apt package
+            continue
+        if arch in (None, {{ debian.host_arch | tojson }}) and native_only(binary):
+            if via is None:                     # a direct build-dep: Debian-native fix is a :native annotation
+                annotations.setdefault(who, set()).add(binary)
+            else:                               # a host package's own dependency: its Multi-Arch metadata
+                multiarch_gaps.setdefault(binary, set()).add(via)
+            continue
         key = (binary, arch)
         if key in seen_bins:
             found |= seen_bins[key]; continue
         seen_bins[key] = set()
         if has_candidate(binary, arch):          # exists but its own deps fail: look one level down
             r = sh('apt-get', '-s', *flags, 'install', f'{binary}:{arch or {{ debian.host_arch | tojson }}}')
-            seen_bins[key] = missing_sources(r.stdout + r.stderr, who)
+            seen_bins[key] = missing_sources(r.stdout + r.stderr, who, via=binary)
         else:
             src = source_of(binary)
             if src is None:
@@ -72,7 +86,8 @@ while pending:
     if 'Unable to find a source package' in out or 'Unable to locate' in out:
         plan[src] = {'status': 'no-source'}; continue
     producers = sorted(missing_sources(out, src) - {src}) if r.returncode else []
-    plan[src] = {'status': 'ready' if r.returncode == 0 else 'needs-producers', 'producers': producers, 'depth': depth[src],
+    status = 'ready' if r.returncode == 0 else 'needs-annotations' if not producers and src in annotations else 'needs-producers'
+    plan[src] = {'status': status, 'producers': producers, 'annotate_native': sorted(annotations.get(src, ())), 'depth': depth[src],
                  'uncle_bob': sorted(d for d in os.listdir('/uncle-bob') if d.startswith(src + '-'))}
     if r.returncode == 0:
         available |= set(re.findall(r'^Inst (\S+)', r.stdout, re.M))
@@ -83,12 +98,13 @@ while pending:
     print(f"BKC: {src} {plan[src]['status']} {' '.join(producers)}", flush=True)
 
 already = sorted(t for t in targets if t in ready and not {{ inputs.get('rebuild_targets', '') | tojson }})
-producers_to_build = sorted(s for s, v in plan.items() if s not in targets and v['status'] in ('ready', 'needs-producers'))
+producers_to_build = sorted(s for s, v in plan.items() if s not in targets and v['status'] in ('ready', 'needs-annotations', 'needs-producers'))
 targets_to_build = sorted(t for t in targets if t not in already and plan[t]['status'] != 'no-source')
 to_build = producers_to_build + targets_to_build
 tails = {s: [c for c, ps in edges.items() if s in ps] for s, v in plan.items() if v['status'] == 'heavy'}
 deep = sorted(s for s, v in plan.items() if v['status'] == 'beyond-depth')
 failures = []
+if multiarch_gaps: failures.append('host packages depend on native-only packages (Multi-Arch metadata): ' + ', '.join(f'{b}<{",".join(sorted(v))}' for b, v in sorted(multiarch_gaps.items())[:15]))
 if deep: failures.append(f'closure deeper than {max_depth}: ' + ', '.join(deep[:20]))
 if len(producers_to_build) > max_build: failures.append(f'{len(producers_to_build)} producers > max_build_set {max_build}')
 fetch = {}
@@ -98,6 +114,8 @@ if not failures:                                 # sources only for a plan that 
                                capture_output=True, text=True).returncode for s in to_build}
 json.dump({'plan': plan, 'edges': edges, 'unknown_binaries': unknown, 'heavy_tails': tails,
            'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build, 'targets_already_built': already,
+           'native_annotations': {k: sorted(v) for k, v in annotations.items()},
+           'multiarch_gaps': {k: sorted(v) for k, v in multiarch_gaps.items()},
            'available_build_deps': sorted(available), 'source_fetch_rc': fetch}, open('/work/plan.json', 'w'), indent=1)
 if unknown: failures.append(f'{len(unknown)} binaries with no source: ' + ', '.join(sorted(unknown)[:20]))
 if tails: failures.append('heavy sources need a decision: ' + ', '.join(sorted(tails)))
@@ -105,7 +123,9 @@ bad = [s for s, rc in fetch.items() if rc]
 if bad: failures.append('source fetch failed: ' + ', '.join(bad))
 print(json.dumps({'contract_ok': not failures, 'contract_failures': failures,
                   'summary': {'producers_to_build': producers_to_build, 'targets_to_build': targets_to_build,
-                              'targets_already_built': already, 'beyond_depth': deep, 'ready_now': sorted(s for s, v in plan.items() if v['status'] == 'ready'),
+                              'targets_already_built': already, 'beyond_depth': deep,
+                              'native_annotations': {k: sorted(v) for k, v in annotations.items()},
+                              'multiarch_gaps': {k: sorted(v) for k, v in multiarch_gaps.items()}, 'ready_now': sorted(s for s, v in plan.items() if v['status'] == 'ready'),
                               'needs_producers': {s: v['producers'] for s, v in plan.items() if v['status'] == 'needs-producers'},
                               'no_source': sorted(s for s, v in plan.items() if v['status'] == 'no-source'),
                               'uncle_bob': {s: v['uncle_bob'] for s, v in plan.items() if v.get('uncle_bob')},

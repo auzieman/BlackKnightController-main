@@ -7,10 +7,31 @@ mkdir -p "$out" && cd "$out" && chown {{ build_user }} "$out"
 rm -f dep-wait failed
 dsc=$(ls {{ run_dir }}/sources/${src}_*.dsc | head -1)
 cp -f $(dirname "$dsc")/${src}_* . && dsc=$(basename "$dsc") && chown {{ build_user }} ./*
-# patches, the Debian way (quilt), when the lane carries any for this source
-if [ -d "{{ lane_root }}/patches/$src" ]; then
+# source fixes, the Debian way: quilt patches the lane carries, and :native on the build-deps the
+# deps plan found native-only (arch:all/tool without Multi-Arch: foreign). Each annotation is banked.
+native=$(python3 -c "import json,sys;print(' '.join(json.load(open('{{ run_dir }}/plan.json'))['native_annotations'].get(sys.argv[1],[])))" "$src")
+if [ -d "{{ lane_root }}/patches/$src" ] || [ -n "$native" ]; then
   rm -rf tree && dpkg-source -x "$dsc" tree
-  for p in $(cat "{{ lane_root }}/patches/$src/series"); do (cd tree && QUILT_PATCHES=debian/patches quilt import "{{ lane_root }}/patches/$src/$p" && QUILT_PATCHES=debian/patches quilt push); done
+  if [ -d "{{ lane_root }}/patches/$src" ]; then
+    for p in $(cat "{{ lane_root }}/patches/$src/series"); do (cd tree && QUILT_PATCHES=debian/patches quilt import "{{ lane_root }}/patches/$src/$p" && QUILT_PATCHES=debian/patches quilt push); done
+  fi
+  if [ -n "$native" ]; then
+    python3 - tree/debian/control $native <<'PY'
+import re, sys
+path, names = sys.argv[1], sys.argv[2:]
+text = open(path).read()
+def fix(m):
+    body = m.group(2)
+    for n in names:   # whole package name, not already arch-qualified
+        body = re.sub(r'(?<![\w.+-])' + re.escape(n) + r'(?![\w.+:-])', n + ':native', body)
+    return m.group(1) + body
+text = re.sub(r'^(Build-Depends(?:-Arch|-Indep)?:)((?:.*\n)(?:[ \t].*\n)*)', fix, text, flags=re.M)
+open(path, 'w').write(text)
+PY
+    mkdir -p {{ lane_root }}/repairs
+    printf '{"source": "%s", "class": "native-annotation", "binaries": "%s", "run": "%s"}\n' "$src" "$native" "{{ run_id }}" >> {{ lane_root }}/repairs/native-annotations.jsonl
+    echo "BKC: $src :native on $native"
+  fi
   dpkg-source -b tree && rm -rf tree && dsc=$(ls -t ${src}_*.dsc | head -1)
 fi
 echo "BKC: $src building $dsc"
