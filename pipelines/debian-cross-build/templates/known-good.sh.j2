@@ -1,0 +1,18 @@
+#!/bin/sh
+# Known-good apt view for the lane = what the board installs from. Build local flat repos, verify the rest.
+set -eu
+kg={{ lane_root }}/known-good
+mkdir -p "$kg"
+{% for name, repo in known_good.flat_repos.items() %}
+{% if repo.debs is defined %}
+mkdir -p "$kg/{{ name }}"
+{% for deb in repo.debs %}cp -n {{ repo.from }}/{{ deb }} "$kg/{{ name }}/"
+{% endfor %}(cd "$kg/{{ name }}" && apt-ftparchive packages . > Packages)
+{% endif %}
+got=$(sha256sum "$kg/{{ name }}/Packages" | cut -d' ' -f1)
+[ "$got" = "{{ repo.packages_sha256 }}" ] || { echo "BKC: {{ name }} Packages $got != {{ repo.packages_sha256 }} ({{ repo.from }})"; exit 1; }
+echo "BKC: {{ name }} ok $(grep -c '^Package:' "$kg/{{ name }}/Packages") packages from {{ repo.from }}"
+{% endfor %}
+got=$(sha256sum {{ known_good.archive }}/dists/{{ known_good.suite }}/main/binary-{{ debian.host_arch }}/Packages | cut -d' ' -f1)
+[ "$got" = "{{ known_good.archive_packages_sha256 }}" ] || { echo "BKC: archive Packages changed: $got"; exit 1; }
+echo "BKC: archive ok $(grep -c '^Package:' {{ known_good.archive }}/dists/{{ known_good.suite }}/main/binary-{{ debian.host_arch }}/Packages) packages"

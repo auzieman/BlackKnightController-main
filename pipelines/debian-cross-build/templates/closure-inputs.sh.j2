@@ -1,9 +1,0 @@
-#!/bin/sh
-# Inputs for the dose closure: cached Debian metadata and the known-good archive the board installs from.
-set -eu
-ln -sf {{ debian.metadata_cache }}/Sources Sources
-ln -sf {{ debian.metadata_cache }}/Packages-amd64 Packages-amd64
-mkdir -p published
-ln -sf {{ known_good.archive }}/dists/{{ known_good.suite }}/main/binary-{{ debian.host_arch }}/Packages published/known-good-Packages
-{% for o in known_good.overlays %}ln -sf {{ o }}/Packages published/overlay-{{ loop.index }}-Packages
-{% endfor %}grep -c '^Package:' published/*Packages

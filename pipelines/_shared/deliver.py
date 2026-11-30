@@ -75,4 +75,5 @@ for i, step in enumerate(stage['templates']):
 
 update_run(run, lambda r: r.setdefault('artifacts', {}).update({stage_name: str(artifacts)}))
 if result is not None and not result.get('contract_ok'):
+    append_event(run, 'error', stage_name, 'contract failed: ' + '; '.join(result.get('contract_failures', [])))
     raise SystemExit('contract failed: ' + '; '.join(result.get('contract_failures', [])))

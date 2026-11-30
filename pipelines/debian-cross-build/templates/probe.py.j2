@@ -1,0 +1,93 @@
+# Runs inside the side-apt container. apt is the resolver sbuild uses; its answers are the plan.
+import json, os, re, subprocess
+targets = {{ lanes[lane].targets | tojson }}
+heavy = set({{ heavy_sources | tojson }})
+flags = ['-a', {{ debian.host_arch | tojson }}, '-P', {{ debian.profiles | tojson }}, '--no-install-recommends']
+snap = {{ debian.snapshot_date | tojson }}
+lines = [f'deb [arch=amd64 check-valid-until=no] https://snapshot.debian.org/archive/debian/{snap}/ trixie trixie-updates main',
+         f'deb-src [check-valid-until=no] https://snapshot.debian.org/archive/debian/{snap}/ trixie trixie-updates main',
+         f'deb [arch=amd64 check-valid-until=no] https://snapshot.debian.org/archive/debian-security/{snap}/ trixie-security main',
+         f'deb-src [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/{snap}/ trixie-security main',
+         'deb [trusted=yes arch={{ debian.host_arch }}] file:/cumulative {{ known_good.suite }} main',
+         'deb [trusted=yes] file:/sdk ./']
+lines += [f'deb [trusted=yes] file:/kg/{d} ./' for d in sorted(os.listdir('/kg')) if os.path.isfile(f'/kg/{d}/Packages')]
+os.makedirs('/etc/apt/sources.list.d', exist_ok=True)
+for f in os.listdir('/etc/apt/sources.list.d'):
+    os.remove('/etc/apt/sources.list.d/' + f)
+open('/etc/apt/sources.list', 'w').write('\n'.join(lines) + '\n')
+sh = lambda *c: subprocess.run(list(c), capture_output=True, text=True)
+sh('dpkg', '--add-architecture', {{ debian.host_arch | tojson }})
+up = sh('apt-get', 'update')
+print('BKC: apt sources', len(lines), 'update rc', up.returncode, flush=True)
+
+UNMET = re.compile(r'Depends: ([^\s:]+)(?::(\S+))?[^\n]*?(not installable|not going to be installed|no installation candidate)')
+def unmet(out):
+    return {(m.group(1), m.group(2), m.group(3)) for m in UNMET.finditer(out)}
+def source_of(binary):
+    r = sh('apt-cache', 'show', '--no-all-versions', binary + ':amd64')
+    if r.returncode or not r.stdout:
+        r = sh('apt-cache', 'show', '--no-all-versions', binary)
+    m = re.search(r'^Source: (\S+)', r.stdout, re.M)
+    return m.group(1) if m else (binary if r.stdout else None)
+def has_candidate(binary, arch):
+    r = sh('apt-cache', 'policy', f'{binary}:{arch or {{ debian.host_arch | tojson }}}')
+    m = re.search(r'Candidate: (\S+)', r.stdout)
+    return bool(m and m.group(1) != '(none)')
+
+plan, edges, unknown, seen_bins, available = {}, {}, {}, {}, set()
+pending = list(targets)
+def missing_sources(out, who):
+    found = set()
+    for binary, arch, why in unmet(out):
+        key = (binary, arch)
+        if key in seen_bins:
+            found |= seen_bins[key]; continue
+        seen_bins[key] = set()
+        if has_candidate(binary, arch):          # exists but its own deps fail: look one level down
+            r = sh('apt-get', '-s', *flags, 'install', f'{binary}:{arch or {{ debian.host_arch | tojson }}}')
+            seen_bins[key] = missing_sources(r.stdout + r.stderr, who)
+        else:
+            src = source_of(binary)
+            if src is None:
+                unknown.setdefault(binary, []).append(who)
+            else:
+                seen_bins[key] = {src}
+        found |= seen_bins[key]
+    return found
+while pending:
+    src = pending.pop(0)
+    if src in plan:
+        continue
+    r = sh('apt-get', '-s', *flags, 'build-dep', src)
+    out = r.stdout + r.stderr
+    if 'Unable to find a source package' in out or 'Unable to locate' in out:
+        plan[src] = {'status': 'no-source'}; continue
+    producers = sorted(missing_sources(out, src) - {src}) if r.returncode else []
+    plan[src] = {'status': 'ready' if r.returncode == 0 else 'needs-producers', 'producers': producers,
+                 'uncle_bob': sorted(d for d in os.listdir('/uncle-bob') if d.startswith(src + '-'))}
+    if r.returncode == 0:
+        available |= set(re.findall(r'^Inst (\S+)', r.stdout, re.M))
+    for p in producers:
+        edges.setdefault(src, []).append(p)
+        if p not in plan and p not in pending:
+            pending.append(p)
+    print(f"BKC: {src} {plan[src]['status']} {' '.join(producers)}", flush=True)
+
+to_build = sorted(s for s, v in plan.items() if v['status'] != 'no-source')
+tails = {s: [c for c, ps in edges.items() if s in ps] for s in to_build if s in heavy}
+os.makedirs('/work/sources', exist_ok=True)
+fetch = {s: subprocess.run(['apt-get', 'source', '--download-only', s], cwd='/work/sources',
+                           capture_output=True, text=True).returncode for s in to_build}
+json.dump({'plan': plan, 'edges': edges, 'unknown_binaries': unknown, 'heavy_tails': tails,
+           'available_build_deps': sorted(available), 'source_fetch_rc': fetch}, open('/work/plan.json', 'w'), indent=1)
+failures = []
+if unknown: failures.append(f'{len(unknown)} binaries with no source: ' + ', '.join(sorted(unknown)[:20]))
+if tails: failures.append('heavy sources need a decision: ' + ', '.join(sorted(tails)))
+bad = [s for s, rc in fetch.items() if rc]
+if bad: failures.append('source fetch failed: ' + ', '.join(bad))
+print(json.dumps({'contract_ok': not failures, 'contract_failures': failures,
+                  'summary': {'sources': len(to_build), 'ready_now': sorted(s for s, v in plan.items() if v['status'] == 'ready'),
+                              'needs_producers': {s: v['producers'] for s, v in plan.items() if v['status'] == 'needs-producers'},
+                              'no_source': sorted(s for s, v in plan.items() if v['status'] == 'no-source'),
+                              'uncle_bob': {s: v['uncle_bob'] for s, v in plan.items() if v.get('uncle_bob')},
+                              'heavy_tails': tails, 'unknown': unknown, 'available_build_deps': len(available)}}, indent=1))

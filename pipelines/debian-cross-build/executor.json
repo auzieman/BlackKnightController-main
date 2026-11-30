@@ -11,96 +11,25 @@
       "name": "deps",
       "kind": "local-command",
       "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build deps",
-      "timeout": 3600,
-      "active": "Computing the complete build-dependency closure and build order for the lane, once",
-      "complete": "Complete dependency list and build order recorded; heavy tails decided",
+      "timeout": 1800,
+      "active": "Dry-running apt build-dep for the lane against the board apt view: missing vs available, producers, sources captured",
+      "complete": "Structured plan recorded (plan.json): ready, needs-producers, no-source, heavy tails, Uncle Bob references",
       "templates": [
         {
-          "IN_FILE": "templates/ensure-tools.sh.j2",
-          "OUT_FILE": "{{ run_dir }}/ensure-tools.sh",
-          "RUN_SCRIPT": true,
-          "SHELL": "/bin/sh",
-          "RUN_DIR": "{{ run_dir }}",
-          "ARGS": [
-            "dose-distcheck",
-            "dose-builddebcheck",
-            "reprepro",
-            "devscripts",
-            "dctrl-tools",
-            "quilt"
-          ]
-        },
-        {
-          "IN_FILE": "templates/repo-init.sh.j2",
-          "OUT_FILE": "{{ run_dir }}/repo-init.sh",
-          "RUN_SCRIPT": true,
-          "SHELL": "/bin/sh",
-          "RUN_DIR": "/"
-        },
-        {
-          "IN_FILE": "templates/targets.json.j2",
-          "OUT_FILE": "{{ run_dir }}/targets.json",
-          "RUN_SCRIPT": false
-        },
-        {
-          "IN_FILE": "templates/closure-inputs.sh.j2",
-          "OUT_FILE": "{{ run_dir }}/closure-inputs.sh",
+          "IN_FILE": "templates/known-good.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/known-good.sh",
           "RUN_SCRIPT": true,
           "SHELL": "/bin/sh",
           "RUN_DIR": "{{ run_dir }}"
         },
         {
-          "IN_FILE": "templates/app-closure-audit.py",
-          "OUT_FILE": "{{ run_dir }}/app-closure-audit.py",
-          "RUN_SCRIPT": true,
-          "SHELL": "python3",
-          "RUN_DIR": "{{ run_dir }}",
-          "STDOUT": "{{ run_dir }}/closure.json"
-        },
-        {
-          "IN_FILE": "templates/closure-gate.py.j2",
-          "OUT_FILE": "{{ run_dir }}/closure-gate.py",
-          "RUN_SCRIPT": true,
-          "SHELL": "python3",
-          "RUN_DIR": "{{ run_dir }}",
-          "CAPTURE": "json"
-        }
-      ]
-    },
-    {
-      "name": "build",
-      "kind": "local-command",
-      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build build",
-      "timeout": 86400,
-      "active": "Building the plan in dependency order (gate, dget, quilt, sbuild, reprepro include)",
-      "complete": "Every planned source built and published to the lane repository",
-      "templates": [
-        {
-          "IN_FILE": "templates/debcrossgen-gi.sh",
-          "OUT_FILE": "{{ lane_root }}/tools/debcrossgen-gi.sh",
+          "IN_FILE": "templates/probe.py.j2",
+          "OUT_FILE": "{{ run_dir }}/probe.py",
           "RUN_SCRIPT": false
         },
         {
-          "IN_FILE": "templates/sbuild.conf.j2",
-          "OUT_FILE": "{{ lane_root }}/{{ lane }}/sbuild.conf",
-          "RUN_SCRIPT": false
-        },
-        {
-          "IN_FILE": "templates/build-one.sh.j2",
-          "OUT_FILE": "{{ run_dir }}/build-one.sh",
-          "RUN_SCRIPT": false
-        },
-        {
-          "IN_FILE": "templates/make-plan.py.j2",
-          "OUT_FILE": "{{ run_dir }}/make-plan.py",
-          "RUN_SCRIPT": true,
-          "SHELL": "python3",
-          "RUN_DIR": "{{ run_dir }}",
-          "CAPTURE": "json"
-        },
-        {
-          "IN_FILE": "templates/run-make.sh.j2",
-          "OUT_FILE": "{{ run_dir }}/run-make.sh",
+          "IN_FILE": "templates/deps-probe.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/deps-probe.sh",
           "RUN_SCRIPT": true,
           "SHELL": "/bin/sh",
           "RUN_DIR": "{{ run_dir }}",
@@ -109,5 +38,5 @@
       ]
     }
   ],
-  "complete_message": "Lane planned and built; packages published to the lane repository."
+  "complete_message": "Lane dependency plan recorded; build stage not wired yet."
 }

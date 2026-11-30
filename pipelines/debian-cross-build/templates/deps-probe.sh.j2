@@ -1,0 +1,9 @@
+#!/bin/sh
+# Dry-run the whole lane in the forge side-apt container against the board's real apt view:
+# what is missing, what is available (captured), and which sources produce the missing binaries.
+set -eu
+mkdir -p {{ run_dir }}/results
+docker run --rm --cpus=4 --memory=8g --entrypoint python3 \
+  -v {{ known_good.archive }}:/cumulative:ro -v {{ lane_root }}/known-good:/kg:ro \
+  -v {{ factory.sdk_repo }}:/sdk:ro -v {{ uncle_bob_src }}:/uncle-bob:ro \
+  -v {{ run_dir }}:/work -e QEMU_CPU=e500v2 {{ side_apt_image }} /work/probe.py

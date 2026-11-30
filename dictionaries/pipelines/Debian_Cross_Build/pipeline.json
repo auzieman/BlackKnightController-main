@@ -3,7 +3,7 @@
   "id": "debian-cross-build",
   "workflow": "debian-cross-build",
   "name": "Debian cross build lane (plan deps, patch, sbuild, publish)",
-  "status": "deps-and-build",
+  "status": "deps-stage",
   "resource_class": "slow",
   "inputs": {
     "lane": {
@@ -14,11 +14,7 @@
   "stages": [
     {
       "id": "deps",
-      "action": "debian.closure.plan"
-    },
-    {
-      "id": "build",
-      "action": "debian.sbuild.make"
+      "action": "debian.apt.build-dep-dry-run"
     }
   ],
   "repo": "tabor-linux-forge"

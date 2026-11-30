@@ -12,7 +12,8 @@
     "profiles": "cross,nocheck,nodoc",
     "snapshot": "https://snapshot.debian.org/archive/debian/20261102T220000Z/dists/trixie/main",
     "metadata_cache": "/srv/data1/tabor-build/scratch-closure-workstation-002",
-    "archive_url": "https://snapshot.debian.org/archive/debian/20261102T220000Z"
+    "archive_url": "https://snapshot.debian.org/archive/debian/20261102T220000Z",
+    "snapshot_date": "20261102T220000Z"
   },
   "factory": {
     "root": "/srv/data1/tabor-build/linux-live-001",
@@ -24,9 +25,30 @@
   "known_good": {
     "archive": "/srv/data1/tabor-build/linux-live-001/archive/snapshots/cumulative-20261127-005",
     "suite": "tabor-trixie",
-    "overlays": [
-      "/srv/data1/tabor-gcc14-repository-20261113-005"
-    ]
+    "archive_packages_sha256": "04b2561b0a1ec2f3a0265592ab8d6fc1e993b400d374647752ce6d950c786111",
+    "flat_repos": {
+      "gcc-runtime": {
+        "from": "/srv/data1/tabor-build/linux-live-001/work/gcc14-final-runtime-20261114-002",
+        "debs": [
+          "libgcc-s1_14.2.0+spe2_powerpcspe.deb",
+          "libatomic1_14.2.0+spe2_powerpcspe.deb",
+          "libstdc++6_14.2.0+spe2_powerpcspe.deb"
+        ],
+        "packages_sha256": "100d21f3113fe838e860d293ed978936c0df50c0d252bbe15c68c23241a14566"
+      },
+      "tabor-runtime-wave-pulse": {
+        "from": "board:/opt/tabor-runtime-wave-pulse",
+        "packages_sha256": "5a09379f3a8b2dcb299f4d326db5c67a0afc6f07c3b78521bb07c8fac389559e"
+      },
+      "tabor-desktop-overlay": {
+        "from": "board:/srv/tabor-desktop-overlay",
+        "packages_sha256": "038ecaa8079bc5a1b7462e0eea3a0a210345e6a1571c38fa66e36868a9355780"
+      },
+      "tabor-runtime-wave-002": {
+        "from": "board:/opt/tabor-runtime-wave-002",
+        "packages_sha256": "168bb9c1aa4ed429bac6b21561cd6e19e56974e0faa670f89f25980554ed75f7"
+      }
+    }
   },
   "lane_root": "/srv/data1/tabor-lanes",
   "heavy_sources": [
@@ -88,5 +110,7 @@
   },
   "build_user": "owner",
   "jobs": 4,
-  "concurrency": 2
+  "concurrency": 2,
+  "side_apt_image": "tabor-side-apt:20261119",
+  "uncle_bob_src": "/srv/data3/x5000-mirror/reference/uncle-bob-src"
 }
