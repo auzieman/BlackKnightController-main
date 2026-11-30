@@ -282,5 +282,11 @@
       "python3.13"
     ],
     "why": "the factory toolchain and base image own these; a base lane never rebuilds them"
+  },
+  "adaptations": {
+    "webkit2gtk": {
+      "patch": "adaptations/webkit2gtk/debian.patch",
+      "evidence": "adaptations/webkit2gtk/evidence.md"
+    }
   }
 }

@@ -1,0 +1,18 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -53,13 +53,13 @@
+ 
+ # Additional flags to reduce memory usage on some 32-bit
+ # architectures (#1125347).
+-ifneq (,$(filter $(DEB_HOST_ARCH),hppa m68k powerpc sh4))
++ifneq (,$(filter $(DEB_HOST_ARCH),hppa m68k powerpc powerpcspe sh4))
+ 	CPPFLAGS += -no-integrated-cpp
+ endif
+ 
+ # Try to reduce memory usage even more. This significantly increases
+ # the build time, so use only when strictly needed.
+-ifneq (,$(filter $(DEB_HOST_ARCH),armhf hppa m68k powerpc sh4 hurd-i386 x32))
++ifneq (,$(filter $(DEB_HOST_ARCH),armhf hppa m68k powerpc powerpcspe sh4 hurd-i386 x32))
+ 	CPPFLAGS += --param ggc-min-expand=10
+ endif
+ 

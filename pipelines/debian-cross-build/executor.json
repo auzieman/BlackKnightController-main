@@ -91,8 +91,8 @@
           "RUN_SCRIPT": false
         },
         {
-          "IN_FILE": "templates/debcrossgen-gi.sh",
-          "OUT_FILE": "{{ lane_root }}/tools/debcrossgen-gi.sh",
+          "IN_FILE": "templates/adaptations.json.j2",
+          "OUT_FILE": "{{ run_dir }}/adaptations.json",
           "RUN_SCRIPT": false
         },
         {
@@ -109,6 +109,18 @@
           "IN_FILE": "templates/triage.py.j2",
           "OUT_FILE": "{{ run_dir }}/triage.py",
           "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/debcrossgen-gi.sh",
+          "OUT_FILE": "{{ run_dir }}/debcrossgen-gi.sh",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/extra-repo.py.j2",
+          "OUT_FILE": "{{ run_dir }}/extra-repo.py",
+          "RUN_SCRIPT": true,
+          "SHELL": "python3",
+          "RUN_DIR": "{{ run_dir }}"
         },
         {
           "IN_FILE": "templates/make-plan.py.j2",

@@ -1,0 +1,43 @@
+# The factory pattern: one combined flat repo per run, mounted at /srv/tabor-extra-packages (the mountpoint the
+# chroot tarball carries). sbuild's unshare root (subuid-mapped) cannot traverse /srv/data1/tabor-build (0750),
+# so nothing under it is bind-mounted (run 4350864b: "bind .../cumulative-20261127-005 failed"); its debs are
+# hard-linked here instead. One version per package, first source wins: lane repo > ready-built > known-good
+# flat repos > SDK > cumulative archive.
+import json, os, re, shutil, subprocess
+from pathlib import Path
+extra = Path({{ (run_dir ~ '/extra') | tojson }})
+shutil.rmtree(extra, ignore_errors=True); extra.mkdir(parents=True)
+def stanzas(path):
+    for block in Path(path).read_text(errors='replace').split('\n\n'):
+        f = dict(re.findall(r'^([A-Za-z-]+): (.*)$', block, re.M))
+        if 'Package' in f: yield f
+layers = []
+lane_pkgs = Path({{ (lane_root ~ '/repo/dists/tabor-lane/main/binary-' ~ debian.host_arch ~ '/Packages') | tojson }})
+if lane_pkgs.exists():
+    layers.append(('lane', [(f['Package'], Path({{ (lane_root ~ '/repo') | tojson }}) / f['Filename']) for f in stanzas(lane_pkgs)]))
+for name, root in [('ready-built', {{ ready_dir | tojson }})] + \
+        [(n, {{ lane_root | tojson }} + '/known-good/' + n) for n in {{ known_good.flat_repos.keys() | list | tojson }}] + \
+        [('sdk', {{ factory.sdk_repo | tojson }})]:
+    layers.append((name, [(f['Package'], Path(root) / f['Filename']) for f in stanzas(Path(root) / 'Packages')]))
+archive = {{ known_good.archive | tojson }}
+layers.append(('cumulative', [(f['Package'], Path(archive) / f['Filename']) for f in
+               stanzas(archive + {{ ('/dists/' ~ known_good.suite ~ '/main/binary-' ~ debian.host_arch ~ '/Packages') | tojson }})]))
+taken, counts = {}, {}
+for name, entries in layers:
+    for pkg, deb in entries:
+        if pkg in taken or not deb.exists():
+            continue
+        try:
+            os.link(deb, extra / deb.name)
+        except OSError:
+            shutil.copy2(deb, extra / deb.name)
+        taken[pkg] = name; counts[name] = counts.get(name, 0) + 1
+shutil.copy2({{ (run_dir ~ '/debcrossgen-gi.sh') | tojson }}, extra / 'debcrossgen-gi.sh')
+subprocess.run('apt-ftparchive -d .ftparchive.db packages . > Packages', shell=True, cwd=extra, check=True)
+os.system(f'chmod -R a+rX {extra}')
+n = sum(1 for _ in stanzas(extra / 'Packages'))
+fail = [] if n == len(taken) else [f'Packages has {n} entries for {len(taken)} packages']
+print(json.dumps({'contract_ok': not fail, 'contract_failures': fail,
+                  'summary': {'packages': n, 'by_layer': counts, 'path': str(extra)}}, indent=1))
+if fail:
+    raise SystemExit('combined repo contract failed: ' + '; '.join(fail))

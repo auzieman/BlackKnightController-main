@@ -10,7 +10,8 @@ cp -f $(dirname "$dsc")/${src}_* . && dsc=$(basename "$dsc") && chown {{ build_u
 # source fixes, the Debian way: quilt patches the lane carries, and :native on the build-deps the
 # deps plan found native-only (arch:all/tool without Multi-Arch: foreign). Each annotation is banked.
 native=$(python3 -c "import json,sys;print(' '.join(json.load(open('{{ run_dir }}/plan.json'))['native_annotations'].get(sys.argv[1],[])))" "$src")
-if [ -d "{{ lane_root }}/patches/$src" ] || [ -n "$native" ]; then
+adapted=$(python3 -c "import json,sys;print('yes' if sys.argv[1] in json.load(open('{{ run_dir }}/adaptations.json')) else '')" "$src")
+if [ -d "{{ lane_root }}/patches/$src" ] || [ -n "$native" ] || [ -n "$adapted" ]; then
   rm -rf tree && dpkg-source -x "$dsc" tree
   if [ -d "{{ lane_root }}/patches/$src" ]; then
     for p in $(cat "{{ lane_root }}/patches/$src/series"); do (cd tree && QUILT_PATCHES=debian/patches quilt import "{{ lane_root }}/patches/$src/$p" && QUILT_PATCHES=debian/patches quilt push); done
@@ -32,6 +33,13 @@ PY
     printf '{"source": "%s", "class": "native-annotation", "binaries": "%s", "run": "%s"}\n' "$src" "$native" "{{ run_id }}" >> {{ lane_root }}/repairs/native-annotations.jsonl
     echo "BKC: $src :native on $native"
   fi
+  if [ -n "$adapted" ]; then             # old SPE rules carried into the new package (adaptations/<src>/evidence.md)
+    python3 -c "import json,sys;sys.stdout.write(json.load(open('{{ run_dir }}/adaptations.json'))[sys.argv[1]])" "$src" > adaptation.patch
+    patch -p1 -d tree < adaptation.patch
+    mkdir -p {{ lane_root }}/repairs
+    printf '{"source": "%s", "class": "adaptation", "patch": "adaptations/%s/debian.patch", "run": "%s"}\n' "$src" "$src" "{{ run_id }}" >> {{ lane_root }}/repairs/adaptations.jsonl
+    echo "BKC: $src adapted (adaptations/$src/debian.patch)"
+  fi
   dpkg-source -b tree && rm -rf tree && dsc=$(ls -t ${src}_*.dsc | head -1)
 fi
 # built-proof extra build-deps (e.g. the qualified SPE rust for librsvg), from the dictionary
@@ -42,12 +50,8 @@ if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}
   sbuild --chroot-mode=unshare --chroot={{ factory.chroot }} --dist={{ debian.dist }} \
   --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ debian.profiles }} \
   $add_depends --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
-  --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-lane-tools/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
-  --extra-repository='deb [trusted=yes] file:/srv/tabor-sdk-packages ./' \
-  --extra-repository='deb [trusted=yes] file:/srv/tabor-known-good {{ known_good.suite }} main' \
-{% for name in known_good.flat_repos %}  --extra-repository='deb [trusted=yes] file:/srv/tabor-kg/{{ name }} ./' \
-{% endfor %}  --extra-repository='deb [trusted=yes] file:/srv/tabor-ready-built ./' \
-  --extra-repository='deb [trusted=yes] file:/srv/tabor-lane tabor-lane main' \
+  --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
+  --extra-repository='deb [trusted=yes] file:/srv/tabor-extra-packages ./' \
   "$dsc" > sbuild.out 2>&1; then
   if grep -q '^Fail-Stage: install-deps' sbuild.out; then
     echo "BKC: $src dep-wait"; grep -E 'Depends: .*(not installable|not going to be installed)' sbuild.out | head -5; touch dep-wait; exit 2
@@ -60,4 +64,15 @@ for deb in ./*_{{ debian.host_arch }}.deb ./*_all.deb; do
   case "$deb" in *-dbgsym_*|*'*'*) continue ;; esac
   flock {{ lane_root }}/repo.lock reprepro -b {{ lane_root }}/repo includedeb tabor-lane "$deb"
 done
+# and into this run's combined repo, so the next build in this run resolves against it (one version per package)
+(
+  flock 9
+  for deb in ./*_{{ debian.host_arch }}.deb ./*_all.deb; do
+    case "$deb" in *-dbgsym_*|*'*'*) continue ;; esac
+    name=$(basename "$deb" | cut -d_ -f1)
+    rm -f {{ run_dir }}/extra/${name}_*.deb
+    ln -f "$deb" {{ run_dir }}/extra/ 2>/dev/null || cp -f "$deb" {{ run_dir }}/extra/
+  done
+  cd {{ run_dir }}/extra && apt-ftparchive -d .ftparchive.db packages . > Packages.new && mv Packages.new Packages && chmod -R a+rX .
+) 9>{{ run_dir }}/extra.lock
 echo "BKC: $src built $(ls ./*.deb | grep -vc dbgsym) packages"

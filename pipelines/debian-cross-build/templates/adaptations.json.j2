@@ -1,0 +1,7 @@
+{#- Per-source debian/ adaptations carried from old SPE rules and ports rules; each has evidence.md beside it. -#}
+{%- set ns = namespace(out={}) -%}
+{%- for src, a in adaptations.items() -%}
+{%- set body -%}{% include a.patch %}{%- endset -%}
+{%- set ns.out = dict(ns.out, **{src: body}) -%}
+{%- endfor -%}
+{{ ns.out | tojson }}

@@ -1,14 +1,9 @@
 # sbuild configuration for the {{ lane }} lane (same SDK/root inputs as the factory builds).
 $crossbuild_core_depends = { {{ debian.host_arch }} => ['{{ factory.crossbuild_core }}'] };
 $build_environment = { 'QEMU_CPU' => 'e500v2' };
-$unshare_tmpdir_template = '{{ lane_tmp }}/tmp.sbuild.XXXXXXXXXX';   # separate spindle from the receipts
-$unshare_bind_mounts = [
+$unshare_tmpdir_template = '{{ lane_tmp }}/tmp.sbuild.XXXXXXXXXX';   # separate spindle from the receipts (proven: not the cause of 4350864b)
+$unshare_bind_mounts = [   # the factory's two binds; everything else is in the run's combined repo
   { directory => '{{ factory.sdk_dir }}', mountpoint => '/usr/lib/tabor-spe-toolchain' },
-  { directory => '{{ factory.sdk_repo }}', mountpoint => '/srv/tabor-sdk-packages' },
-  { directory => '{{ known_good.archive }}', mountpoint => '/srv/tabor-known-good' },
-  { directory => '{{ lane_root }}/known-good', mountpoint => '/srv/tabor-kg' },
-  { directory => '{{ ready_dir }}', mountpoint => '/srv/tabor-ready-built' },
-  { directory => '{{ lane_root }}/repo', mountpoint => '/srv/tabor-lane' },
-  { directory => '{{ lane_root }}/tools', mountpoint => '/srv/tabor-lane-tools' },
+  { directory => '{{ run_dir }}/extra', mountpoint => '/srv/tabor-extra-packages' },
 ];
 1;
