@@ -23,20 +23,66 @@
   "known_good": {
     "archive": "/srv/data1/tabor-build/linux-live-001/archive/snapshots/cumulative-20261127-005",
     "suite": "tabor-trixie",
-    "overlays": []
+    "overlays": [
+      "/srv/data1/tabor-gcc14-repository-20261113-005"
+    ]
   },
   "lane_root": "/srv/data1/tabor-lanes",
-  "heavy_sources": ["rustc", "gcc-14", "gcc-defaults", "gcc-mingw-w64", "binutils-mingw-w64", "llvm-toolchain-17",
-                    "llvm-toolchain-19", "openjdk-21", "texlive-bin", "qt6-base", "qtbase-opensource-src",
-                    "mpich", "openmpi", "rocm-hipamd", "postgresql-17", "mariadb", "firebird4.0"],
+  "heavy_sources": [
+    "rustc",
+    "gcc-14",
+    "gcc-defaults",
+    "gcc-mingw-w64",
+    "binutils-mingw-w64",
+    "llvm-toolchain-17",
+    "llvm-toolchain-19",
+    "openjdk-21",
+    "texlive-bin",
+    "qt6-base",
+    "qtbase-opensource-src",
+    "mpich",
+    "openmpi",
+    "rocm-hipamd",
+    "postgresql-17",
+    "mariadb",
+    "firebird4.0"
+  ],
   "lanes": {
     "mate": {
-      "targets": ["mate-desktop", "mate-menus", "mate-session-manager", "mate-settings-daemon", "mate-panel",
-                  "marco", "caja", "plank", "libmatekbd", "libmatemixer", "mate-polkit", "libmateweather",
-                  "librda", "bamf", "gnome-menus", "gtk-layer-shell", "libcanberra", "libdbusmenu",
-                  "libgee-0.8", "libwnck3", "zenity", "mate-common", "mate-submodules", "yelp-tools"],
+      "targets": [
+        "mate-desktop",
+        "mate-menus",
+        "mate-session-manager",
+        "mate-settings-daemon",
+        "mate-panel",
+        "marco",
+        "caja",
+        "plank",
+        "libmatekbd",
+        "libmatemixer",
+        "mate-polkit",
+        "libmateweather",
+        "librda",
+        "bamf",
+        "gnome-menus",
+        "gtk-layer-shell",
+        "libcanberra",
+        "libdbusmenu",
+        "libgee-0.8",
+        "libwnck3",
+        "zenity",
+        "mate-common",
+        "mate-submodules",
+        "yelp-tools"
+      ],
       "heavy_decisions": {}
     },
-    "webkit": {"targets": ["webkit2gtk", "jpeg-xl"], "heavy_decisions": {}}
+    "webkit": {
+      "targets": [
+        "webkit2gtk",
+        "jpeg-xl"
+      ],
+      "heavy_decisions": {}
+    }
   }
 }
