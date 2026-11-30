@@ -15,7 +15,8 @@ def fetch_dsc(src):
     dsc = urllib.request.urlopen(url, timeout=120).read()
     assert hashlib.sha1(dsc).hexdigest() == older[src]['sha1'], f'{src}: dsc sha1 mismatch'
     name = url.rsplit('/', 1)[1]; open(f'/work/sources/{name}', 'wb').write(dsc)
-    block = dsc.decode().split('Checksums-Sha256:')[1].split('\n\n')[0]
+    # only the Checksums-Sha256 continuation lines: Files: (md5) follows with no blank line (run f6a2301f)
+    block = re.search(r'^Checksums-Sha256:\n((?: .*\n)+)', dsc.decode(), re.M).group(1)
     for sha, size, fn in re.findall(r'^ (\S+) (\d+) (\S+)$', block, re.M):
         data = urllib.request.urlopen(f'{base}/{fn}', timeout=600).read()
         assert hashlib.sha256(data).hexdigest() == sha, f'{src}: {fn} sha256 mismatch'
