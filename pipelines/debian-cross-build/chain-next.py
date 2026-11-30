@@ -12,7 +12,9 @@ from services.pipeline_catalog import pipeline_by_id, resolve_pipeline_dictionar
 run = get_run(os.environ['BKC_RUN_ID'])
 inputs = dict(run['extra'].get('request_payload', {}).get('inputs', {}))
 lane = inputs.get('lane', '')
-values = resolve_pipeline_dictionary(pipeline_by_id('debian-cross-build'), run_inputs=inputs)['values']
+snap = Path('/app/dictionaries/artifacts') / run['id'] / 'pipeline-snapshot' / 'values.json'   # the run's own version
+values = json.loads(snap.read_text())['values'] if snap.exists() else \
+    resolve_pipeline_dictionary(pipeline_by_id('debian-cross-build'), run_inputs=inputs)['values']
 cfg = values['lanes'].get(lane, {})
 say = lambda m: (append_event(run['id'], 'info', 'next', m), print(m))
 if not cfg.get('chain'):

@@ -13,7 +13,7 @@ group (setsid, pidfile under /tmp/bkc-<run>/) with BKC_RUN_ID exported; containe
 carry --label bkc.run=$BKC_RUN_ID. On the stage deadline (stage timeout minus a margin, so it fires
 before the executor's kill), on failure or on SIGTERM, the group and the labelled containers are reaped.
 """
-import json, os, shlex, signal, subprocess, sys, time
+import json, os, shlex, shutil, signal, subprocess, sys, time
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
@@ -23,13 +23,22 @@ from services.pipeline_catalog import pipeline_by_id, resolve_pipeline_dictionar
 
 pipeline_id, stage_name = sys.argv[1], sys.argv[2]
 run = os.environ['BKC_RUN_ID']
-folder = Path('/app/runtime/pipelines') / pipeline_id
+inputs = {k[len('BKC_INPUT_'):].lower(): v for k, v in os.environ.items() if k.startswith('BKC_INPUT_')}
+# A run renders every stage from the pipeline folder and dictionary values as they were at its first stage:
+# deploys never change a run in flight (worker pool), and the run's recorded commit stays true.
+snapshot = Path('/app/dictionaries/artifacts') / run / 'pipeline-snapshot'
+if not (snapshot / 'values.json').exists():
+    resolved = resolve_pipeline_dictionary(pipeline_by_id(pipeline_id), run_inputs=inputs)
+    if resolved['missing']:
+        raise SystemExit(f'missing required inputs: {resolved["missing"]}')
+    shutil.copytree(Path('/app/runtime/pipelines') / pipeline_id, snapshot / 'pipeline', dirs_exist_ok=True,
+                    ignore=shutil.ignore_patterns('__pycache__', 'memory'))
+    (snapshot / 'values.json').write_text(json.dumps({'values': resolved['values'], 'layers': resolved['layers']}, indent=1))
+    append_event(run, 'info', stage_name, f'pipeline snapshot taken for this run ({snapshot})')
+resolved = json.loads((snapshot / 'values.json').read_text())
+folder = snapshot / 'pipeline'
 executor = json.loads((folder / 'executor.json').read_text())
 stage = next(s for s in executor['stage_plan'] if s['name'] == stage_name)
-inputs = {k[len('BKC_INPUT_'):].lower(): v for k, v in os.environ.items() if k.startswith('BKC_INPUT_')}
-resolved = resolve_pipeline_dictionary(pipeline_by_id(pipeline_id), run_inputs=inputs)
-if resolved['missing']:
-    raise SystemExit(f'missing required inputs: {resolved["missing"]}')
 
 env = Environment(loader=FileSystemLoader(str(folder)), undefined=StrictUndefined, keep_trailing_newline=True)
 ctx = {**resolved['values'], 'inputs': inputs, 'run_id': run, 'stage': stage_name}

@@ -171,7 +171,7 @@
   },
   "build_user": "owner",
   "jobs": 5,
-  "concurrency": 8,
+  "concurrency": 4,
   "side_apt_image": "tabor-side-apt:20261119",
   "uncle_bob_src": "/srv/data3/x5000-mirror/reference/uncle-bob-src",
   "ready_built": {
@@ -229,7 +229,7 @@
   },
   "capacity": {
     "host": "R730 40 threads, 125 GB RAM, rotational disks",
-    "width": "concurrency 8 x jobs 5 = 40",
+    "width": "per run: concurrency 4 x jobs 5 = 20 threads; BKC slow-worker pool of 3 -> two runs fill the R730's 40, a third oversubscribes mildly",
     "io": "sbuild unshare tmp on /srv/data2 (separate spindle, 1 TB free); receipts and lane repo stay on /srv/data1"
   },
   "lane_tmp": "/srv/data2/tabor-lane-tmp",
