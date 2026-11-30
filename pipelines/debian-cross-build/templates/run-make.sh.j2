@@ -1,8 +1,26 @@
 #!/bin/sh
-# Build a goal of the plan (producers, then all): make orders producers first, -k keeps going past failures.
+# Build a goal of the plan. Chain lanes: buildd-style rounds (sbuild resolves, dep-waits retry). Others: make -k.
 goal=$1
 cd {{ run_dir }}
-make -k -j{{ concurrency }} -f Makefile "$goal" || true
+if [ "$(python3 -c "import json;print(json.load(open('{{ run_dir }}/plan.json')).get('chain', False))")" = True ]; then
+  # Debian's buildd way: try everything not built; sbuild's own resolver says Dep-Wait; retry dep-waits whenever
+  # a round published something; stop when a round builds nothing. No planner, no ordering of our own.
+  b={{ lane_root }}/{{ lane }}/builds
+  all=$(python3 -c "import json;p=json.load(open('{{ run_dir }}/plan.json'));print(' '.join(p['producers_to_build']+p['targets_to_build']))")
+  round=0
+  while :; do
+    todo=$(for s in $all; do [ -e $b/$s/done ] || [ -e $b/$s/failed ] || echo $s; done)
+    [ -n "$todo" ] || break
+    round=$((round+1)); before=$(ls $b/*/done 2>/dev/null | wc -l)
+    echo "BKC: round $round: trying $(echo $todo | wc -w) sources"
+    printf '%s\n' $todo | xargs -P{{ concurrency }} -I{} sh -c 'sh {{ run_dir }}/build-one.sh "$1" && touch {{ lane_root }}/{{ lane }}/builds/"$1"/done' _ {} || true
+    after=$(ls $b/*/done 2>/dev/null | wc -l)
+    echo "BKC: round $round: built $((after - before)), dep-wait $(ls $b/*/dep-wait 2>/dev/null | wc -l), failed $(ls $b/*/failed 2>/dev/null | wc -l)"
+    [ "$after" -gt "$before" ] || break
+  done
+else
+  make -k -j{{ concurrency }} -f Makefile "$goal" || true
+fi
 # every source that did not build gets a llama.cpp triage + repair prompt (advisory; contract still fails)
 b={{ lane_root }}/{{ lane }}/builds
 want=$(python3 -c "import json;p=json.load(open('{{ run_dir }}/plan.json'));print(' '.join(p['producers_to_build']+(p['targets_to_build'] if '$goal'=='all' else [])))")

@@ -53,10 +53,14 @@ if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}
   --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-extra-packages ./' \
   "$dsc" > sbuild.out 2>&1; then
-  if grep -q '^Fail-Stage: install-deps' sbuild.out; then
-    echo "BKC: $src dep-wait"; grep -E 'Depends: .*(not installable|not going to be installed)' sbuild.out | head -5; touch dep-wait; exit 2
+  log=$(ls -t ./*.build 2>/dev/null | head -1)      # sbuild writes the full log there, stdout is a summary
+  stage=$(grep -h -m1 '^Fail-Stage:' "$log" sbuild.out 2>/dev/null | head -1)
+  if [ "$stage" = "Fail-Stage: install-deps" ]; then
+    echo "BKC: $src dep-wait: $(grep -hE 'Depends: .*(not installable|not going to be installed)|Unsatisfied' "$log" | head -3 | tr -s ' ' | tr '\n' ';')"
+    touch dep-wait; exit 2
   fi
-  echo "BKC: $src build-failed ($(grep -m1 '^Fail-Stage' sbuild.out || echo no-stage))"; tail -30 sbuild.out; touch failed; exit 1
+  echo "BKC: $src build-failed (${stage:-no Fail-Stage}): $(grep -hE '^(E:|error:|.*Error [0-9])' "$log" | tail -2 | tr '\n' ';')"
+  touch failed; exit 1
 fi
 # publish: the next build's dependency (one version per package)
 flock {{ lane_root }}/repo.lock reprepro -b {{ lane_root }}/repo removesrc tabor-lane "$src" || true
