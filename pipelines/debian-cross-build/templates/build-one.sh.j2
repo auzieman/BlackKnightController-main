@@ -55,7 +55,8 @@ if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}
   "$dsc" > sbuild.out 2>&1; then
   log=$(ls -t ./*.build 2>/dev/null | head -1)      # sbuild writes the full log there, stdout is a summary
   stage=$(grep -h -m1 '^Fail-Stage:' "$log" sbuild.out 2>/dev/null | head -1)
-  if [ "$stage" = "Fail-Stage: install-deps" ]; then
+  case "$stage" in "Fail-Stage: install-deps"|"Fail-Stage: explain-bd-uninstallable") dw=1 ;; *) dw= ;; esac
+  if [ -n "$dw" ]; then                             # sbuild could not install build-deps: Dep-Wait, retried
     echo "BKC: $src dep-wait: $(grep -hE 'Depends: .*(not installable|not going to be installed)|Unsatisfied' "$log" | head -3 | tr -s ' ' | tr '\n' ';')"
     touch dep-wait; exit 2
   fi

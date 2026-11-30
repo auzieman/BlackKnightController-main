@@ -7,6 +7,7 @@ if [ "$(python3 -c "import json;print(json.load(open('{{ run_dir }}/plan.json'))
   # a round published something; stop when a round builds nothing. No planner, no ordering of our own.
   b={{ lane_root }}/{{ lane }}/builds
   all=$(python3 -c "import json;p=json.load(open('{{ run_dir }}/plan.json'));print(' '.join(p['producers_to_build']+p['targets_to_build']))")
+  rm -f $b/*/failed     # a new pass retries earlier failures against everything published since
   round=0
   while :; do
     todo=$(for s in $all; do [ -e $b/$s/done ] || [ -e $b/$s/failed ] || echo $s; done)
