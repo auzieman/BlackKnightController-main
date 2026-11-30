@@ -15,8 +15,12 @@ layers = []
 lane_pkgs = Path({{ (lane_root ~ '/repo/dists/tabor-lane/main/binary-' ~ debian.host_arch ~ '/Packages') | tojson }})
 if lane_pkgs.exists():
     layers.append(('lane', [(f['Package'], Path({{ (lane_root ~ '/repo') | tojson }}) / f['Filename']) for f in stanzas(lane_pkgs)]))
-for name, root in [('ready-built', {{ ready_dir | tojson }})] + \
-        [(n, {{ lane_root | tojson }} + '/known-good/' + n) for n in {{ known_good.flat_repos.keys() | list | tojson }}] + \
+first = {{ build_world.first | tojson }}           # the factory's build world wins over the board runtime
+exclude = set({{ build_world.exclude | tojson }})  # the board's +spe2 runtime trio stays out of the build repo
+kg = {{ known_good.flat_repos.keys() | list | tojson }}
+for name, root in [(n, {{ lane_root | tojson }} + '/known-good/' + n) for n in first] + \
+        [('ready-built', {{ ready_dir | tojson }})] + \
+        [(n, {{ lane_root | tojson }} + '/known-good/' + n) for n in kg if n not in first] + \
         [('sdk', {{ factory.sdk_repo | tojson }})]:
     layers.append((name, [(f['Package'], Path(root) / f['Filename']) for f in stanzas(Path(root) / 'Packages')]))
 archive = {{ known_good.archive | tojson }}
@@ -25,7 +29,7 @@ layers.append(('cumulative', [(f['Package'], Path(archive) / f['Filename']) for 
 taken, counts = {}, {}
 for name, entries in layers:
     for pkg, deb in entries:
-        if pkg in taken or not deb.exists():
+        if pkg in taken or pkg in exclude or not deb.exists():
             continue
         try:
             os.link(deb, extra / deb.name)

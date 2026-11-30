@@ -288,5 +288,16 @@
       "patch": "adaptations/webkit2gtk/debian.patch",
       "evidence": "adaptations/webkit2gtk/evidence.md"
     }
+  },
+  "build_world": {
+    "first": [
+      "cross-core"
+    ],
+    "exclude": [
+      "libgcc-s1",
+      "libstdc++6",
+      "libatomic1"
+    ],
+    "why": "the factory builds in the +spe1 world: crossbuild-essential +spe12 pins tabor-spe-libgcc-s1/libstdc++6/libatomic1 (= 14.2.0+spe1), which Provide libgcc-s1 etc; the board's +spe2 runtime trio Conflicts with them (codec2 proof: libc6 -> libgcc-s1 not installable). The runtime trio stays on the board, not in the build repo."
   }
 }
