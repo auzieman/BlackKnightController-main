@@ -83,7 +83,8 @@ for deb in ./*_{{ debian.host_arch }}.deb; do
     h=$(readelf -h "$f" 2>/dev/null) || continue
     echo "$h" | grep -q 'Class:.*ELF32' && echo "$h" | grep -q 'big endian' && echo "$h" | grep -q 'Machine:.*PowerPC' \
       || { abi_bad="$abi_bad $(basename "$deb"):$(basename "$f"):not-ppc32be"; continue; }
-    n=$("$od" -d "$f" 2>/dev/null | grep -cE '\s(lfd|stfd|lfs|stfs|fadd|fmul|fdiv|fsub|fmadd|fcmpu|fctiwz)\s')
+    # grep -c exits 1 when it counts 0 (the good case); under set -eu that killed every SPE build (canary db410942)
+    n=$("$od" -d "$f" 2>/dev/null | grep -cE '\s(lfd|stfd|lfs|stfs|fadd|fmul|fdiv|fsub|fmadd|fcmpu|fctiwz)\s' || true)
     [ "$n" = 0 ] || abi_bad="$abi_bad $(basename "$deb"):$(basename "$f"):classic-fpu=$n"
   done
   rm -rf "$x"
