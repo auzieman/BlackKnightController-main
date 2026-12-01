@@ -170,6 +170,20 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "the legacy SPE desktop's whole set (Uncle Bob), closed world: missing = mapped set - built; ordered by Debian Build-Depends inside the set (libs land first by that order); nothing outside the set is built, it is reported"
+    },
+    "office": {
+      "targets": [
+        "libreoffice"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "extra_profiles": [
+        "nojava"
+      ],
+      "why": "LibreOffice 25.2 (trixie): Uncle Bob ran LibreOffice 4.1.4 on SPE (core, writer, calc, ure); ports powerpc builds 26.8. Its producer layer (boost, coinor, firebird, libabw, box2d ...) builds in rounds.",
+      "exceptions": {
+        "nojava": "Debian build profile. Uncle Bob had Java (openjdk-7-jre, libreoffice-java-common) on SPE, so Java is portable; no SPE JDK exists yet (OpenJDK zero is a separate apps lane). Drop nojava when that lane publishes a JDK."
+      }
     }
   },
   "build_user": "owner",

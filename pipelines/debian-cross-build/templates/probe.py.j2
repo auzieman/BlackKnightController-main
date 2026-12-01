@@ -50,7 +50,7 @@ def proof_of(src):
     if src in ready:
         return {'ready_built': ready[src]['version']}
     return None
-flags = ['-a', {{ debian.host_arch | tojson }}, '-P', {{ debian.profiles | tojson }}, '--no-install-recommends']
+flags = ['-a', {{ debian.host_arch | tojson }}, '-P', {{ lane_profiles | tojson }}, '--no-install-recommends']
 snap = {{ debian.snapshot_date | tojson }}
 lines = [f'deb [arch=amd64 check-valid-until=no] https://snapshot.debian.org/archive/debian/{snap}/ trixie trixie-updates main',
          f'deb-src [check-valid-until=no] https://snapshot.debian.org/archive/debian/{snap}/ trixie trixie-updates main',
@@ -182,7 +182,7 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
     # Closed world: the build set is known (Uncle Bob's, minus what is built). Order it by Debian's own
     # Build-Depends from the trixie Sources index, keeping only edges inside the set; nothing outside the
     # set is built (outside-set deps are listed for a decision). sbuild's resolver stays the final check.
-    profiles = set({{ debian.profiles.split(',') | tojson }})
+    profiles = set({{ lane_profiles.split(',') | tojson }})
     host_arch = {{ debian.host_arch | tojson }}
     def clause_applies(c):
         a = re.search(r'\[([^\]]*)\]', c)

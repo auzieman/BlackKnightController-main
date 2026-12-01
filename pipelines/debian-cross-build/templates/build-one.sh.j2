@@ -46,9 +46,9 @@ fi
 add_depends=""
 {% for s, deps in proof.add_depends.items() %}[ "$src" = {{ s | tojson }} ] && add_depends="{% for d in deps %}--add-depends={{ d }} {% endfor %}"
 {% endfor %}echo "BKC: $src building $dsc $add_depends"
-if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" \
+if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" DEB_BUILD_PROFILES="{{ lane_profiles | replace(',', ' ') }}" \
   sbuild --chroot-mode=unshare --chroot={{ factory.chroot }} --dist={{ debian.dist }} \
-  --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ debian.profiles }} \
+  --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ lane_profiles }} \
   $add_depends --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
   --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-extra-packages ./' \
