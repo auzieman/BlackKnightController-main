@@ -42,6 +42,13 @@ PY
   fi
   dpkg-source -b tree && rm -rf tree && dsc=$(ls -t ${src}_*.dsc | head -1)
 fi
+# Multi-Arch: same twins carry one version: when Debian binNMU'd this source on amd64 (+bN over its version),
+# build the matching binNMU (cairo/libdatrie skew kept amd64 pango/libthai uninstallable; canary: libcue +b2 OK)
+ver=$(sed -n 's/^Version: //p' "$dsc" | head -1)
+bn=$(zcat -f {{ debian.metadata_cache }}/Packages-amd64 | grep-dctrl -F Source -e "^$src( |$)" -o -F Package -X "$src" -s Version -n 2>/dev/null \
+     | sed -n "s/^${ver#*:}+b\([0-9]*\)$/\1/p; s/^$ver+b\([0-9]*\)$/\1/p" | sort -n | tail -1 || true)
+binnmu=""
+[ -n "$bn" ] && binnmu="--binNMU=$bn --make-binNMU=Rebuild-to-match-the-amd64-binNMU-Multi-Arch-same " && echo "BKC: $src binNMU +b$bn to match amd64"
 # built-proof extra build-deps (e.g. the qualified SPE rust for librsvg), from the dictionary
 add_depends=""
 {% for s, deps in proof.add_depends.items() %}[ "$src" = {{ s | tojson }} ] && add_depends="{% for d in deps %}--add-depends={{ d }} {% endfor %}"
@@ -49,13 +56,13 @@ add_depends=""
 if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" \
   sbuild --chroot-mode=unshare --chroot={{ factory.chroot }} --dist={{ debian.dist }} \
   --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ debian.profiles }} \
-  $add_depends --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
+  $add_depends $binnmu --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
   --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-extra-packages ./' \
   "$dsc" > sbuild.out 2>&1; then
   log=$(ls -t ./*.build 2>/dev/null | head -1)      # sbuild writes the full log there, stdout is a summary
   stage=$(grep -h -m1 '^Fail-Stage:' "$log" sbuild.out 2>/dev/null | head -1)
-  if [ "$stage" = "Fail-Stage: install-deps" ]; then
+  if [ "$stage" = "Fail-Stage: install-deps" ] || [ "$stage" = "Fail-Stage: explain-bd-uninstallable" ]; then   # both: build-deps not installable = Dep-Wait
     echo "BKC: $src dep-wait: $(grep -hE 'Depends: .*(not installable|not going to be installed)|Unsatisfied' "$log" | head -3 | tr -s ' ' | tr '\n' ';')"
     touch dep-wait; exit 2
   fi

@@ -178,7 +178,7 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
         devs = {b for b in trixie_src_bins.get(t, set()) if b.endswith('-dev')}
         return bool(have) and (devs <= have if devs else True)
     derived_done = sorted(t for t in derived if is_built(t))
-    targets = sorted(derived - set(derived_done))
+    targets = sorted((derived - set(derived_done)) | set(lane_cfg.get('sync_targets', {})))   # + binNMU sync rebuilds
     # Closed world: the build set is known (Uncle Bob's, minus what is built). Order it by Debian's own
     # Build-Depends from the trixie Sources index, keeping only edges inside the set; nothing outside the
     # set is built (outside-set deps are listed for a decision). sbuild's resolver stays the final check.
