@@ -82,7 +82,9 @@ for i, step in enumerate(stage['templates']):
     inner = f'cd {shlex.quote(render(step.get("RUN_DIR", "/")))} && exec {step.get("SHELL", "/bin/sh")} {q} {args}{redirect}'
     # setsid: the step leads its own process group, recorded so the reaper can end all of it
     command = (f'mkdir -p /tmp/bkc-{run} && export BKC_RUN_ID={run} && '
-               f'exec setsid -w sh -c {shlex.quote("echo $$ > " + pidfile + " && " + inner)}')
+               f'exec setsid -w sh -c {shlex.quote("echo $$ > " + pidfile + "; (" + inner + "); rc=$?; rm -f " + pidfile + "; exit $rc")}')
+    # the step removes its own pidfile when it ends: a stale process-group id can be reused by another
+    # process, and the reaper must never signal it (run 29197406 left five finished stages' pidfiles)
     append_event(run, 'info', stage_name, f'step {i}: running {Path(out).name} {args}'.strip())
     log = (artifacts / f'{i:02d}-{Path(out).name}.log').open('w')
     proc = subprocess.Popen(ssh + [command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
