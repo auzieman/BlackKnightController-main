@@ -6,8 +6,7 @@
     "lane": "{{ inputs.lane }}",
     "run_dir": "{{ lane_root }}/{{ inputs.lane }}/runs/{{ run_id }}",
     "lane_targets": "{% set ns = namespace(t=[]) %}{% for l in lanes[inputs.lane].get('includes', [inputs.lane]) %}{% set ns.t = ns.t + lanes[l].get('targets', []) %}{% endfor %}{{ ns.t | unique | list | tojson }}",
-    "ready_dir": "{{ lane_root }}/{{ inputs.lane }}/runs/{{ run_id }}/ready-built",
-    "lane_profiles": "{{ ([debian.profiles] + lanes[inputs.lane].get('extra_profiles', [])) | join(',') }}"
+    "ready_dir": "{{ lane_root }}/{{ inputs.lane }}/runs/{{ run_id }}/ready-built"
   },
   "stage_plan": [
     {
@@ -114,11 +113,6 @@
         {
           "IN_FILE": "templates/debcrossgen-gi.sh",
           "OUT_FILE": "{{ run_dir }}/debcrossgen-gi.sh",
-          "RUN_SCRIPT": false
-        },
-        {
-          "IN_FILE": "cross/config.site",
-          "OUT_FILE": "{{ run_dir }}/config.site",
           "RUN_SCRIPT": false
         },
         {

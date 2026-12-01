@@ -162,42 +162,14 @@
       ],
       "heavy_decisions": {},
       "why": "MATE and WebKit resolved as one plan: shared producers built once, independent branches in parallel; chain: one unproven WebKit tail (llvm-19, postgresql, boost1.83 in cb3d31f2) must not hold back all of MATE",
-      "chain": true,
-      "wait_for": [
-        "libnotify",
-        "libcanberra",
-        "libjpeg-turbo"
-      ]
+      "chain": true
     },
     "base": {
       "targets_from": "uncle-bob",
       "layer": "all",
       "chain": true,
       "heavy_decisions": {},
-      "why": "the legacy SPE desktop's whole set (Uncle Bob), closed world: missing = mapped set - built; ordered by Debian Build-Depends inside the set (libs land first by that order); nothing outside the set is built, it is reported",
-      "sync_targets": {
-        "cairo": "amd64 libcairo2 1.18.4-1+b1 vs SPE 1.18.4-1: amd64 pango1.0-tools/libpangocairo cannot co-install (run 29197406, libnotify)",
-        "libdatrie": "amd64 libdatrie1 0.2.13-3+b1 vs SPE 0.2.13-3: amd64 libthai0 cannot co-install (run 29197406, libnotify)"
-      }
-    },
-    "office": {
-      "targets": [
-        "libreoffice"
-      ],
-      "chain": true,
-      "heavy_decisions": {},
-      "why": "LibreOffice 25.2 (trixie), Java on: Uncle Bob ran LibreOffice 4.1.4 with Java on SPE; ports powerpc builds 26.8; OpenJDK 21 zero +spe3 and default-jdk 2:1.21-76+spe1 are in the cumulative archive (factory receipt tetris-openjdk-arch-20261126-r01-openjdk-21). Its producer layer (boost, coinor, firebird, libabw, box2d ...) builds in rounds."
-    },
-    "browser": {
-      "targets": [
-        "midori"
-      ],
-      "chain": true,
-      "heavy_decisions": {},
-      "why": "Midori 9.0 on webkit2gtk-4.1 (the desktop lane builds webkit2gtk 2.52.6 with its adaptation): first browser on the board. Trigger once webkit2gtk is published.",
-      "wait_for": [
-        "webkit2gtk"
-      ]
+      "why": "the legacy SPE desktop's whole set (Uncle Bob), closed world: missing = mapped set - built; ordered by Debian Build-Depends inside the set (libs land first by that order); nothing outside the set is built, it is reported"
     },
     "canary": {
       "targets": [
@@ -210,6 +182,18 @@
       ],
       "heavy_decisions": {},
       "why": "regression canary: six sources that built cleanly in run 620944f3 (2026-11-30), one per build system (cmake, C, perl XS, python ext, C++, autotools+python). Rebuilt with the deployed code before trusting a change; all must build and pass the e500v2 gate. Not a chain lane."
+    },
+    "canary-w0": {
+      "targets": [
+        "codec2",
+        "libcue",
+        "libalgorithm-diff-xs-perl",
+        "python-cffi",
+        "p7zip",
+        "libplist"
+      ],
+      "heavy_decisions": {},
+      "why": "wave 0 spot test (2c801bc code): same six as canary, fresh builds dir"
     }
   },
   "build_user": "owner",
@@ -259,14 +243,6 @@
           "zenity-common"
         ],
         "evidence": "Uncle Bob shipped GTK3 zenity 3.14 with MATE 1.8; trixie zenity 4.x pulls libadwaita/gtk4/appstream/Qt. Last GTK3 Debian zenity."
-      },
-      "midori": {
-        "dsc": "file:///ref/midori/tabor/midori_9.0-0tabor1.dsc",
-        "sha1": "bf04ea9613fa7d8fe9ac37275da843ff0089263f",
-        "binaries": [
-          "midori"
-        ],
-        "evidence": "sources/midori/evidence.md: Midori 9.0 + the mirror's webkit2gtk-4.1/libsoup3 port patch, Debian 7.0-2.1 packaging"
       }
     },
     "add_depends": {
@@ -296,10 +272,10 @@
     "libjpeg8": "libjpeg-turbo",
     "libjpeg9": "libjpeg-turbo",
     "libpng": "libpng1.6",
-    "boost1.49": "boost1.83",
-    "boost1.50": "boost1.83",
-    "boost1.54": "boost1.83",
-    "boost1.55": "boost1.83",
+    "boost1.49": "boost-defaults",
+    "boost1.50": "boost-defaults",
+    "boost1.54": "boost-defaults",
+    "boost1.55": "boost-defaults",
     "gtk+2.0": "gtk+2.0",
     "db": "db-defaults",
     "lcms": "lcms2",
@@ -337,10 +313,6 @@
     "webkit2gtk": {
       "patch": "adaptations/webkit2gtk/debian.patch",
       "evidence": "adaptations/webkit2gtk/evidence.md"
-    },
-    "libjpeg-turbo": {
-      "patch": "adaptations/libjpeg-turbo/debian.patch",
-      "evidence": "adaptations/libjpeg-turbo/evidence.md"
     }
   },
   "build_world": {
@@ -354,6 +326,5 @@
       "libatomic1"
     ],
     "why": "the factory builds in the +spe1 world: crossbuild-essential +spe12 pins tabor-spe-libgcc-s1/libstdc++6/libatomic1 (= 14.2.0+spe1), which Provide libgcc-s1 etc; the board's +spe2 runtime trio Conflicts with them (codec2 proof: libc6 -> libgcc-s1 not installable). The runtime trio stays on the board, not in the build repo."
-  },
-  "reference_dir": "/srv/data3/x5000-mirror/reference"
+  }
 }

@@ -9,7 +9,7 @@ classes = ['missing-producer', 'version-skew', 'multiarch-conflict', 'cross-tool
 def ask(prompt):
     body = {'model': {{ ai_review.model | tojson }}, 'temperature': 0.2, 'max_tokens': 900,
             'chat_template_kwargs': {'enable_thinking': False},
-            'messages': [{'role': 'system', 'content': 'You triage Debian cross builds (amd64 -> powerpcspe, e500v2 SPE, big-endian, GCC 14, sbuild unshare, profiles {{ lane_profiles }}). Answer with one JSON object only.'},
+            'messages': [{'role': 'system', 'content': 'You triage Debian cross builds (amd64 -> powerpcspe, e500v2 SPE, big-endian, GCC 14, sbuild unshare, profiles {{ debian.profiles }}). Answer with one JSON object only.'},
                          {'role': 'user', 'content': prompt}]}
     req = urllib.request.Request({{ ai_review.url | tojson }}, json.dumps(body).encode(), {'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout={{ ai_review.timeout }}) as r:

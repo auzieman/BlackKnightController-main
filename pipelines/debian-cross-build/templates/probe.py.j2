@@ -50,7 +50,7 @@ def proof_of(src):
     if src in ready:
         return {'ready_built': ready[src]['version']}
     return None
-flags = ['-a', {{ debian.host_arch | tojson }}, '-P', {{ lane_profiles | tojson }}, '--no-install-recommends']
+flags = ['-a', {{ debian.host_arch | tojson }}, '-P', {{ debian.profiles | tojson }}, '--no-install-recommends']
 snap = {{ debian.snapshot_date | tojson }}
 lines = [f'deb [arch=amd64 check-valid-until=no] https://snapshot.debian.org/archive/debian/{snap}/ trixie trixie-updates main',
          f'deb-src [check-valid-until=no] https://snapshot.debian.org/archive/debian/{snap}/ trixie trixie-updates main',
@@ -91,12 +91,6 @@ def has_candidate(binary, arch):
     m = re.search(r'Candidate: (\S+)', r.stdout)
     return bool(m and m.group(1) != '(none)')
 
-def interpreter_module(b):
-    # perl/python modules a build-dep pulls in run in the build machine's interpreter (glibmm2.4: gmmproc
-    # could not load XML::Parser installed for powerpcspe); the interpreters' -dev packages stay host
-    if b.endswith('-perl') and b not in ('libperl-dev',):
-        return True
-    return b.startswith('python3-') and not (b.endswith('-dev') or b.startswith('python3-all') or b in ('python3', 'python3-minimal'))
 def native_only(binary):
     # Architecture: all without Multi-Arch: foreign can never be a host package: :native is the fix.
     # Anything arch-any (M-A same libraries above all) is a producer the lane has to build. (run fcea4af6
@@ -107,7 +101,7 @@ def native_only(binary):
     ma = re.search(r'^Multi-Arch: (\S+)', r.stdout, re.M)
     if not arch or (ma and ma.group(1) == 'foreign'):
         return False
-    if arch.group(1) == 'all' or interpreter_module(binary):
+    if arch.group(1) == 'all':
         return True
     return not ma and not binary.startswith('lib') and not binary.endswith('-dev')
 provided = set({{ factory.provided_binaries | tojson }})
@@ -184,11 +178,11 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
         devs = {b for b in trixie_src_bins.get(t, set()) if b.endswith('-dev')}
         return bool(have) and (devs <= have if devs else True)
     derived_done = sorted(t for t in derived if is_built(t))
-    targets = sorted((derived - set(derived_done)) | set(lane_cfg.get('sync_targets', {})))   # + binNMU sync rebuilds
+    targets = sorted(derived - set(derived_done))
     # Closed world: the build set is known (Uncle Bob's, minus what is built). Order it by Debian's own
     # Build-Depends from the trixie Sources index, keeping only edges inside the set; nothing outside the
     # set is built (outside-set deps are listed for a decision). sbuild's resolver stays the final check.
-    profiles = set({{ lane_profiles.split(',') | tojson }})
+    profiles = set({{ debian.profiles.split(',') | tojson }})
     host_arch = {{ debian.host_arch | tojson }}
     def clause_applies(c):
         a = re.search(r'\[([^\]]*)\]', c)
@@ -205,7 +199,7 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
     def native_only_info(b):
         arch, ma = bin_info.get(b, ('', ''))
         if not arch or ma in ('foreign', 'allowed'): return False
-        if arch == 'all' or interpreter_module(b): return True
+        if arch == 'all': return True
         return not ma and not b.startswith('lib') and not b.endswith('-dev')
     tset, outside = set(targets), {}
     for t in targets:
@@ -216,8 +210,6 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
             names = [x.split(':')[0] for x in alts if x]
             if not names: continue
             if any(x.endswith(':native') or x.endswith(':any') for x in alts if x): continue     # build-arch tools
-            if interpreter_module(names[0]):      # perl/python modules run in the build machine's interpreter,
-                annotations.setdefault(t, set()).add(names[0]); continue   # even when a host build exists (glibmm2.4)
             if any(n in host_have for n in names): continue                                     # already built for the host
             names = [n if n in bin_info else provided_by.get(n, n) for n in names]   # virtual -> its provider
             if any(n in host_have for n in names): continue
@@ -314,9 +306,10 @@ to_build = producers_to_build + targets_to_build
 tails = {s: [c for c, ps in edges.items() if s in ps] for s, v in plan.items() if v['status'] == 'heavy'}
 deep = sorted(s for s, v in plan.items() if v['status'] == 'beyond-depth')
 failures = []
-unexplained = sorted(s for s, v in plan.items() if v['status'] == 'needs-producers' and not v.get('producers'))
-if unexplained:                                  # apt-simulation cascades with no producer: sbuild's resolver decides
-    print(f'BKC: note: unmet with no producer (sbuild decides): {" ".join(unexplained)}', flush=True)
+wrong = sorted(b for v in annotations.values() for b in v if not native_only(b))
+if wrong: failures.append('annotations that are not arch:all: ' + ', '.join(wrong))
+if not producers_to_build and any(v['status'] == 'needs-producers' for v in plan.values()):
+    failures.append('sources need producers but no producer is planned')
 if multiarch_gaps: failures.append('host packages depend on native-only packages (Multi-Arch metadata): ' + ', '.join(f'{b}<{",".join(sorted(v))}' for b, v in sorted(multiarch_gaps.items())[:15]))
 if deep: failures.append(f'closure deeper than {max_depth}: ' + ', '.join(deep[:20]))
 blocked = {}
@@ -336,7 +329,7 @@ if chain:
     producers_to_build = [s for s in producers_to_build if s not in blocked]
     targets_to_build = [s for s in targets_to_build if s not in blocked]
     to_build = producers_to_build + targets_to_build
-    failures = []
+    failures = [f for f in failures if f.startswith('annotations that are not arch:all')]   # bug guards stay hard
 unproven = [s for s in producers_to_build if not plan[s].get('proof')]
 if len(unproven) > max_build and not chain: failures.append(f'{len(unproven)} unproven producers > max_build_set {max_build}: ' + ', '.join(unproven[:20]))
 fetch = {}

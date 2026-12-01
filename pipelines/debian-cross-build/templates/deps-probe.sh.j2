@@ -6,5 +6,5 @@ mkdir -p {{ run_dir }}/results {{ lane_root }}/repo
 # labelled with the run: the runner reaps it on timeout or failure (deliver.py)
 docker run --rm --label bkc.run=$BKC_RUN_ID --cpus=4 --memory=8g --entrypoint python3 \
   -v {{ known_good.archive }}:/cumulative:ro -v {{ lane_root }}/known-good:/kg:ro \
-  -v {{ factory.sdk_repo }}:/sdk:ro -v {{ ready_dir }}:/rb:ro -v {{ proof.ports_index | replace('/Packages-powerpc', '') }}:/ports:ro -v {{ lane_root }}/repo:/lane:ro -v {{ uncle_bob_src }}:/uncle-bob:ro -v {{ reference_dir }}:/ref:ro \
+  -v {{ factory.sdk_repo }}:/sdk:ro -v {{ ready_dir }}:/rb:ro -v {{ proof.ports_index | replace('/Packages-powerpc', '') }}:/ports:ro -v {{ lane_root }}/repo:/lane:ro -v {{ uncle_bob_src }}:/uncle-bob:ro \
   -v {{ run_dir }}:/work -e QEMU_CPU=e500v2 {{ side_apt_image }} /work/probe.py

@@ -42,55 +42,25 @@ PY
   fi
   dpkg-source -b tree && rm -rf tree && dsc=$(ls -t ${src}_*.dsc | head -1)
 fi
-# Multi-Arch: same twins must carry one version: when Debian binNMU'd this source on amd64 (+bN), build the
-# matching binNMU here (cairo: amd64 libcairo2 1.18.4-1+b1 vs SPE 1.18.4-1 kept pango tools uninstallable).
-ver=$(sed -n 's/^Version: //p' "$dsc" | head -1)
-bn=$(zcat -f {{ debian.metadata_cache }}/Packages-amd64 | grep-dctrl -F Source -e "^$src( |$)" -o -F Package -X "$src" -s Version -n 2>/dev/null \
-     | sed -n "s/^${ver#*:}+b\([0-9]*\)$/\1/p; s/^$ver+b\([0-9]*\)$/\1/p" | sort -n | tail -1)
-binnmu=""
-[ -n "$bn" ] && binnmu="--binNMU=$bn --make-binNMU=Rebuild-to-match-the-amd64-binNMU-Multi-Arch-same " && echo "BKC: $src binNMU +b$bn to match amd64"
 # built-proof extra build-deps (e.g. the qualified SPE rust for librsvg), from the dictionary
 add_depends=""
 {% for s, deps in proof.add_depends.items() %}[ "$src" = {{ s | tojson }} ] && add_depends="{% for d in deps %}--add-depends={{ d }} {% endfor %}"
 {% endfor %}echo "BKC: $src building $dsc $add_depends"
-if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" DEB_BUILD_PROFILES="{{ lane_profiles | replace(',', ' ') }}" \
+if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" \
   sbuild --chroot-mode=unshare --chroot={{ factory.chroot }} --dist={{ debian.dist }} \
-  --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ lane_profiles }} \
-  $add_depends $binnmu --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
-  --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen; mkdir -p /etc/dpkg-cross; cp /srv/tabor-extra-packages/config.site /etc/dpkg-cross/cross-config.{{ debian.host_arch }}' \
+  --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ debian.profiles }} \
+  $add_depends --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
+  --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-extra-packages ./' \
   "$dsc" > sbuild.out 2>&1; then
   log=$(ls -t ./*.build 2>/dev/null | head -1)      # sbuild writes the full log there, stdout is a summary
   stage=$(grep -h -m1 '^Fail-Stage:' "$log" sbuild.out 2>/dev/null | head -1)
-  case "$stage" in "Fail-Stage: install-deps"|"Fail-Stage: explain-bd-uninstallable") dw=1 ;; *) dw= ;; esac
-  if [ -n "$dw" ]; then                             # sbuild could not install build-deps: Dep-Wait, retried
+  if [ "$stage" = "Fail-Stage: install-deps" ]; then
     echo "BKC: $src dep-wait: $(grep -hE 'Depends: .*(not installable|not going to be installed)|Unsatisfied' "$log" | head -3 | tr -s ' ' | tr '\n' ';')"
     touch dep-wait; exit 2
   fi
   echo "BKC: $src build-failed (${stage:-no Fail-Stage}): $(grep -hE '^(E:|error:|.*Error [0-9])' "$log" | tail -2 | tr '\n' ';')"
   touch failed; exit 1
-fi
-# publish gate: what we publish must run on e500v2. ELF32 big-endian PowerPC, and no classic-FPU instruction
-# (e500v2 has only SPE; GCC's SPE ABI also tags "hard float", so the instructions are what is checked).
-# Default decoding, never -M e500x2: e500x2 mode prints classic-FPU opcodes as .long and would hide them
-# (control: classic-PowerPC SeaLion libmozsqlite3 = 1356 FPU ops by default, 0 with -M e500x2).
-od=/usr/bin/powerpc-linux-gnu-objdump
-abi_bad=""
-for deb in ./*_{{ debian.host_arch }}.deb; do
-  case "$deb" in *-dbgsym_*|*'*'*) continue ;; esac
-  x=$(mktemp -d) && dpkg-deb -x "$deb" "$x"
-  for f in $(find "$x" -type f \( -name '*.so*' -o -perm -u+x \) 2>/dev/null); do
-    h=$(readelf -h "$f" 2>/dev/null) || continue
-    echo "$h" | grep -q 'Class:.*ELF32' && echo "$h" | grep -q 'big endian' && echo "$h" | grep -q 'Machine:.*PowerPC' \
-      || { abi_bad="$abi_bad $(basename "$deb"):$(basename "$f"):not-ppc32be"; continue; }
-    # grep -c exits 1 when it counts 0 (the good case); under set -eu that killed every SPE build (canary db410942)
-    n=$("$od" -d "$f" 2>/dev/null | grep -cE '\s(lfd|stfd|lfs|stfs|fadd|fmul|fdiv|fsub|fmadd|fcmpu|fctiwz)\s' || true)
-    [ "$n" = 0 ] || abi_bad="$abi_bad $(basename "$deb"):$(basename "$f"):classic-fpu=$n"
-  done
-  rm -rf "$x"
-done
-if [ -n "$abi_bad" ]; then
-  echo "BKC: $src build-failed (abi): not e500v2 code:$abi_bad" | cut -c1-600; touch failed; exit 1
 fi
 # publish: the next build's dependency (one version per package)
 flock {{ lane_root }}/repo.lock reprepro -b {{ lane_root }}/repo removesrc tabor-lane "$src" || true
