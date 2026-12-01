@@ -1,0 +1,14 @@
+--- a/debian/control
++++ b/debian/control
+@@ -5,9 +5,9 @@
+ Uploaders: Mike Gabriel <sunweaver@debian.org>
+ Build-Depends: cmake,
+                debhelper-compat (= 13),
+-               default-jdk [!hppa !hurd-any !powerpc],
++               default-jdk [!hppa !hurd-any !powerpc !powerpcspe],
+                help2man,
+-               javahelper,
++               javahelper:native,
+                nasm,
+ Rules-Requires-Root: no
+ Standards-Version: 4.7.0

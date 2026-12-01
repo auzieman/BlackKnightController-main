@@ -289,6 +289,10 @@
     "webkit2gtk": {
       "patch": "adaptations/webkit2gtk/debian.patch",
       "evidence": "adaptations/webkit2gtk/evidence.md"
+    },
+    "libjpeg-turbo": {
+      "patch": "adaptations/libjpeg-turbo/debian.patch",
+      "evidence": "adaptations/libjpeg-turbo/evidence.md"
     }
   },
   "build_world": {

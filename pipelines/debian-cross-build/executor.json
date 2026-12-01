@@ -116,6 +116,11 @@
           "RUN_SCRIPT": false
         },
         {
+          "IN_FILE": "cross/config.site",
+          "OUT_FILE": "{{ run_dir }}/config.site",
+          "RUN_SCRIPT": false
+        },
+        {
           "IN_FILE": "templates/extra-repo.py.j2",
           "OUT_FILE": "{{ run_dir }}/extra-repo.py",
           "RUN_SCRIPT": true,

@@ -1,0 +1,17 @@
+# CONFIG_SITE for cross-building to powerpcspe (glibc, 32-bit big-endian): the answers autoconf cannot
+# probe without running target programs. Debian's dpkg-cross cross-config mechanism, kept in the lane.
+# Each entry is a run-test that failed in the base lane (run 620944f3, 777f26c2).
+ac_cv_func_malloc_0_nonnull=yes
+ac_cv_func_realloc_0_nonnull=yes
+# XORG_CHECK_MALLOC_ZERO (libfs, libxvmc): glibc malloc(0) returns a unique pointer, not NULL
+xorg_cv_malloc0_returns_null=no
+# freeipmi: AC_CHECK_FILE([/dev/urandom]) cannot check files on the target while cross compiling
+ac_cv_file__dev_urandom=yes
+ac_cv_file__dev_random=yes
+# apr: glibc's GNU strerror_r returns char *, not int
+apr_cv_strerror_r_rc_int=no
+ac_cv_func_strerror_r_char_p=yes
+ac_cv_func_mmap_fixed_mapped=yes
+ac_cv_func_setpgrp_void=yes
+ac_cv_func_getpgrp_void=yes
+ac_cv_c_bigendian=yes
