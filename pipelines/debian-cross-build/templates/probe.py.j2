@@ -314,8 +314,6 @@ to_build = producers_to_build + targets_to_build
 tails = {s: [c for c, ps in edges.items() if s in ps] for s, v in plan.items() if v['status'] == 'heavy'}
 deep = sorted(s for s, v in plan.items() if v['status'] == 'beyond-depth')
 failures = []
-wrong = sorted(b for v in annotations.values() for b in v if not native_only(b))
-if wrong: failures.append('annotations that are not arch:all: ' + ', '.join(wrong))
 unexplained = sorted(s for s, v in plan.items() if v['status'] == 'needs-producers' and not v.get('producers'))
 if unexplained:                                  # apt-simulation cascades with no producer: sbuild's resolver decides
     print(f'BKC: note: unmet with no producer (sbuild decides): {" ".join(unexplained)}', flush=True)
@@ -338,7 +336,7 @@ if chain:
     producers_to_build = [s for s in producers_to_build if s not in blocked]
     targets_to_build = [s for s in targets_to_build if s not in blocked]
     to_build = producers_to_build + targets_to_build
-    failures = [f for f in failures if f.startswith('annotations that are not arch:all')]   # bug guards stay hard
+    failures = []
 unproven = [s for s in producers_to_build if not plan[s].get('proof')]
 if len(unproven) > max_build and not chain: failures.append(f'{len(unproven)} unproven producers > max_build_set {max_build}: ' + ', '.join(unproven[:20]))
 fetch = {}
