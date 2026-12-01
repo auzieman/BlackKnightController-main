@@ -58,9 +58,15 @@ for receipt in work.glob('*/receipt.json'):
         m = deb_name.match(deb.name)
         if m and not m.group(1).endswith('-dbgsym'):
             debs[m.group(1)] = (m.group(2).replace('%3a', ':'), deb)
-    if debs:
-        candidates.setdefault(r['package'], []).append(
-            {'dir': receipt.parent, 'version': r['source_version'], 'mtime': receipt.stat().st_mtime, 'debs': debs})
+    src, ver = r.get('package'), r.get('source_version')
+    if not (src and ver):                            # older receipts: the .changes file names source and version
+        ch = sorted(receipt.parent.glob(f'*_{host}.changes'))
+        if ch:
+            f = dict(re.findall(r'^([A-Za-z-]+): (.*)$', ch[0].read_text(errors='replace'), re.M))
+            src, ver = src or f.get('Source', '').split(' ')[0] or None, ver or f.get('Version')
+    if debs and src and ver:
+        candidates.setdefault(src, []).append(
+            {'dir': receipt.parent, 'version': ver, 'mtime': receipt.stat().st_mtime, 'debs': debs})
 
 def pick(cands):
     matched = [c for c in cands if any(amd64_same.get(b) == v for b, (v, _) in c['debs'].items())]
