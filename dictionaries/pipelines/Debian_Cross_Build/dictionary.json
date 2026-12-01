@@ -194,6 +194,19 @@
       ],
       "heavy_decisions": {},
       "why": "wave 0 spot test (2c801bc code): same six as canary, fresh builds dir"
+    },
+    "canary-w1": {
+      "targets": [
+        "codec2",
+        "libcue",
+        "libalgorithm-diff-xs-perl",
+        "python-cffi",
+        "p7zip",
+        "libplist"
+      ],
+      "heavy_decisions": {},
+      "why": "spot test in the same mode as base (chain lane: buildd rounds; the non-chain planning guard never applies to the real lanes). Fresh builds dir.",
+      "chain": true
     }
   },
   "build_user": "owner",
