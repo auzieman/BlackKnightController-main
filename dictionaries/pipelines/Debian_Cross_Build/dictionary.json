@@ -182,6 +182,14 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "LibreOffice 25.2 (trixie), Java on: Uncle Bob ran LibreOffice 4.1.4 with Java on SPE; ports powerpc builds 26.8; OpenJDK 21 zero +spe3 and default-jdk 2:1.21-76+spe1 are in the cumulative archive (factory receipt tetris-openjdk-arch-20261126-r01-openjdk-21). Its producer layer (boost, coinor, firebird, libabw, box2d ...) builds in rounds."
+    },
+    "browser": {
+      "targets": [
+        "midori"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "Midori 9.0 on webkit2gtk-4.1 (the desktop lane builds webkit2gtk 2.52.6 with its adaptation): first browser on the board. Trigger once webkit2gtk is published."
     }
   },
   "build_user": "owner",
@@ -231,6 +239,14 @@
           "zenity-common"
         ],
         "evidence": "Uncle Bob shipped GTK3 zenity 3.14 with MATE 1.8; trixie zenity 4.x pulls libadwaita/gtk4/appstream/Qt. Last GTK3 Debian zenity."
+      },
+      "midori": {
+        "dsc": "file:///ref/midori/tabor/midori_9.0-0tabor1.dsc",
+        "sha1": "bf04ea9613fa7d8fe9ac37275da843ff0089263f",
+        "binaries": [
+          "midori"
+        ],
+        "evidence": "sources/midori/evidence.md: Midori 9.0 + the mirror's webkit2gtk-4.1/libsoup3 port patch, Debian 7.0-2.1 packaging"
       }
     },
     "add_depends": {
@@ -318,5 +334,6 @@
       "libatomic1"
     ],
     "why": "the factory builds in the +spe1 world: crossbuild-essential +spe12 pins tabor-spe-libgcc-s1/libstdc++6/libatomic1 (= 14.2.0+spe1), which Provide libgcc-s1 etc; the board's +spe2 runtime trio Conflicts with them (codec2 proof: libc6 -> libgcc-s1 not installable). The runtime trio stays on the board, not in the build repo."
-  }
+  },
+  "reference_dir": "/srv/data3/x5000-mirror/reference"
 }
