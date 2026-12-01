@@ -169,7 +169,11 @@
       "layer": "all",
       "chain": true,
       "heavy_decisions": {},
-      "why": "the legacy SPE desktop's whole set (Uncle Bob), closed world: missing = mapped set - built; ordered by Debian Build-Depends inside the set (libs land first by that order); nothing outside the set is built, it is reported"
+      "why": "the legacy SPE desktop's whole set (Uncle Bob), closed world: missing = mapped set - built; ordered by Debian Build-Depends inside the set (libs land first by that order); nothing outside the set is built, it is reported",
+      "sync_targets": {
+        "cairo": "amd64 libcairo2 1.18.4-1+b1 vs SPE 1.18.4-1: amd64 pango1.0-tools/libpangocairo cannot co-install (run 29197406, libnotify)",
+        "libdatrie": "amd64 libdatrie1 0.2.13-3+b1 vs SPE 0.2.13-3: amd64 libthai0 cannot co-install (run 29197406, libnotify)"
+      }
     },
     "office": {
       "targets": [

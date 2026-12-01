@@ -42,6 +42,13 @@ PY
   fi
   dpkg-source -b tree && rm -rf tree && dsc=$(ls -t ${src}_*.dsc | head -1)
 fi
+# Multi-Arch: same twins must carry one version: when Debian binNMU'd this source on amd64 (+bN), build the
+# matching binNMU here (cairo: amd64 libcairo2 1.18.4-1+b1 vs SPE 1.18.4-1 kept pango tools uninstallable).
+ver=$(sed -n 's/^Version: //p' "$dsc" | head -1)
+bn=$(zcat -f {{ debian.metadata_cache }}/Packages-amd64 | grep-dctrl -F Source -e "^$src( |$)" -o -F Package -X "$src" -s Version -n 2>/dev/null \
+     | sed -n "s/^${ver#*:}+b\([0-9]*\)$/\1/p; s/^$ver+b\([0-9]*\)$/\1/p" | sort -n | tail -1)
+binnmu=""
+[ -n "$bn" ] && binnmu="--binNMU=$bn --make-binNMU=Rebuild-to-match-the-amd64-binNMU-Multi-Arch-same " && echo "BKC: $src binNMU +b$bn to match amd64"
 # built-proof extra build-deps (e.g. the qualified SPE rust for librsvg), from the dictionary
 add_depends=""
 {% for s, deps in proof.add_depends.items() %}[ "$src" = {{ s | tojson }} ] && add_depends="{% for d in deps %}--add-depends={{ d }} {% endfor %}"
@@ -49,7 +56,7 @@ add_depends=""
 if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" DEB_BUILD_PROFILES="{{ lane_profiles | replace(',', ' ') }}" \
   sbuild --chroot-mode=unshare --chroot={{ factory.chroot }} --dist={{ debian.dist }} \
   --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ lane_profiles }} \
-  $add_depends --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
+  $add_depends $binnmu --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
   --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-extra-packages ./' \
   "$dsc" > sbuild.out 2>&1; then
