@@ -177,13 +177,7 @@
       ],
       "chain": true,
       "heavy_decisions": {},
-      "extra_profiles": [
-        "nojava"
-      ],
-      "why": "LibreOffice 25.2 (trixie): Uncle Bob ran LibreOffice 4.1.4 on SPE (core, writer, calc, ure); ports powerpc builds 26.8. Its producer layer (boost, coinor, firebird, libabw, box2d ...) builds in rounds.",
-      "exceptions": {
-        "nojava": "Debian build profile. Uncle Bob had Java (openjdk-7-jre, libreoffice-java-common) on SPE, so Java is portable; no SPE JDK exists yet (OpenJDK zero is a separate apps lane). Drop nojava when that lane publishes a JDK."
-      }
+      "why": "LibreOffice 25.2 (trixie), Java on: Uncle Bob ran LibreOffice 4.1.4 with Java on SPE; ports powerpc builds 26.8; OpenJDK 21 zero +spe3 and default-jdk 2:1.21-76+spe1 are in the cumulative archive (factory receipt tetris-openjdk-arch-20261126-r01-openjdk-21). Its producer layer (boost, coinor, firebird, libabw, box2d ...) builds in rounds."
     }
   },
   "build_user": "owner",
