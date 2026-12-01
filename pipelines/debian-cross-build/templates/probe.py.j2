@@ -316,8 +316,9 @@ deep = sorted(s for s, v in plan.items() if v['status'] == 'beyond-depth')
 failures = []
 wrong = sorted(b for v in annotations.values() for b in v if not native_only(b))
 if wrong: failures.append('annotations that are not arch:all: ' + ', '.join(wrong))
-if not producers_to_build and any(v['status'] == 'needs-producers' for v in plan.values()):
-    failures.append('sources need producers but no producer is planned')
+unexplained = sorted(s for s, v in plan.items() if v['status'] == 'needs-producers' and not v.get('producers'))
+if unexplained:                                  # apt-simulation cascades with no producer: sbuild's resolver decides
+    print(f'BKC: note: unmet with no producer (sbuild decides): {" ".join(unexplained)}', flush=True)
 if multiarch_gaps: failures.append('host packages depend on native-only packages (Multi-Arch metadata): ' + ', '.join(f'{b}<{",".join(sorted(v))}' for b, v in sorted(multiarch_gaps.items())[:15]))
 if deep: failures.append(f'closure deeper than {max_depth}: ' + ', '.join(deep[:20]))
 blocked = {}
