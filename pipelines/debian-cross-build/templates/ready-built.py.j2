@@ -43,7 +43,15 @@ for receipt in work.glob('*/receipt.json'):
         r = json.loads(receipt.read_text())
     except ValueError:
         continue
-    if r.get('status') not in statuses or r.get('sbuild_exit') != 0 or r.get('host_architecture') != host:
+    if r.get('status') not in statuses:
+        continue
+    # current receipts record sbuild_exit and host_architecture; older ones (debian-libjpeg-turbo-507) do not:
+    # there a .changes file for the host architecture is the proof sbuild finished
+    if 'sbuild_exit' in r or 'host_architecture' in r:
+        if r.get('sbuild_exit') != 0 or r.get('host_architecture') != host:
+            if not (r.get('sbuild_exit') is None and r.get('host_architecture') is None and list(receipt.parent.glob(f'*_{host}.changes'))):
+                continue
+    elif not list(receipt.parent.glob(f'*_{host}.changes')):
         continue
     debs = {}
     for deb in receipt.parent.glob('*.deb'):
