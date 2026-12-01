@@ -15,3 +15,8 @@ ac_cv_func_mmap_fixed_mapped=yes
 ac_cv_func_setpgrp_void=yes
 ac_cv_func_getpgrp_void=yes
 ac_cv_c_bigendian=yes
+# apr: glibc on powerpcspe has robust and process-shared pthread mutexes (run 29197406: "robust cross-process mutex")
+apr_cv_mutex_robust_shared=yes
+apr_cv_process_shared_works=yes
+apr_cv_mutex_recursive=yes
+ac_cv_file__dev_zero=yes

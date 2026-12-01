@@ -91,6 +91,12 @@ def has_candidate(binary, arch):
     m = re.search(r'Candidate: (\S+)', r.stdout)
     return bool(m and m.group(1) != '(none)')
 
+def interpreter_module(b):
+    # perl/python modules a build-dep pulls in run in the build machine's interpreter (glibmm2.4: gmmproc
+    # could not load XML::Parser installed for powerpcspe); the interpreters' -dev packages stay host
+    if b.endswith('-perl') and b not in ('libperl-dev',):
+        return True
+    return b.startswith('python3-') and not (b.endswith('-dev') or b.startswith('python3-all') or b in ('python3', 'python3-minimal'))
 def native_only(binary):
     # Architecture: all without Multi-Arch: foreign can never be a host package: :native is the fix.
     # Anything arch-any (M-A same libraries above all) is a producer the lane has to build. (run fcea4af6
@@ -101,7 +107,7 @@ def native_only(binary):
     ma = re.search(r'^Multi-Arch: (\S+)', r.stdout, re.M)
     if not arch or (ma and ma.group(1) == 'foreign'):
         return False
-    if arch.group(1) == 'all':
+    if arch.group(1) == 'all' or interpreter_module(binary):
         return True
     return not ma and not binary.startswith('lib') and not binary.endswith('-dev')
 provided = set({{ factory.provided_binaries | tojson }})
@@ -199,7 +205,7 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
     def native_only_info(b):
         arch, ma = bin_info.get(b, ('', ''))
         if not arch or ma in ('foreign', 'allowed'): return False
-        if arch == 'all': return True
+        if arch == 'all' or interpreter_module(b): return True
         return not ma and not b.startswith('lib') and not b.endswith('-dev')
     tset, outside = set(targets), {}
     for t in targets:
