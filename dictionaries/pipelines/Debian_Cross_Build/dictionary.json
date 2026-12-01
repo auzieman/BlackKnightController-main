@@ -162,7 +162,12 @@
       ],
       "heavy_decisions": {},
       "why": "MATE and WebKit resolved as one plan: shared producers built once, independent branches in parallel; chain: one unproven WebKit tail (llvm-19, postgresql, boost1.83 in cb3d31f2) must not hold back all of MATE",
-      "chain": true
+      "chain": true,
+      "wait_for": [
+        "libnotify",
+        "libcanberra",
+        "libjpeg-turbo"
+      ]
     },
     "base": {
       "targets_from": "uncle-bob",
@@ -189,7 +194,10 @@
       ],
       "chain": true,
       "heavy_decisions": {},
-      "why": "Midori 9.0 on webkit2gtk-4.1 (the desktop lane builds webkit2gtk 2.52.6 with its adaptation): first browser on the board. Trigger once webkit2gtk is published."
+      "why": "Midori 9.0 on webkit2gtk-4.1 (the desktop lane builds webkit2gtk 2.52.6 with its adaptation): first browser on the board. Trigger once webkit2gtk is published.",
+      "wait_for": [
+        "webkit2gtk"
+      ]
     }
   },
   "build_user": "owner",
