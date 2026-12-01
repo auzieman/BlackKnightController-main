@@ -26,6 +26,16 @@ for line in Path({{ lane_root | tojson }} + '/known-good/board-dpkg.txt').read_t
     name, version, arch = line.split()
     pins[name] = version.split(':', 1)[-1]      # .deb filenames carry no epoch
 
+# Multi-Arch: same libraries must match the amd64 version to co-install with native build tools (run
+# 777f26c2: powerpcspe libdatrie1 0.2.13-3 vs amd64 0.2.13-3+b1 -> pango tools uninstallable). The factory
+# built binNMU-matched SPE versions (libdatrie1 0.2.13-3+b1); prefer them.
+amd64_same = {}
+amd64_text = subprocess.run(['sh', '-c', 'zcat -f ' + {{ (debian.metadata_cache ~ '/Packages-amd64') | tojson }}],
+                            capture_output=True, text=True).stdout
+for block in amd64_text.split('\n\n'):
+    f = dict(re.findall(r'^([A-Za-z-]+): (.*)$', block, re.M))
+    if f.get('Multi-Arch') == 'same' and 'Package' in f:
+        amd64_same[f['Package']] = f['Version']
 deb_name = re.compile(r'^([^_]+)_([^_]+)_(' + host + r'|all)\.deb$')
 candidates = {}
 for receipt in work.glob('*/receipt.json'):
@@ -45,8 +55,14 @@ for receipt in work.glob('*/receipt.json'):
             {'dir': receipt.parent, 'version': r['source_version'], 'mtime': receipt.stat().st_mtime, 'debs': debs})
 
 def pick(cands):
+    matched = [c for c in cands if any(amd64_same.get(b) == v for b, (v, _) in c['debs'].items())]
     pinned = [c for c in cands if any(pins.get(b) == v for b, (v, _) in c['debs'].items())]
-    pool, reason = (pinned, 'board-version') if pinned else (cands, 'highest-version')
+    if matched:
+        pool, reason = matched, 'amd64-multiarch-match'
+    elif pinned:
+        pool, reason = pinned, 'board-version'
+    else:
+        pool, reason = cands, 'highest-version'
     best = pool[0]
     for c in pool[1:]:
         cmp = apt_pkg.version_compare(c['version'], best['version'])
@@ -86,5 +102,6 @@ if not manifest: failures.append('no ready-built sources found')
 print(json.dumps({'contract_ok': not failures, 'contract_failures': failures,
                   'summary': {'sources': len(manifest), 'packages': len(names), 'skipped_already_in_view': skipped_in_view,
                               'board_version_picks': sum(1 for m in manifest.values() if m['reason'] == 'board-version'),
+                              'multiarch_match_picks': sum(1 for m in manifest.values() if m['reason'] == 'amd64-multiarch-match'),
                               'pin_mismatch': pin_mismatch,
                               'lane_sources_ready_built': {s: manifest[s]['version'] for s in {{ lane_targets }} if s in manifest}}}, indent=1))

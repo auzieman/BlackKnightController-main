@@ -56,7 +56,7 @@
       },
       "cross-core": {
         "from": "/srv/data1/tabor-sbuild-repositories/772ebe6acfe277a327b08706b9009f25be02ee4a13fc38d3b49764ea64e0b983",
-        "why": "crossbuild-essential-powerpcspe 1.0+spe12 and the exact set it pins; the factory supplies it to every sbuild through its local repository (glib2.0 receipt workstation-mass-20261120-007)",
+        "why": "crossbuild-essential-powerpcspe 1.0+spe12 and the exact set it pins; the factory supplies it to every sbuild through its local repository (glib2.0 receipt workstation-mass-20261120-007); plus the factory's cross toolchain name shims gcc-/binutils-powerpc-linux-gnuspe 1.0+spe1 (trixie gobject-introspection depends on those names; run 777f26c2)",
         "debs": [
           "crossbuild-essential-powerpcspe_1.0+spe12_all.deb",
           "dh-golang_1.63+spe1_all.deb",
@@ -64,9 +64,11 @@
           "tabor-spe-libatomic-dev_14.2.0+spe1_powerpcspe.deb",
           "tabor-spe-libatomic1_14.2.0+spe1_powerpcspe.deb",
           "tabor-spe-libgcc-s1_14.2.0+spe1_powerpcspe.deb",
-          "tabor-spe-libstdc++6_14.2.0+spe1_powerpcspe.deb"
+          "tabor-spe-libstdc++6_14.2.0+spe1_powerpcspe.deb",
+          "gcc-powerpc-linux-gnuspe_1.0+spe1_all.deb",
+          "binutils-powerpc-linux-gnuspe_1.0+spe1_all.deb"
         ],
-        "packages_sha256": "270ffd78cd943c1997f7a865f253abdedbf95ee9e7f0438a0ff32ab7247d75f1"
+        "packages_sha256": "2fec43f4ddc97c03ecfb11eeda208b9d4bea1a7842e2006485db68c1717dd3bb"
       },
       "rust-spe": {
         "from": "/srv/data1/tabor-build/linux-live-001/work/rust-web-spe-cross-package-20261125-001",
