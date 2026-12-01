@@ -16,6 +16,13 @@ if [ -d "{{ lane_root }}/patches/$src" ] || [ -n "$native" ] || [ -n "$adapted" 
   if [ -d "{{ lane_root }}/patches/$src" ]; then
     for p in $(cat "{{ lane_root }}/patches/$src/series"); do (cd tree && QUILT_PATCHES=debian/patches quilt import "{{ lane_root }}/patches/$src/$p" && QUILT_PATCHES=debian/patches quilt push); done
   fi
+  if [ -n "$adapted" ]; then             # first: the deliberate fix (annotations rewrite the lines it expects; libjpeg-turbo). Old SPE rules carried into the new package (adaptations/<src>/evidence.md)
+    python3 -c "import json,sys;sys.stdout.write(json.load(open('{{ run_dir }}/adaptations.json'))[sys.argv[1]])" "$src" > adaptation.patch
+    patch -p1 -d tree < adaptation.patch
+    mkdir -p {{ lane_root }}/repairs
+    printf '{"source": "%s", "class": "adaptation", "patch": "adaptations/%s/debian.patch", "run": "%s"}\n' "$src" "$src" "{{ run_id }}" >> {{ lane_root }}/repairs/adaptations.jsonl
+    echo "BKC: $src adapted (adaptations/$src/debian.patch)"
+  fi
   if [ -n "$native" ]; then
     python3 - tree/debian/control $native <<'PY'
 import re, sys
@@ -32,13 +39,6 @@ PY
     mkdir -p {{ lane_root }}/repairs
     printf '{"source": "%s", "class": "native-annotation", "binaries": "%s", "run": "%s"}\n' "$src" "$native" "{{ run_id }}" >> {{ lane_root }}/repairs/native-annotations.jsonl
     echo "BKC: $src :native on $native"
-  fi
-  if [ -n "$adapted" ]; then             # old SPE rules carried into the new package (adaptations/<src>/evidence.md)
-    python3 -c "import json,sys;sys.stdout.write(json.load(open('{{ run_dir }}/adaptations.json'))[sys.argv[1]])" "$src" > adaptation.patch
-    patch -p1 -d tree < adaptation.patch
-    mkdir -p {{ lane_root }}/repairs
-    printf '{"source": "%s", "class": "adaptation", "patch": "adaptations/%s/debian.patch", "run": "%s"}\n' "$src" "$src" "{{ run_id }}" >> {{ lane_root }}/repairs/adaptations.jsonl
-    echo "BKC: $src adapted (adaptations/$src/debian.patch)"
   fi
   dpkg-source -b tree && rm -rf tree && dsc=$(ls -t ${src}_*.dsc | head -1)
 fi

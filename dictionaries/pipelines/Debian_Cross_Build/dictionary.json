@@ -227,6 +227,14 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "wave 1 spot test: the six known-good + the three blockers (libjpeg-turbo adaptation, cairo/libdatrie binNMU sync)"
+    },
+    "canary-w3": {
+      "targets": [
+        "libjpeg-turbo"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "wave 1b spot test: libjpeg-turbo with adaptation applied before :native annotations"
     }
   },
   "build_user": "owner",
