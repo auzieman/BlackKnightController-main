@@ -1,14 +1,27 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -43,7 +43,7 @@
+   DISABLE_SIMD=-DWITH_SIMD=0
+ endif
+ 
+-JAVA_ARCHS = alpha amd64 arm64 armel armhf i386 ia64 loong64 m68k mips64el ppc64 ppc64el riscv64 s390x sh4 sparc64 x32
++JAVA_ARCHS = alpha amd64 arm64 armel armhf i386 ia64 loong64 m68k mips64el ppc64 ppc64el riscv64 s390x sh4 sparc64 x32 powerpcspe
+ 
+ ifneq (,$(filter $(DEB_HOST_ARCH), $(JAVA_ARCHS)))
+   DISABLE_JAVA=-DWITH_JAVA=1
 --- a/debian/control
 +++ b/debian/control
-@@ -5,9 +5,9 @@
+@@ -5,10 +5,10 @@
  Uploaders: Mike Gabriel <sunweaver@debian.org>
  Build-Depends: cmake,
                 debhelper-compat (= 13),
 -               default-jdk [!hppa !hurd-any !powerpc],
-+               default-jdk [!hppa !hurd-any !powerpc !powerpcspe],
++               default-jdk:native [!hppa !hurd-any !powerpc],
                 help2man,
 -               javahelper,
+-               nasm,
 +               javahelper:native,
-                nasm,
++               nasm:native,
  Rules-Requires-Root: no
  Standards-Version: 4.7.0
+ Homepage: https://www.libjpeg-turbo.org/
