@@ -57,7 +57,7 @@ if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}
   sbuild --chroot-mode=unshare --chroot={{ factory.chroot }} --dist={{ debian.dist }} \
   --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles={{ lane_profiles }} \
   $add_depends $binnmu --build-dep-resolver=apt --arch-any --arch-all --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
-  --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen' \
+  --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen; mkdir -p /etc/dpkg-cross; cp /srv/tabor-extra-packages/config.site /etc/dpkg-cross/cross-config.{{ debian.host_arch }}' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-extra-packages ./' \
   "$dsc" > sbuild.out 2>&1; then
   log=$(ls -t ./*.build 2>/dev/null | head -1)      # sbuild writes the full log there, stdout is a summary

@@ -216,6 +216,8 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
             names = [x.split(':')[0] for x in alts if x]
             if not names: continue
             if any(x.endswith(':native') or x.endswith(':any') for x in alts if x): continue     # build-arch tools
+            if interpreter_module(names[0]):      # perl/python modules run in the build machine's interpreter,
+                annotations.setdefault(t, set()).add(names[0]); continue   # even when a host build exists (glibmm2.4)
             if any(n in host_have for n in names): continue                                     # already built for the host
             names = [n if n in bin_info else provided_by.get(n, n) for n in names]   # virtual -> its provider
             if any(n in host_have for n in names): continue
