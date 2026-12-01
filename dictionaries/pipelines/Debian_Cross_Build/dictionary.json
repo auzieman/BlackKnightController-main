@@ -325,7 +325,8 @@
     "gnome-vfs": "-",
     "esound": "-",
     "libgksu": "-",
-    "gksu": "-"
+    "gksu": "-",
+    "tdb": "tdb"
   },
   "base_exclude": {
     "sources": [
