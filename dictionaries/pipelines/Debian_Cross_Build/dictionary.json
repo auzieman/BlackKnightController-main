@@ -198,6 +198,18 @@
       "wait_for": [
         "webkit2gtk"
       ]
+    },
+    "canary": {
+      "targets": [
+        "codec2",
+        "libcue",
+        "libalgorithm-diff-xs-perl",
+        "python-cffi",
+        "p7zip",
+        "libplist"
+      ],
+      "heavy_decisions": {},
+      "why": "regression canary: six sources that built cleanly in run 620944f3 (2026-11-30), one per build system (cmake, C, perl XS, python ext, C++, autotools+python). Rebuilt with the deployed code before trusting a change; all must build and pass the e500v2 gate. Not a chain lane."
     }
   },
   "build_user": "owner",
