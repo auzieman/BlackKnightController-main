@@ -11,6 +11,7 @@ CONF
 flock {{ lane_root }}/repo.lock reprepro -b {{ lane_root }}/repo export tabor-lane
 # not lane_root: ready-built hard-links the factory's receipt debs
 mkdir -p {{ run_dir }}/sources
-chown -R {{ build_user }} {{ lane_root }}/repo {{ lane_tmp }} {{ lane_root }}/tools {{ lane_root }}/{{ lane }}/builds {{ run_dir }}/sources
+chown -R {{ build_user }} {{ lane_root }}/repo {{ lane_root }}/tools {{ lane_root }}/{{ lane }}/builds {{ run_dir }}/sources
+chown {{ build_user }} {{ lane_tmp }}   # not -R: other lanes' live sbuild chroots are in there
 chown {{ build_user }} {{ run_dir }}   # not -R: ready-built hard-links the factory's receipt debs
 echo "BKC: repo $(grep -c '^Package:' {{ lane_root }}/repo/dists/tabor-lane/main/binary-{{ debian.host_arch }}/Packages || true) packages"
