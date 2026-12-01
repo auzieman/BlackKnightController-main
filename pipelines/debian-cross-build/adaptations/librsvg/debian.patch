@@ -1,0 +1,22 @@
+--- a/debian/control
++++ b/debian/control
+@@ -4,8 +4,8 @@
+ Maintainer: Debian GNOME Maintainers <pkg-gnome-maintainers@lists.alioth.debian.org>
+ Uploaders: Emilio Pozuelo Monfort <pochu@debian.org>, Jeremy Bícha <jbicha@ubuntu.com>, Laurent Bigonville <bigon@debian.org>, Michael Biebl <biebl@debian.org>, Tim Lunn <tim@feathertop.org>
+ Build-Depends: debhelper-compat (= 13),
+-               cargo,
+-               cargo-c,
++               cargo:native,
++               cargo-c:native,
+                dh-sequence-gir,
+                gi-docgen,
+                jq,
+@@ -25,7 +25,7 @@
+                locales,
+                meson (>= 1.3.0),
+                python3-docutils <!nodoc>,
+-               rustc (>= 1.70),
++               rustc:native (>= 1.70),
+                valac (>= 0.17.5)
+ Rules-Requires-Root: no
+ Standards-Version: 4.7.0

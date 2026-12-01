@@ -235,6 +235,15 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "wave 1b spot test: libjpeg-turbo with adaptation applied before :native annotations"
+    },
+    "canary-w4": {
+      "targets": [
+        "libproxy",
+        "librsvg"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "spot test: libproxy (no longer held back on a <!nocheck> misread), librsvg (cargo/cargo-c/rustc :native + rust-spe)"
     }
   },
   "build_user": "owner",
@@ -359,6 +368,10 @@
     "libjpeg-turbo": {
       "patch": "adaptations/libjpeg-turbo/debian.patch",
       "evidence": "adaptations/libjpeg-turbo/evidence.md"
+    },
+    "librsvg": {
+      "patch": "adaptations/librsvg/debian.patch",
+      "evidence": "adaptations/librsvg/evidence.md"
     }
   },
   "build_world": {

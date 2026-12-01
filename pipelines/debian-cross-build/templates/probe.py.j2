@@ -326,8 +326,11 @@ if chain:
         for c, ps in edges.items():
             if c not in blocked and any(p in blocked for p in ps):
                 blocked[c] = 'needs ' + ','.join(sorted(p for p in ps if p in blocked)); changed = True
-    producers_to_build = [s for s in producers_to_build if s not in blocked]
-    targets_to_build = [s for s in targets_to_build if s not in blocked]
+    # report blocked, but hold back only heavy sources: everything else is tried and sbuild's resolver decides
+    # (libproxy and webkit2gtk were held back on probe misreadings: a <!nocheck> dep, a dep nothing declares)
+    held = {x for x, why in blocked.items() if why == 'heavy'}
+    producers_to_build = [s for s in producers_to_build if s not in held]
+    targets_to_build = [s for s in targets_to_build if s not in held]
     to_build = producers_to_build + targets_to_build
     failures = [f for f in failures if f.startswith('annotations that are not arch:all')]   # bug guards stay hard
 unproven = [s for s in producers_to_build if not plan[s].get('proof')]
