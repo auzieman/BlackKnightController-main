@@ -17,3 +17,11 @@ Built proof, not theory:
 
 Adaptation: add `powerpcspe` beside `powerpc` in the two 32-bit memory-saving lists, `-no-integrated-cpp` and
 `--param ggc-min-expand=10` (#1125347). That is the old rules' powerpcspe treatment carried into the new package.
+
+## Wave 8: pin the proven 2.52.6 baseline
+- Debian ports built `webkit2gtk 2.52.6-1` for big-endian `powerpc` (`libwebkit2gtk-4.1-0 2.52.6-1` in `Packages-powerpc`). The source is mirrored at `/srv/data3/x5000-mirror/debian-ports/src/webkit2gtk-2.52.6` (AUDIT.txt: "Our recorded WebKit attempt used 2.54, not this demonstrated 2.52.6 baseline").
+- 2.52.6 has no `architecture-is-little-endian` gate. Skia is OFF on big-endian (Cairo), and JIT is off on 32-bit non-ARM (C_LOOP).
+- The adaptation is now against 2.52.6:
+  - `powerpcspe` joins `powerpc` in both 32-bit memory-reduction blocks.
+  - `ENABLE_GTK4=NO`, with the GTK4 build-deps and the 6.0 packages dropped. Midori 9.0 needs only `webkit2gtk-4.1` (GTK3), and the GTK4 build would double the compile and needs `libgtk-4` for powerpcspe.
+- Sysprof and the bubblewrap sandbox follow the rules' own arch/pkg-config guards (both off for powerpcspe).

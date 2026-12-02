@@ -327,6 +327,14 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "wave 7 spot test: libmatekbd GLIB_GENMARSHAL on make cmdline (Makefile.am hardcodes pkg-config), bamf/libdbusmenu test-only X/GL deps <!nocheck> (drops amd64 libglx-mesa0 skew), librsvg python3-docutils:native (rst2man under nodoc)"
+    },
+    "canary-w8": {
+      "targets": [
+        "webkit2gtk"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "wave 8: webkit2gtk pinned to the ports-proven 2.52.6-1 (no LE gate), GTK3-only (4.1 API for Midori), powerpcspe memory flags"
     }
   },
   "build_user": "owner",
@@ -384,6 +392,20 @@
           "midori"
         ],
         "evidence": "sources/midori/evidence.md: Midori 9.0 + the mirror's webkit2gtk-4.1/libsoup3 port patch, Debian 7.0-2.1 packaging"
+      },
+      "webkit2gtk": {
+        "dsc": "file:///ports/src/webkit2gtk-2.52.6/webkit2gtk_2.52.6-1.dsc",
+        "sha1": "39c4695efde8da31f67e1dc4ead3dec5f6455f93",
+        "binaries": [
+          "libjavascriptcoregtk-4.1-0",
+          "libjavascriptcoregtk-4.1-dev",
+          "gir1.2-javascriptcoregtk-4.1",
+          "libjavascriptcoregtk-bin",
+          "libwebkit2gtk-4.1-0",
+          "libwebkit2gtk-4.1-dev",
+          "gir1.2-webkit2-4.1"
+        ],
+        "evidence": "Debian ports built webkit2gtk 2.52.6-1 for big-endian powerpc (Packages-powerpc); 2.54 adds an architecture-is-little-endian gate. adaptations/webkit2gtk/evidence.md"
       }
     },
     "add_depends": {
