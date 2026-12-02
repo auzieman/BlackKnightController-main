@@ -592,6 +592,10 @@
     "telepathy-glib": {
       "patch": "adaptations/telepathy-glib/debian.patch",
       "evidence": "adaptations/telepathy-glib/evidence.md"
+    },
+    "libayatana-appindicator": {
+      "patch": "adaptations/libayatana-appindicator/debian.patch",
+      "evidence": "adaptations/libayatana-appindicator/evidence.md"
     }
   },
   "build_world": {

@@ -9,3 +9,38 @@
                 libpsl-dev (>= 0.1),
                 libcurl4-gnutls-dev (>= 7.24.0),
                 gtk-doc-tools,
+--- a/debian/rules
++++ b/debian/rules
+@@ -44,7 +44,7 @@
+ 		-Dppp=true \
+ 		-Dpolkit=true \
+ 		-Dintrospection=true \
+-		-Ddocs=true \
++		-Ddocs=$(if $(filter nodoc,$(DEB_BUILD_PROFILES)),false,true) \
+ 		-Dconcheck=true \
+ 		-Dteamdctl=true \
+ 		-Dbluez5_dun=true \
+--- a/debian/network-manager.install
++++ b/debian/network-manager.install
+@@ -12,7 +12,6 @@
+ usr/lib/firewalld/zones/nm-shared.xml
+ usr/lib/systemd/system/*.service
+ usr/lib/udev/rules.d/*.rules
+-usr/share/man/
+ usr/share/dbus-1/system-services/
+ usr/share/dbus-1/system.d/org.freedesktop.NetworkManager.conf
+ usr/share/dbus-1/system.d/nm-dispatcher.conf
+--- a/debian/libnm-dev.install
++++ b/debian/libnm-dev.install
+@@ -1,6 +1,5 @@
+ usr/lib/*/pkgconfig/libnm.pc
+ usr/lib/*/libnm.so
+ usr/include/libnm/
+-usr/share/gtk-doc/html/libnm/
+ usr/share/gir-1.0/NM-1.0.gir
+ usr/share/vala/vapi/libnm.*
+--- a/debian/network-manager-dev.install
++++ b/debian/network-manager-dev.install
+@@ -1,2 +1 @@
+ usr/share/dbus-1/interfaces/
+-usr/share/gtk-doc/html/NetworkManager/

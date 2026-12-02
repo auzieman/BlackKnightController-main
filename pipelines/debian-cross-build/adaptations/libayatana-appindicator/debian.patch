@@ -1,0 +1,57 @@
+--- a/debian/control
++++ b/debian/control
+@@ -32,6 +32,7 @@
+ Package: libayatana-appindicator-doc
+ Section: doc
+ Architecture: all
++Build-Profiles: <!nodoc>
+ Depends: ${misc:Depends},
+ Description: Ayatana Application Indicators (documentation files, GTK-2+ version)
+  A library and indicator to take menus from applications and place them in
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,9 +9,10 @@
+ include /usr/share/dpkg/buildflags.mk
+ 
+ API_VERSION = 0.1
++NODOC := $(filter nodoc,$(DEB_BUILD_PROFILES))
+ 
+ CONFIGURE_COMMON_FLAGS = -DENABLE_TESTS=ON -DENABLE_BINDINGS_MONO=OFF
+-CONFIGURE_FLAGS_gtk3 = -DFLAVOUR_GTK3=ON -DENABLE_GTKDOC=ON
++CONFIGURE_FLAGS_gtk3 = -DFLAVOUR_GTK3=ON -DENABLE_GTKDOC=$(if $(NODOC),OFF,ON)
+ 
+ export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
+ 
+@@ -40,25 +41,27 @@
+ 	find debian/tmp -name \*.a -exec rm {} \;
+ 	rm -rf debian/tmp/*/usr/lib/mono
+ 	rm -rf debian/tmp/*/usr/share/vala/vapi/ayatana-appindicator*-0.1.deps
+-	mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/
+-	mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html
++	if [ -d debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 ]; then \
++	  mkdir -p debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/ && \
++	  mv debian/tmp/gtk3/usr/share/gtk-doc/html/libayatana-appindicator3 debian/tmp/gtk3/usr/share/doc/libayatana-appindicator3-dev/html; \
++	fi
+ 
+ 	ln -s libayatana-appindicator3.so   debian/tmp/gtk3/usr/lib/$(DEB_HOST_MULTIARCH)/libappindicator3.so
+ 	ln -s libayatana-appindicator3.so.1 debian/tmp/gtk3/usr/lib/$(DEB_HOST_MULTIARCH)/libappindicator3.so.1
+ 
+-	dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
++	$(if $(NODOC),: ,)dh_install -plibayatana-appindicator-doc --sourcedir=debian/tmp/gtk3
+ 	dh_install -plibayatana-appindicator3-1 --sourcedir=debian/tmp/gtk3
+ 	dh_install -plibayatana-appindicator3-dev --sourcedir=debian/tmp/gtk3
+ 	dh_install -pgir1.2-ayatanaappindicator3-0.1 --sourcedir=debian/tmp/gtk3
+ 
+ override_dh_missing:
+-	dh_missing -plibayatana-appindicator-doc --fail-missing --sourcedir=debian/tmp/gtk3
++	$(if $(NODOC),: ,)dh_missing -plibayatana-appindicator-doc --fail-missing --sourcedir=debian/tmp/gtk3
+ 	dh_missing -plibayatana-appindicator3-1 --fail-missing --sourcedir=debian/tmp/gtk3
+ 	dh_missing -plibayatana-appindicator3-dev --fail-missing --sourcedir=debian/tmp/gtk3
+ 	dh_missing -pgir1.2-ayatanaappindicator3-0.1 --fail-missing --sourcedir=debian/tmp/gtk3
+ 
+ override_dh_link:
+-	dh_link -plibayatana-appindicator-doc
++	$(if $(NODOC),: ,)dh_link -plibayatana-appindicator-doc
+ 
+ override_dh_auto_test:
+ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
