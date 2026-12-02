@@ -22,3 +22,25 @@
                 valac (>= 0.17.5)
  Rules-Requires-Root: no
  Standards-Version: 4.7.0
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,7 @@
+ export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
+ export CARGO_HOME = $(CURDIR)/debian/cargo-home
+ NULL =
++include /usr/share/dpkg/architecture.mk
+ built_binaries := $(shell dh_listpackages)
+ configure_flags :=
+ 
+@@ -25,7 +26,10 @@
+ 	cp -a debian/a-link-purple-bg.png rsvg_convert/tests/fixtures/a-link-purple-bg.png
+ 	install -d debian/missing-sources/system-deps/src/tests/lib
+ 	touch debian/missing-sources/system-deps/src/tests/lib/libteststatic.a
+-	dh_auto_configure -- \
++	# Tabor cross: vapigen.pc ships only in the build arch's multiarch dir; expose just it (arch-neutral paths)
++	mkdir -p debian/build-pc
++	ln -sf /usr/lib/$(DEB_BUILD_MULTIARCH)/pkgconfig/vapigen*.pc debian/build-pc/
++	PKG_CONFIG_PATH=$(CURDIR)/debian/build-pc dh_auto_configure -- \
+ 		-Dauto_features=enabled \
+ 		$(configure_flags) \
+ 		$(NULL)
