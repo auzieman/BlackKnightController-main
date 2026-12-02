@@ -10,6 +10,7 @@ max_build = int({{ inputs.get('max_build_set', plan_limits.max_build_set) | tojs
 ready = json.load(open('/rb/manifest.json'))
 older = json.loads({{ proof.older_sources | tojson | tojson }})          # built proof: older Debian sources the legacy SPE desktop shipped
 older_of = {b: src for src, o in older.items() for b in o['binaries']}
+src_profiles = json.loads({{ proof.source_profiles | tojson | tojson }})   # Debian's own per-source bootstrap profiles (e.g. pkg.unbound.libonly)
 os.makedirs('/work/sources', exist_ok=True)
 def fetch_dsc(src):
     # the pinned .dsc and every file it lists, checked against the dictionary's sha1 and the dsc's sha256 lines
@@ -262,9 +263,10 @@ def missing_sources(out, who, via=None):
         found |= seen_bins[key]
     return found
 def simulate(src):
+    f = flags[:3] + [flags[3] + ''.join(',' + p for p in src_profiles.get(src, []))] + flags[4:]
     if src in older:
-        return sh('apt-get', '-s', *flags, 'build-dep', older_dsc[src])
-    return sh('apt-get', '-s', *flags, 'build-dep', src)
+        return sh('apt-get', '-s', *f, 'build-dep', older_dsc[src])
+    return sh('apt-get', '-s', *f, 'build-dep', src)
 pool, sims = ThreadPoolExecutor({{ concurrency }}), {}
 def prefetch():                                   # the layer's simulations run in parallel; results are used in order
     for s in pending:

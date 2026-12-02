@@ -335,6 +335,18 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "wave 8: webkit2gtk pinned to the ports-proven 2.52.6-1 (no LE gate), GTK3-only (4.1 API for Midori), powerpcspe memory flags"
+    },
+    "canary-w9": {
+      "targets": [
+        "unbound",
+        "network-manager",
+        "glib-networking",
+        "libproxy",
+        "libmateweather"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "wave 9: MATE weather/panel chain. unbound with Debian's pkg.unbound.libonly bootstrap profile (libunbound8/-dev only; drops protobuf-c/hiredis/python/systemd daemon deps) unblocks network-manager (libnm-dev) and glib-networking (libunbound8 via gnutls dane); libproxy also needs libjavascriptcoregtk-4.1-dev from canary-w8"
     }
   },
   "build_user": "owner",
@@ -415,7 +427,12 @@
         "cargo-web:native"
       ]
     },
-    "ports_index": "/srv/data3/x5000-mirror/debian-ports/Packages-powerpc"
+    "ports_index": "/srv/data3/x5000-mirror/debian-ports/Packages-powerpc",
+    "source_profiles": {
+      "unbound": [
+        "pkg.unbound.libonly"
+      ]
+    }
   },
   "capacity": {
     "host": "R730 40 threads, 125 GB RAM, rotational disks",
