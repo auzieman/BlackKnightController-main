@@ -7,3 +7,6 @@
   and cargo-web Provide rustc/cargo 1.96. The powerpcspe standard library comes from tabor-rust-web-spe-cross
   (proof.add_depends.librsvg).
 - To be proven by a real sbuild in spot test canary-w4.
+
+## Wave 7
+- Run `b717c345`: `meson.build:122: ERROR: Program 'rst2man rst2man.py' not found`. The lane's `nodoc` profile drops `python3-docutils <!nodoc>`, but meson requires rst2man unconditionally. It's a build-host tool, so `python3-docutils:native`.

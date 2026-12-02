@@ -1,0 +1,15 @@
+--- a/debian/control
++++ b/debian/control
+@@ -20,9 +20,9 @@
+  libtool,
+  libx11-dev (>= 1.3),
+  valac (>= 0.16),
+- valgrind-if-available,
+- xauth,
+- xvfb,
++ valgrind-if-available <!nocheck>,
++ xauth <!nocheck>,
++ xvfb <!nocheck>,
+ Standards-Version: 4.6.1
+ Rules-Requires-Root: no
+ Homepage: https://launchpad.net/dbusmenu

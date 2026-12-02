@@ -316,6 +316,17 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "wave 6 spot test: MATE blockers (tdb python install layout, libmatekbd GLIB_GENMARSHAL, libgee-0.8 vala PKG_CONFIG_PATH, bamf/yelp-tools/gnome-menus native python tools, librsvg rustc-web:native + cargo-web:native)"
+    },
+    "canary-w7": {
+      "targets": [
+        "libmatekbd",
+        "bamf",
+        "librsvg",
+        "libdbusmenu"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "wave 7 spot test: libmatekbd GLIB_GENMARSHAL on make cmdline (Makefile.am hardcodes pkg-config), bamf/libdbusmenu test-only X/GL deps <!nocheck> (drops amd64 libglx-mesa0 skew), librsvg python3-docutils:native (rst2man under nodoc)"
     }
   },
   "build_user": "owner",
@@ -476,6 +487,10 @@
     "gnome-menus": {
       "patch": "adaptations/gnome-menus/debian.patch",
       "evidence": "adaptations/gnome-menus/evidence.md"
+    },
+    "libdbusmenu": {
+      "patch": "adaptations/libdbusmenu/debian.patch",
+      "evidence": "adaptations/libdbusmenu/evidence.md"
     }
   },
   "build_world": {

@@ -1,10 +1,12 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -20,6 +20,7 @@
- 	# upstream tarball is without configure. autogen.sh will create it
- 	NOCONFIGURE=1 ./autogen.sh
- 	dh_auto_configure $(DHFLAGS) -- \
-+		GLIB_GENMARSHAL=/usr/bin/glib-genmarshal \
- 		--disable-silent-rules \
+@@ -24,6 +24,9 @@
  		--disable-static \
  		--enable-introspection
+ 
++override_dh_auto_build:
++	dh_auto_build $(DHFLAGS) -- GLIB_GENMARSHAL=/usr/bin/glib-genmarshal
++
+ override_dh_makeshlibs:
+ 	dh_makeshlibs -V 'libmatekbd4 (>= 1.8.0)'
+ 
