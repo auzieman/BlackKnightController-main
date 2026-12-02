@@ -25,6 +25,22 @@
  	CPPFLAGS += --param ggc-min-expand=10
  endif
  
+@@ -168,6 +168,15 @@
+ ifneq ($(filter riscv64,$(DEB_HOST_ARCH)),)
+ 	CXXFLAGS += -DSIMDE_RISCV_V_NO_NATIVE
+ endif
++endif
++
++# Tabor: GCC's restored SPE backend maps SIMDe's 8-byte vectors (uint32x2_t etc.) to V2SI and
++# ICEs in JavaScriptCore (unrecognizable insn, vregs; WTF/SIMDHelpers.h:463). -mno-spe drops the
++# SPE SIMD vector modes only: e500v2 double float (efd*, -mfloat-gprs=double) and the SPE ABI stay,
++# and generic vectors are lowered as on Debian's powerpc, where this version built.
++ifeq ($(DEB_HOST_ARCH),powerpcspe)
++	CFLAGS += -mno-spe
++	CXXFLAGS += -mno-spe
+ endif
+ 
+ # This is loaded at runtime using libepoxy so add an explicit dependency (#1033230)
 --- a/debian/control.in
 +++ b/debian/control.in
 @@ -14,7 +14,6 @@

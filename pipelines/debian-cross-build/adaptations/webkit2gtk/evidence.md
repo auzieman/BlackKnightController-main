@@ -25,3 +25,10 @@ Adaptation: add `powerpcspe` beside `powerpc` in the two 32-bit memory-saving li
   - `powerpcspe` joins `powerpc` in both 32-bit memory-reduction blocks.
   - `ENABLE_GTK4=NO`, with the GTK4 build-deps and the 6.0 packages dropped. Midori 9.0 needs only `webkit2gtk-4.1` (GTK3), and the GTK4 build would double the compile and needs `libgtk-4` for powerpcspe.
 - Sysprof and the bubblewrap sandbox follow the rules' own arch/pkg-config guards (both off for powerpcspe).
+
+## GCC SPE internal compiler error (desktop `69bbcbd5`)
+- `ArrayPrototype.cpp:688: error: unrecognizable insn ... (ior:SI (subreg:SI (reg:V2SI)) ...)` at `WTF/SIMDHelpers.h:463`, `internal compiler error: in extract_insn` during RTL pass `vregs`.
+- Why 2.52.6 built on Debian powerpc and 2.4.8 built on Debian 8 SPE: 2.4.8 had no SIMDe helpers, and plain powerpc has no 8-byte vector mode, so GCC lowers SIMDe's `uint32x2_t` to scalar. Our GCC 14 with the restored SPE backend maps 8-byte generic vectors to SPE `V2SI`, where a pattern is missing.
+- An isolated reproducer (same function, WebKit's exact flags) does not ICE, so the crash needs the surrounding inlining. Patching call sites is open-ended: StringCommon.cpp:53/83/146, StringCommon.h:1135 and JSGenericTypedArrayViewPrototype.cpp:255 use the same 8-byte patterns.
+- Class fix: `-mno-spe` for powerpcspe (beside Debian's own per-arch SIMDe workaround for riscv). Proven on the SPE g++: the SPE ABI tag and `-mfloat-gprs=double` stay (`efdadd`/`efdmul`, `evldd`/`evmergehi` for doubles, `Tag_GNU_Power_ABI_Vector: SPE`, `ABI_FP: hard float`), and every vector op (`evor`/`evxor`/`evmerge*`) is lowered. `make -pn` shows the flag only on powerpcspe.
+- Completion debt: fix the V2SI `ior`-of-subreg pattern in the tabor GCC SPE backend, then drop this flag.
