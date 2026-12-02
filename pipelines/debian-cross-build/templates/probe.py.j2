@@ -354,11 +354,11 @@ if not chain:
     bad = [s for s, rc in fetch.items() if rc]
     if bad: failures.append('source fetch failed: ' + ', '.join(bad))
 else:                                             # a source that cannot be fetched is set aside, the rest builds
-    for s_, rc in fetch.items():
-        if rc:
-            blocked[s_] = 'source fetch failed'
-    producers_to_build = [x for x in producers_to_build if x not in blocked]
-    targets_to_build = [x for x in targets_to_build if x not in blocked]
+    fetch_failed = {s_ for s_, rc in fetch.items() if rc}
+    for s_ in fetch_failed:
+        blocked[s_] = 'source fetch failed'
+    producers_to_build = [x for x in producers_to_build if x not in fetch_failed]
+    targets_to_build = [x for x in targets_to_build if x not in fetch_failed]
     plan_doc = json.load(open('/work/plan.json'))
     plan_doc.update(producers_to_build=producers_to_build, targets_to_build=targets_to_build, blocked=blocked)
     json.dump(plan_doc, open('/work/plan.json', 'w'), indent=1)
