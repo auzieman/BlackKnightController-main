@@ -382,14 +382,16 @@
         "zeitgeist"
       ],
       "heavy_decisions": {},
-      "why": "targeted single pass: librsvg (rust triplet + cargo target linker) -> mate-panel; mate-settings-daemon retry; zeitgeist (:native scoped to Build-Depends) for Midori"
+      "why": "targeted single pass: librsvg (rust triplet + cargo target linker) -> mate-panel; mate-settings-daemon retry; zeitgeist (:native scoped to Build-Depends) for Midori; chain: a target that is another target's producer (librsvg -> mate-panel) fails the single-pass contract (run ceb5d780), and chain mode re-runs only while this small set makes progress",
+      "chain": true
     },
     "t-midori": {
       "targets": [
         "midori"
       ],
       "heavy_decisions": {},
-      "why": "targeted single pass: Midori 9.0 once webkit2gtk-4.1 and zeitgeist/libpeas are published"
+      "why": "targeted single pass: Midori 9.0 once webkit2gtk-4.1 and zeitgeist/libpeas are published; chain: a target that is another target's producer (librsvg -> mate-panel) fails the single-pass contract (run ceb5d780), and chain mode re-runs only while this small set makes progress",
+      "chain": true
     }
   },
   "build_user": "owner",
