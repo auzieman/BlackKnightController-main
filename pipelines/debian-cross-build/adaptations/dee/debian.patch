@@ -11,3 +11,20 @@
                 valac
  Standards-Version: 4.6.0
  Section: libs
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,4 +1,5 @@
+ #!/usr/bin/make -f
++include /usr/share/dpkg/architecture.mk
+ # -*- makefile -*-
+ 
+ # Uncomment this to turn on verbose mode.
+@@ -27,7 +28,7 @@
+ endif
+ 
+ override_dh_install:
+-	PYTHON=python3 ./configure --prefix=/usr
++	PYTHON=python3 ./configure --prefix=/usr --build=$(DEB_BUILD_GNU_TYPE) --host=$(DEB_HOST_GNU_TYPE)
+ 	cd bindings/python/ && DESTDIR=../../debian/tmp make install && cd ../..
+ 	dh_install -X.la -X.a -X.pyc -X.pyo
+ 
