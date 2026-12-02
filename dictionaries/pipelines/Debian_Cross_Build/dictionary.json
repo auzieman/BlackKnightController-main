@@ -191,7 +191,11 @@
     "webkit": {
       "targets": [
         "webkit2gtk",
-        "jpeg-xl"
+        "jpeg-xl",
+        "libpeas",
+        "zeitgeist",
+        "dee",
+        "telepathy-glib"
       ],
       "heavy_decisions": {}
     },
@@ -572,6 +576,22 @@
     "marco": {
       "patch": "adaptations/marco/debian.patch",
       "evidence": "adaptations/marco/evidence.md"
+    },
+    "libpeas": {
+      "patch": "adaptations/libpeas/debian.patch",
+      "evidence": "adaptations/libpeas/evidence.md"
+    },
+    "zeitgeist": {
+      "patch": "adaptations/zeitgeist/debian.patch",
+      "evidence": "adaptations/zeitgeist/evidence.md"
+    },
+    "dee": {
+      "patch": "adaptations/dee/debian.patch",
+      "evidence": "adaptations/dee/evidence.md"
+    },
+    "telepathy-glib": {
+      "patch": "adaptations/telepathy-glib/debian.patch",
+      "evidence": "adaptations/telepathy-glib/evidence.md"
     }
   },
   "build_world": {

@@ -1,0 +1,42 @@
+--- a/debian/control
++++ b/debian/control
+@@ -10,15 +10,11 @@
+                gi-docgen,
+                libgirepository1.0-dev (>= 1.39.0),
+                libgirepository1.0-doc <!nodoc>,
+-               libgladeui-dev,
+                libglib2.0-dev (>= 2.44.0),
+                libglib2.0-doc <!nodoc>,
+                libgtk-3-dev (>= 3.0.0),
+                libgtk-3-doc <!nodoc>,
+                meson (>= 0.50),
+-               python-gi-dev (>= 3.7.2),
+-               python3-dev (>= 3.2.0),
+-               python3-gi (>= 3.7.2),
+                xauth <!nocheck>,
+                xvfb <!nocheck>
+ Standards-Version: 4.6.2
+--- a/debian/rules
++++ b/debian/rules
+@@ -13,7 +13,8 @@
+ 	dh_auto_configure -- \
+ 		-Dgtk_doc=true \
+ 		-Dpython2=false \
+-		-Dpython3=true
++		-Dpython3=false \
++		-Dglade_catalog=false
+ 
+ override_dh_makeshlibs:
+ 	dh_makeshlibs -p libpeas-1.0-0 \
+--- a/debian/libpeas-1.0-0.install
++++ b/debian/libpeas-1.0-0.install
+@@ -1,2 +1 @@
+ usr/lib/*/*.so.*
+-usr/lib/*/libpeas-1.0/loaders/libpython3loader.so
+--- a/debian/libpeas-dev.install
++++ b/debian/libpeas-dev.install
+@@ -2,4 +2,3 @@
+ usr/lib/*/*.so
+ usr/lib/*/pkgconfig
+ usr/share/gir-1.0
+-usr/share/glade/catalogs

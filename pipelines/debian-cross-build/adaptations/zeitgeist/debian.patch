@@ -1,0 +1,27 @@
+--- a/debian/control
++++ b/debian/control
+@@ -20,11 +20,11 @@
+  libsqlite3-dev,
+  libtelepathy-glib-dev,
+  libxapian-dev,
+- python3-gi,
+- python3-rdflib,
++ python3-gi:native,
++ python3-rdflib:native,
+  python3:any,
+- raptor2-utils,
+- valac,
++ raptor2-utils:native,
++ valac:native,
+  valadoc,
+ Homepage: https://zeitgeist.freedesktop.org/
+ Standards-Version: 4.6.2
+@@ -143,7 +143,7 @@
+ Section: python
+ Depends:
+  python3-dbus,
+- python3-gi,
++ python3-gi:native,
+  python3-xdg,
+  zeitgeist,
+  ${misc:Depends},
