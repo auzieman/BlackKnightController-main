@@ -12,3 +12,14 @@
  Standards-Version: 4.6.0
  Rules-Requires-Root: no
  Homepage: https://launchpad.net/bamf
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,7 +14,7 @@
+ 	NOCONFIGURE=1 ./autogen.sh
+ 	dh_auto_configure $(DHFLAGS) -- --enable-introspection=yes \
+ 	                     --enable-gtk-doc \
+-	                     --enable-headless-tests \
++	                     $(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),,--enable-headless-tests) \
+ 	                     --disable-silent-rules
+ 
+ override_dh_auto_install:

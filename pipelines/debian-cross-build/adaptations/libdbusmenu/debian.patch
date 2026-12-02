@@ -13,3 +13,16 @@
  Standards-Version: 4.6.1
  Rules-Requires-Root: no
  Homepage: https://launchpad.net/dbusmenu
+--- a/debian/rules
++++ b/debian/rules
+@@ -43,7 +43,9 @@
+ 	rm -Rvf builddir/
+ 
+ dotest-%:
+-ifeq ($(DEB_HOST_ARCH),ppc64el)
++ifneq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++	: # nocheck: tests need xvfb-run
++else ifeq ($(DEB_HOST_ARCH),ppc64el)
+ 	: # ignore the test results on $(DEB_HOST_ARCH)
+ 	-VERBOSE=1 xvfb-run -a dh_auto_test --builddirectory=builddir/$*
+ else

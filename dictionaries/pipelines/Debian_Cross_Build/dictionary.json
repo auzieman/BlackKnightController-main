@@ -347,6 +347,16 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "wave 9: MATE weather/panel chain. unbound with Debian's pkg.unbound.libonly bootstrap profile (libunbound8/-dev only; drops protobuf-c/hiredis/python/systemd daemon deps) unblocks network-manager (libnm-dev) and glib-networking (libunbound8 via gnutls dane); libproxy also needs libjavascriptcoregtk-4.1-dev from canary-w8"
+    },
+    "canary-w10": {
+      "targets": [
+        "bamf",
+        "libdbusmenu",
+        "librsvg"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "wave 7b: bamf headless-tests and libdbusmenu dotest honour nocheck (both now past the Mesa skew); librsvg python3-docutils unqualified (arch-all cannot be :native)"
     }
   },
   "build_user": "owner",

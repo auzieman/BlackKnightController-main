@@ -10,3 +10,4 @@
 
 ## Wave 7
 - Run `b717c345`: `meson.build:122: ERROR: Program 'rst2man rst2man.py' not found`. The lane's `nodoc` profile drops `python3-docutils <!nodoc>`, but meson requires rst2man unconditionally. It's a build-host tool, so `python3-docutils:native`.
+- Run `05fe598e` (canary-w7): `dpkg-checkbuilddeps: unmet build dependencies: python3-docutils:native`. python3-docutils is `Architecture: all`, so `:native` can never be satisfied. Drop `<!nodoc>` and keep it unqualified (arch-all installs fine in a cross chroot).
