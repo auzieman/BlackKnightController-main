@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,5 +1,8 @@
+ #!/usr/bin/make -f
+ 
++include /usr/share/dpkg/architecture.mk
++export PKG_CONFIG_PATH := /usr/lib/$(DEB_HOST_MULTIARCH)/pkgconfig:/usr/share/pkgconfig
++
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-O1 -Wl,-z,defs
+ export DPKG_GENSYMBOLS_CHECK_LEVEL = 4

@@ -302,6 +302,20 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "wave 5 spot test: CONFIG_SITE (libfs, apr), amd64-twins security skew (dbus-c++), chain build-targets + rust-spe (librsvg)"
+    },
+    "canary-w6": {
+      "targets": [
+        "tdb",
+        "libmatekbd",
+        "libgee-0.8",
+        "gnome-menus",
+        "yelp-tools",
+        "bamf",
+        "librsvg"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "wave 6 spot test: MATE blockers (tdb python install layout, libmatekbd GLIB_GENMARSHAL, libgee-0.8 vala PKG_CONFIG_PATH, bamf/yelp-tools/gnome-menus native python tools, librsvg rustc-web:native + cargo-web:native)"
     }
   },
   "build_user": "owner",
@@ -364,8 +378,8 @@
     "add_depends": {
       "librsvg": [
         "tabor-rust-web-spe-cross",
-        "rustc-web",
-        "cargo-web"
+        "rustc-web:native",
+        "cargo-web:native"
       ]
     },
     "ports_index": "/srv/data3/x5000-mirror/debian-ports/Packages-powerpc"
@@ -438,6 +452,30 @@
     "librsvg": {
       "patch": "adaptations/librsvg/debian.patch",
       "evidence": "adaptations/librsvg/evidence.md"
+    },
+    "tdb": {
+      "patch": "adaptations/tdb/debian.patch",
+      "evidence": "adaptations/tdb/evidence.md"
+    },
+    "libmatekbd": {
+      "patch": "adaptations/libmatekbd/debian.patch",
+      "evidence": "adaptations/libmatekbd/evidence.md"
+    },
+    "libgee-0.8": {
+      "patch": "adaptations/libgee-0.8/debian.patch",
+      "evidence": "adaptations/libgee-0.8/evidence.md"
+    },
+    "bamf": {
+      "patch": "adaptations/bamf/debian.patch",
+      "evidence": "adaptations/bamf/evidence.md"
+    },
+    "yelp-tools": {
+      "patch": "adaptations/yelp-tools/debian.patch",
+      "evidence": "adaptations/yelp-tools/evidence.md"
+    },
+    "gnome-menus": {
+      "patch": "adaptations/gnome-menus/debian.patch",
+      "evidence": "adaptations/gnome-menus/evidence.md"
     }
   },
   "build_world": {

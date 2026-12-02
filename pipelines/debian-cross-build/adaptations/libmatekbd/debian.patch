@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -20,6 +20,7 @@
+ 	# upstream tarball is without configure. autogen.sh will create it
+ 	NOCONFIGURE=1 ./autogen.sh
+ 	dh_auto_configure $(DHFLAGS) -- \
++		GLIB_GENMARSHAL=/usr/bin/glib-genmarshal \
+ 		--disable-silent-rules \
+ 		--disable-static \
+ 		--enable-introspection

@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -14,7 +14,7 @@
+                libgtop2-dev,
+                libwnck-3-dev (>= 3.4.7),
+                mate-common,
+-               python3-lxml,
++               python3-lxml:native,
+                valac,
+                xvfb,
+ Standards-Version: 4.6.0

@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -5,6 +5,7 @@
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ export DEB_CFLAGS_MAINT_APPEND = -g -Wall
+ export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
++export DEB_PYTHON_INSTALL_LAYOUT = deb
+ 
+ # Fast version of dpkg/architecture.mk defining all vars in one go
+ ifeq (${DEB_HOST_MULTIARCH},)
+@@ -77,6 +78,10 @@
+ 	cd $*; ${WAF} install --destdir=${DESTDIR}
+ 	cp $*/bin/libtdb.a ${DESTDIR}/usr/lib/${DEB_HOST_MULTIARCH}/
+ override_dh_auto_install: $(call py-targets, install)
++	if [ -d ${DESTDIR}/usr/local/lib ]; then \
++		mkdir -p ${DESTDIR}/usr/lib; \
++		for d in ${DESTDIR}/usr/local/lib/python3*; do [ -e "$$d" ] && mv "$$d" ${DESTDIR}/usr/lib/; done; \
++	fi
+ 	mv ${DESTDIR}/usr/bin/tdbbackup \
+ 		${DESTDIR}/usr/bin/tdbbackup.tdbtools
+ 	mv ${DESTDIR}/usr/share/man/man8/tdbbackup.8 \
