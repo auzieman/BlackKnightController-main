@@ -1,0 +1,32 @@
+#!/bin/sh
+# Whole-closure check between plan and build (closure-check.py): every predicted blocker class for this
+# pass and the next lane at once. Report only: a finding never stops the build, a crash never either.
+cd {{ run_dir }}
+cat > closure-values.json <<'JSON'
+{{ {'debian': debian, 'proof': proof, 'build_world': build_world, 'heavy_sources': heavy_sources,
+    'factory': factory, 'reference_dir': reference_dir} | tojson }}
+JSON
+next_targets='{% set nl = lanes[lane].get('next_lane') %}{% if nl %}{% for l in lanes[nl].get('includes', [nl]) %}{{ lanes[l].get('targets', []) | join(' ') }} {% endfor %}{% endif %}'
+adds=""; for t in $next_targets; do adds="$adds --add-target $t"; done
+if python3 closure-check.py --run-dir {{ run_dir }} --native {{ debian.metadata_cache }}/Packages-amd64 \
+     --sources {{ debian.metadata_cache }}/Sources --values closure-values.json $adds --out closure-report.json > closure.txt 2>closure.err; then
+  rc=0
+else
+  rc=$?
+fi
+tr '{}' '()' < closure.txt | sed 's/^/BKC: closure /'
+[ $rc -eq 0 ] || { echo "BKC: closure check did not complete (rc $rc):"; tail -5 closure.err | tr '{}' '()' | sed 's/^/BKC: closure /'; }
+python3 - "$rc" <<'PY'
+import json, sys, os
+rc = int(sys.argv[1])
+r = json.load(open('closure-report.json')) if rc == 0 and os.path.exists('closure-report.json') else {}
+kinds = {}
+for cs in r.get('conflicts', {}).values():
+    for c in cs:
+        kinds[c['kind']] = kinds.get(c['kind'], 0) + 1
+print(json.dumps({'contract_ok': True, 'report_only': True, 'completed': rc == 0,
+                  'closure': r.get('closure'), 'ok': len(r.get('ok', [])), 'conflicts': kinds,
+                  'missing': sorted(r.get('missing', {})), 'cycles': r.get('cycles', []),
+                  'predicted_native': r.get('predicted_native', {}), 'added_producers': sorted(r.get('added_producers', {})),
+                  'heavy_stops': r.get('heavy_stops', {}), 'layers': len(r.get('layers', []))}))
+PY

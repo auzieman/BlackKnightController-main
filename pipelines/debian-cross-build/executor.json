@@ -143,6 +143,29 @@
       ]
     },
     {
+      "name": "closure",
+      "kind": "local-command",
+      "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build closure",
+      "timeout": 1800,
+      "active": "Whole-closure check (dose, stand-ins for unbuilt producers, adapted Build-Depends) for this pass and the next lane: every predicted blocker at once; report only",
+      "complete": "closure report recorded (closure-report.json); the build proceeds either way",
+      "templates": [
+        {
+          "IN_FILE": "closure-check.py",
+          "OUT_FILE": "{{ run_dir }}/closure-check.py",
+          "RUN_SCRIPT": false
+        },
+        {
+          "IN_FILE": "templates/closure.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/closure.sh",
+          "RUN_SCRIPT": true,
+          "SHELL": "/bin/sh",
+          "RUN_DIR": "{{ run_dir }}",
+          "CAPTURE": "json"
+        }
+      ]
+    },
+    {
       "name": "build-producers",
       "kind": "local-command",
       "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build build-producers",

@@ -37,6 +37,10 @@
       "action": "debian.lane.render-build-payload"
     },
     {
+      "id": "closure",
+      "action": "debian.dose.closure-check"
+    },
+    {
       "id": "build-producers",
       "action": "debian.sbuild.make-goal"
     },
