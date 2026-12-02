@@ -322,7 +322,8 @@ while pending:
     tag = f" [uncle-bob {proof['uncle_bob']}]" if proof and 'uncle_bob' in proof else ' [ready-built]' if proof else ' [unproven]'
     print(f"BKC: {src} {plan[src]['status']}{tag} {' '.join(producers)}", flush=True)
 
-already = sorted(t for t in targets if t in ready and not {{ inputs.get('rebuild_targets', '') | tojson }})
+already = sorted(t for t in targets if t in ready and t not in lane_cfg.get('sync_targets', {})   # sync: rebuild to match an amd64 binNMU
+                 and not {{ inputs.get('rebuild_targets', '') | tojson }})
 producers_to_build = sorted(s for s, v in plan.items() if s not in targets and v['status'] in ('ready', 'needs-annotations', 'needs-producers'))
 targets_to_build = sorted(t for t in targets if t not in already and plan[t]['status'] != 'no-source')
 to_build = producers_to_build + targets_to_build

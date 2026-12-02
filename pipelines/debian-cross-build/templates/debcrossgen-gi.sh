@@ -12,3 +12,9 @@ if [ -n "$out" ] && [ -f "$gi" ] && ! grep -q '^g-ir-scanner' "$out"; then
   sed -i "/^\[binaries\]/r $tools" "$out"
   rm -f "$tools"
 fi
+# cross-exe-wrapper (qemu-spe, e500v2) is in the build world: declare it, or meson.can_run_host_binaries()
+# stays false and features gated on it (librsvg introspection/vala, desktop 96a55618) cannot be enabled
+wrap=/usr/bin/$host-cross-exe-wrapper
+if [ -n "$out" ] && [ -x "$wrap" ] && ! grep -q '^exe_wrapper' "$out"; then
+  sed -i "/^\[binaries\]/a exe_wrapper = '$wrap'" "$out"
+fi

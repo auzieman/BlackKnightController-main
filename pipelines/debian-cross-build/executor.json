@@ -116,6 +116,11 @@
           "RUN_SCRIPT": false
         },
         {
+          "IN_FILE": "templates/xvfb-run-nocheck.sh",
+          "OUT_FILE": "{{ run_dir }}/xvfb-run-nocheck.sh",
+          "RUN_SCRIPT": false
+        },
+        {
           "IN_FILE": "cross/config.site",
           "OUT_FILE": "{{ run_dir }}/config.site",
           "RUN_SCRIPT": false

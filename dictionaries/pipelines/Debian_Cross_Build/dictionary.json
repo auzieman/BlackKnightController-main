@@ -183,7 +183,8 @@
         "mate-common",
         "mate-submodules",
         "yelp-tools",
-        "unbound"
+        "unbound",
+        "libqrtr-glib"
       ],
       "heavy_decisions": {}
     },
@@ -202,7 +203,10 @@
       "heavy_decisions": {},
       "why": "MATE and WebKit resolved as one plan: shared producers built once, independent branches in parallel; chain: one unproven WebKit tail (llvm-19, postgresql, boost1.83 in cb3d31f2) must not hold back all of MATE",
       "chain": true,
-      "next_lane": "browser"
+      "next_lane": "browser",
+      "sync_targets": {
+        "libqrtr-glib": "amd64 libqrtr-glib0 1.2.2-1+b2 vs SPE 1.2.2-1: libqmi-proxy is Multi-Arch: foreign, resolves amd64 and pulls amd64 libqmi-glib5 -> libqrtr-glib0 (modemmanager uninstallable, desktop 96a55618)"
+      }
     },
     "browser": {
       "targets": [
@@ -580,7 +584,12 @@
       "libstdc++6",
       "libatomic1"
     ],
-    "why": "the factory builds in the +spe1 world: crossbuild-essential +spe12 pins tabor-spe-libgcc-s1/libstdc++6/libatomic1 (= 14.2.0+spe1), which Provide libgcc-s1 etc; the board's +spe2 runtime trio Conflicts with them (codec2 proof: libc6 -> libgcc-s1 not installable). The runtime trio stays on the board, not in the build repo."
+    "why": "the factory builds in the +spe1 world: crossbuild-essential +spe12 pins tabor-spe-libgcc-s1/libstdc++6/libatomic1 (= 14.2.0+spe1), which Provide libgcc-s1 etc; the board's +spe2 runtime trio Conflicts with them (codec2 proof: libc6 -> libgcc-s1 not installable). The runtime trio stays on the board, not in the build repo.",
+    "nocheck_test_deps": [
+      "xvfb",
+      "xauth"
+    ],
+    "nocheck_test_deps_why": "lanes build with nocheck; bare xvfb/xauth build-deps pull amd64 xvfb -> libgl1 -> libglx-mesa0:amd64 25.0.7, which conflicts (Multi-Arch: same) with the board Mesa be6 for powerpcspe. ayatana-ido, bamf, libdbusmenu, libayatana-indicator, libayatana-appindicator, plank (desktop 96a55618). Paired with the xvfb-run nocheck shim for rules that wrap dh_auto_test."
   },
   "reference_dir": "/srv/data3/x5000-mirror/reference"
 }
