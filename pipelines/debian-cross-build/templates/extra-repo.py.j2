@@ -39,6 +39,7 @@ for name, entries in layers:
         taken[key] = name; counts[name] = counts.get(name, 0) + 1
 shutil.copy2({{ (run_dir ~ '/debcrossgen-gi.sh') | tojson }}, extra / 'debcrossgen-gi.sh')
 shutil.copy2({{ (run_dir ~ '/xvfb-run-nocheck.sh') | tojson }}, extra / 'xvfb-run-nocheck.sh')   # nocheck xvfb-run shim
+shutil.copy2({{ (run_dir ~ '/rustc-spe-wrapper.sh') | tojson }}, extra / 'rustc-spe-wrapper.sh')   # RUSTC_WRAPPER: SPE target features
 shutil.copy2({{ (run_dir ~ '/config.site') | tojson }}, extra / 'config.site')   # CONFIG_SITE for cross run-tests
 subprocess.run('apt-ftparchive -d .ftparchive.db packages . > Packages', shell=True, cwd=extra, check=True)
 os.system(f'chmod -R a+rX {extra}')

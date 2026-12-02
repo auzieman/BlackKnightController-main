@@ -121,6 +121,11 @@
           "RUN_SCRIPT": false
         },
         {
+          "IN_FILE": "templates/rustc-spe-wrapper.sh.j2",
+          "OUT_FILE": "{{ run_dir }}/rustc-spe-wrapper.sh",
+          "RUN_SCRIPT": false
+        },
+        {
           "IN_FILE": "cross/config.site",
           "OUT_FILE": "{{ run_dir }}/config.site",
           "RUN_SCRIPT": false

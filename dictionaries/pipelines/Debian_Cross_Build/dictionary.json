@@ -639,7 +639,13 @@
       "xvfb",
       "xauth"
     ],
-    "nocheck_test_deps_why": "lanes build with nocheck; bare xvfb/xauth build-deps pull amd64 xvfb -> libgl1 -> libglx-mesa0:amd64 25.0.7, which conflicts (Multi-Arch: same) with the board Mesa be6 for powerpcspe. ayatana-ido, bamf, libdbusmenu, libayatana-indicator, libayatana-appindicator, plank (desktop 96a55618). Paired with the xvfb-run nocheck shim for rules that wrap dh_auto_test."
+    "nocheck_test_deps_why": "lanes build with nocheck; bare xvfb/xauth build-deps pull amd64 xvfb -> libgl1 -> libglx-mesa0:amd64 25.0.7, which conflicts (Multi-Arch: same) with the board Mesa be6 for powerpcspe. ayatana-ido, bamf, libdbusmenu, libayatana-indicator, libayatana-appindicator, plank (desktop 96a55618). Paired with the xvfb-run nocheck shim for rules that wrap dh_auto_test.",
+    "rust_spe": {
+      "target": "powerpc-unknown-linux-gnuspe",
+      "target_features": "+spe",
+      "wrapper": "/usr/local/bin/tabor-rustc-spe",
+      "why": "rustc's built-in gnuspe target has no CPU features, so user crates get classic FPU (stfd f30 in main's prologue -> SIGILL on e500v2; librsvg g-ir dump and a std-only smoke test both died). -C target-feature=+spe: the smoke test (threads, OnceLock, atomics, f64/f32, parse/format) runs correctly under qemu-spe e500v2. The tabor std/core were already built SPE-clean."
+    }
   },
   "reference_dir": "/srv/data3/x5000-mirror/reference"
 }

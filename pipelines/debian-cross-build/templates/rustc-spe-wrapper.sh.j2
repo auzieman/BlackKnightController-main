@@ -1,0 +1,10 @@
+#!/bin/sh
+# RUSTC_WRAPPER for every lane build. rustc's built-in powerpc-unknown-linux-gnuspe target sets no CPU
+# features, so LLVM emits classic-FPU code (stfd f30 in main's prologue: SIGILL on e500v2; Rust smoke test
+# 2026-12-02). Add the SPE features only when compiling for that target; build-host compiles (build
+# scripts, proc-macros) pass through untouched. Works whether or not the package sets RUSTFLAGS.
+case " $* " in
+  *" --target {{ build_world.rust_spe.target }} "*|*" --target={{ build_world.rust_spe.target }} "*)
+    exec "$@" -C target-feature={{ build_world.rust_spe.target_features }} ;;
+esac
+exec "$@"
