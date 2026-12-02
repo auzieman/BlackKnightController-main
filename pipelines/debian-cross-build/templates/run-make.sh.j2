@@ -2,36 +2,39 @@
 # Build a goal of the plan. Chain lanes: buildd-style rounds (sbuild resolves, dep-waits retry). Others: make -k.
 goal=$1
 cd {{ run_dir }}
+b={{ lane_root }}/{{ lane }}/builds
+# snapshot done markers BEFORE this stage so built_this_pass counts only what THIS pass actually built
+ls -1d $b/*/done 2>/dev/null | sed 's|.*/builds/||; s|/done$||' | sort > {{ run_dir }}/done-before-$goal.txt || true
 if [ "$(python3 -c "import json;print(json.load(open('{{ run_dir }}/plan.json')).get('chain', False))")" = True ]; then
-  # Debian's buildd way: try everything not built; sbuild's own resolver says Dep-Wait; retry dep-waits whenever
-  # a round published something; stop when a round builds nothing. No planner, no ordering of our own.
-  b={{ lane_root }}/{{ lane }}/builds
-  all=$(python3 -c "import json;p=json.load(open('{{ run_dir }}/plan.json'));print(' '.join(p['producers_to_build']+p['targets_to_build']))")
+  # Debian's buildd way: try everything not built in this goal; sbuild's own resolver says Dep-Wait;
+  # retry dep-waits whenever a round published something; stop when a round builds nothing.
+  all=$(python3 -c "import json,sys;p=json.load(open('{{ run_dir }}/plan.json'));print(' '.join(p['producers_to_build']+(p['targets_to_build'] if sys.argv[1]=='all' else [])))" "$goal")
   rm -f $b/*/failed     # a new pass retries earlier failures against everything published since
   round=0
   while :; do
     todo=$(for s in $all; do [ -e $b/$s/done ] || [ -e $b/$s/failed ] || echo $s; done)
     [ -n "$todo" ] || break
     round=$((round+1)); before=$(ls $b/*/done 2>/dev/null | wc -l)
-    echo "BKC: round $round: trying $(echo $todo | wc -w) sources"
+    echo "BKC: round $round ($goal): trying $(echo $todo | wc -w) sources"
     printf '%s\n' $todo | xargs -P{{ concurrency }} -I{} sh -c 'sh {{ run_dir }}/build-one.sh "$1" && touch {{ lane_root }}/{{ lane }}/builds/"$1"/done' _ {} || true
     after=$(ls $b/*/done 2>/dev/null | wc -l)
-    echo "BKC: round $round: built $((after - before)), dep-wait $(ls $b/*/dep-wait 2>/dev/null | wc -l), failed $(ls $b/*/failed 2>/dev/null | wc -l)"
+    echo "BKC: round $round ($goal): built $((after - before)), dep-wait $(ls $b/*/dep-wait 2>/dev/null | wc -l), failed $(ls $b/*/failed 2>/dev/null | wc -l)"
     [ "$after" -gt "$before" ] || break
   done
 else
   make -k -j{{ concurrency }} -f Makefile "$goal" || true
 fi
 # every source that did not build gets a llama.cpp triage + repair prompt (advisory; contract still fails)
-b={{ lane_root }}/{{ lane }}/builds
-want=$(python3 -c "import json;p=json.load(open('{{ run_dir }}/plan.json'));print(' '.join(p['producers_to_build']+(p['targets_to_build'] if '$goal'=='all' else [])))")
+want=$(python3 -c "import json,sys;p=json.load(open('{{ run_dir }}/plan.json'));print(' '.join(p['producers_to_build']+(p['targets_to_build'] if sys.argv[1]=='all' else [])))" "$goal")
 bad=$(for s in $want; do [ -e $b/$s/done ] || { [ -e $b/$s/failed ] || [ -e $b/$s/dep-wait ]; } && [ ! -e $b/$s/done ] && echo $s; done)
 # triage output stays out of stdout: the stage captures the JSON report below
 [ -z "$bad" ] || python3 {{ run_dir }}/triage.py $bad > {{ run_dir }}/triage-$goal.log 2>&1 || true
-python3 - {{ lane_root }}/{{ lane }}/builds {{ run_dir }}/plan.json "$goal" <<'PY'
+python3 - {{ lane_root }}/{{ lane }}/builds {{ run_dir }}/plan.json "$goal" {{ run_dir }} <<'PY'
 import json, sys, pathlib
-b, plan, goal = pathlib.Path(sys.argv[1]), json.load(open(sys.argv[2])), sys.argv[3]
+b, plan, goal, rdir = pathlib.Path(sys.argv[1]), json.load(open(sys.argv[2])), sys.argv[3], pathlib.Path(sys.argv[4])
 want = plan['producers_to_build'] + (plan['targets_to_build'] if goal == 'all' else [])
+before_file = rdir / f'done-before-{goal}.txt'
+before = set(before_file.read_text().splitlines()) if before_file.exists() else set()
 state = lambda s: 'built' if (b / s / 'done').exists() else 'dep-wait' if (b / s / 'dep-wait').exists() \
     else 'failed' if (b / s / 'failed').exists() else 'not-started'
 st = {s: state(s) for s in want}
@@ -41,9 +44,15 @@ classes = {}
 for s, t in tri.items():
     classes.setdefault(t.get('class', t.get('status')), []).append(s)
 built = sorted(s for s, v in st.items() if v == 'built')
-# a chain pass passes on progress (make -k already kept going; every failure is triaged), never on zero progress
-ok = (bool(built) or not want) if plan.get('chain') else not bad
+built_this_pass = sorted(s for s in built if s not in before)
+(rdir / f'built-{goal}.json').write_text(json.dumps(built_this_pass))
+prev_built = json.loads((rdir / 'built-producers.json').read_text()) if goal == 'all' and (rdir / 'built-producers.json').exists() else []
+if plan.get('chain'):
+    # producers never aborts build-targets in chain mode; all passes on any progress this run or full completion
+    ok = True if goal == 'producers' else (bool(built_this_pass) or bool(prev_built) or not bad or not want)
+else:
+    ok = not bad
 print(json.dumps({'contract_ok': ok, 'contract_failures': [] if ok else [f'{s}: {v}' for s, v in sorted(bad.items())] or ['no progress'],
-                  'summary': {'goal': goal, 'built': sorted(s for s, v in st.items() if v == 'built'), 'not_built': bad,
+                  'summary': {'goal': goal, 'built': built, 'built_this_pass': built_this_pass, 'not_built': bad,
                               'triage_by_class': classes, 'triage': {s: {k: t.get(k) for k in ('class', 'smallest_fix', 'fix_kind', 'confidence')} for s, t in tri.items()}}}, indent=1))
 PY

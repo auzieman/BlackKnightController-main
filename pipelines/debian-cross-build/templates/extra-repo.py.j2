@@ -14,7 +14,7 @@ def stanzas(path):
 layers = []
 lane_pkgs = Path({{ (lane_root ~ '/repo/dists/tabor-lane/main/binary-' ~ debian.host_arch ~ '/Packages') | tojson }})
 if lane_pkgs.exists():
-    layers.append(('lane', [(f['Package'], Path({{ (lane_root ~ '/repo') | tojson }}) / f['Filename']) for f in stanzas(lane_pkgs)]))
+    layers.append(('lane', [(f['Package'], f.get('Architecture', 'all'), Path({{ (lane_root ~ '/repo') | tojson }}) / f['Filename']) for f in stanzas(lane_pkgs)]))
 first = {{ build_world.first | tojson }}           # the factory's build world wins over the board runtime
 exclude = set({{ build_world.exclude | tojson }})  # the board's +spe2 runtime trio stays out of the build repo
 kg = {{ known_good.flat_repos.keys() | list | tojson }}
@@ -22,21 +22,23 @@ for name, root in [(n, {{ lane_root | tojson }} + '/known-good/' + n) for n in f
         [('ready-built', {{ ready_dir | tojson }})] + \
         [(n, {{ lane_root | tojson }} + '/known-good/' + n) for n in kg if n not in first] + \
         [('sdk', {{ factory.sdk_repo | tojson }})]:
-    layers.append((name, [(f['Package'], Path(root) / f['Filename']) for f in stanzas(Path(root) / 'Packages')]))
+    layers.append((name, [(f['Package'], f.get('Architecture', 'all'), Path(root) / f['Filename']) for f in stanzas(Path(root) / 'Packages')]))
 archive = {{ known_good.archive | tojson }}
-layers.append(('cumulative', [(f['Package'], Path(archive) / f['Filename']) for f in
+layers.append(('cumulative', [(f['Package'], f.get('Architecture', 'all'), Path(archive) / f['Filename']) for f in
                stanzas(archive + {{ ('/dists/' ~ known_good.suite ~ '/main/binary-' ~ debian.host_arch ~ '/Packages') | tojson }})]))
 taken, counts = {}, {}
 for name, entries in layers:
-    for pkg, deb in entries:
-        if pkg in taken or pkg in exclude or not deb.exists():
+    for pkg, arch, deb in entries:
+        key = (pkg, arch)
+        if key in taken or pkg in exclude or not deb.exists():
             continue
         try:
             os.link(deb, extra / deb.name)
         except OSError:
             shutil.copy2(deb, extra / deb.name)
-        taken[pkg] = name; counts[name] = counts.get(name, 0) + 1
+        taken[key] = name; counts[name] = counts.get(name, 0) + 1
 shutil.copy2({{ (run_dir ~ '/debcrossgen-gi.sh') | tojson }}, extra / 'debcrossgen-gi.sh')
+shutil.copy2({{ (run_dir ~ '/config.site') | tojson }}, extra / 'config.site')   # CONFIG_SITE for cross run-tests
 subprocess.run('apt-ftparchive -d .ftparchive.db packages . > Packages', shell=True, cwd=extra, check=True)
 os.system(f'chmod -R a+rX {extra}')
 n = sum(1 for _ in stanzas(extra / 'Packages'))

@@ -278,10 +278,11 @@ while pending:
     if src in plan:
         continue
     proof = proof_of(src)
-    if src in heavy and not proof:                              # a toolchain tail is a decision, not a build to discover
-        plan[src] = {'status': 'heavy', 'depth': depth[src]}; print(f'BKC: {src} heavy (not expanded)', flush=True); continue
-    if depth[src] > max_depth and not proof:
-        plan[src] = {'status': 'beyond-depth', 'depth': depth[src]}; print(f'BKC: {src} beyond depth {max_depth}', flush=True); continue
+    if src in heavy and src not in lane_cfg.get('heavy_decisions', {}):  # a toolchain/HPC tail is a decision, never expanded via ports
+        plan[src] = {'status': 'heavy', 'depth': depth[src], 'proof': proof}; print(f'BKC: {src} heavy (not expanded)', flush=True); continue
+    strong_proof = bool(proof and ('uncle_bob' in proof or 'ready_built' in proof))
+    if depth[src] > max_depth and not strong_proof:
+        plan[src] = {'status': 'beyond-depth', 'depth': depth[src], 'proof': proof}; print(f'BKC: {src} beyond depth {max_depth}', flush=True); continue
     r = sims.pop(src).result() if src in sims else simulate(src)   # older sources: the pinned .dsc, not trixie's
     out = r.stdout + r.stderr
     if 'Unable to find a source package' in out or 'Unable to locate' in out:

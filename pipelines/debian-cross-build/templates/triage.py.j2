@@ -19,9 +19,11 @@ def ask(prompt):
 out = {}
 for src in sys.argv[1:]:
     d = b / src
-    log = (d / 'sbuild.out').read_text(errors='replace').splitlines() if (d / 'sbuild.out').exists() else []
-    stage = next((l for l in log if l.startswith('Fail-Stage')), 'Fail-Stage: unknown')
-    unmet = [l.strip() for l in log if re.search(r'Depends: .*(not installable|not going to be installed)', l)][:15]
+    builds = sorted(d.glob('*.build'), key=lambda p: p.stat().st_mtime, reverse=True)
+    log_path = builds[0] if builds else (d / 'sbuild.out')
+    log = log_path.read_text(errors='replace').splitlines() if log_path.exists() else []
+    stage = next((l for l in log if l.startswith('Fail-Stage:')), 'Fail-Stage: unknown')
+    unmet = [l.strip() for l in log if re.search(r'Depends: .*(not installable|not going to be installed)|Unsatisfied', l)][:15]
     tail = log[-{{ ai_review.log_tail_lines }}:]
     info = plan['plan'].get(src, {})
     prompt = (f'Source {src}, {stage}. Plan entry: {json.dumps(info)}.\n'

@@ -85,6 +85,44 @@
           "tabor-qemu-spe_10.0.13+spe1_amd64.deb"
         ],
         "packages_sha256": "59fcb15b73f128e35c7a65a8e8766b317f75af3cb017c442809065a837e7a428"
+      },
+      "amd64-twins": {
+        "from": "/srv/data3/x5000-mirror/reference/amd64-twins",
+        "why": "31 amd64 trixie-security Multi-Arch: same twins matching the board/factory powerpcspe versions (openssl deb13u3, curl deb13u7, pcre2, expat 2.9.0, lzma, libpng, nss, libevent, brotli, jbig2dec, unbound, ntfs-3g). Eliminates cascading host-side version skew against the 20261102T220000Z amd64 snapshot.",
+        "debs": [
+          "libbrotli-dev_1.1.0-2+deb13u1_amd64.deb",
+          "libbrotli1_1.1.0-2+deb13u1_amd64.deb",
+          "libcurl3t64-gnutls_8.14.1-2+deb13u7_amd64.deb",
+          "libcurl4-gnutls-dev_8.14.1-2+deb13u7_amd64.deb",
+          "libcurl4-openssl-dev_8.14.1-2+deb13u7_amd64.deb",
+          "libcurl4t64_8.14.1-2+deb13u7_amd64.deb",
+          "libevent-2.1-7t64_2.1.13-stable-1~deb13u1_amd64.deb",
+          "libevent-core-2.1-7t64_2.1.13-stable-1~deb13u1_amd64.deb",
+          "libevent-extra-2.1-7t64_2.1.13-stable-1~deb13u1_amd64.deb",
+          "libevent-openssl-2.1-7t64_2.1.13-stable-1~deb13u1_amd64.deb",
+          "libevent-pthreads-2.1-7t64_2.1.13-stable-1~deb13u1_amd64.deb",
+          "libexpat1-dev_2.9.0-1~deb13u1_amd64.deb",
+          "libexpat1_2.9.0-1~deb13u1_amd64.deb",
+          "libjbig2dec0-dev_0.20-1+deb13u1_amd64.deb",
+          "libjbig2dec0_0.20-1+deb13u1_amd64.deb",
+          "liblzma-dev_5.8.1-1+deb13u2_amd64.deb",
+          "liblzma5_5.8.1-1+deb13u2_amd64.deb",
+          "libnss3-dev_3.110-1+deb13u5_amd64.deb",
+          "libnss3_3.110-1+deb13u5_amd64.deb",
+          "libntfs-3g89t64_2022.10.3-5+deb13u3_amd64.deb",
+          "libpcre2-16-0_10.46-1~deb13u3_amd64.deb",
+          "libpcre2-32-0_10.46-1~deb13u3_amd64.deb",
+          "libpcre2-8-0_10.46-1~deb13u3_amd64.deb",
+          "libpcre2-dev_10.46-1~deb13u3_amd64.deb",
+          "libpcre2-posix3_10.46-1~deb13u3_amd64.deb",
+          "libpng-dev_1.6.48-1+deb13u6_amd64.deb",
+          "libpng16-16t64_1.6.48-1+deb13u6_amd64.deb",
+          "libssl-dev_3.5.7-1~deb13u3_amd64.deb",
+          "libssl3t64_3.5.7-1~deb13u3_amd64.deb",
+          "libunbound-dev_1.26.2-0+deb13u1_amd64.deb",
+          "libunbound8_1.26.2-0+deb13u1_amd64.deb"
+        ],
+        "packages_sha256": "747658daa03b63781828101f27a1e98287b0f76309fb60df5645603739c0ec67"
       }
     },
     "board_pins": {
@@ -162,7 +200,16 @@
       ],
       "heavy_decisions": {},
       "why": "MATE and WebKit resolved as one plan: shared producers built once, independent branches in parallel; chain: one unproven WebKit tail (llvm-19, postgresql, boost1.83 in cb3d31f2) must not hold back all of MATE",
-      "chain": true
+      "chain": true,
+      "next_lane": "browser"
+    },
+    "browser": {
+      "targets": [
+        "midori"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "Midori 9.0 on webkit2gtk-4.1 (the desktop lane builds webkit2gtk 2.52.6 with its adaptation): first browser on the board. Triggered automatically after desktop completes, or manually once webkit2gtk is published."
     },
     "base": {
       "targets_from": "uncle-bob",
@@ -244,6 +291,17 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "spot test: libproxy (no longer held back on a <!nocheck> misread), librsvg (cargo/cargo-c/rustc :native + rust-spe)"
+    },
+    "canary-w5": {
+      "targets": [
+        "libfs",
+        "apr",
+        "dbus-c++",
+        "librsvg"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "wave 5 spot test: CONFIG_SITE (libfs, apr), amd64-twins security skew (dbus-c++), chain build-targets + rust-spe (librsvg)"
     }
   },
   "build_user": "owner",
@@ -293,6 +351,14 @@
           "zenity-common"
         ],
         "evidence": "Uncle Bob shipped GTK3 zenity 3.14 with MATE 1.8; trixie zenity 4.x pulls libadwaita/gtk4/appstream/Qt. Last GTK3 Debian zenity."
+      },
+      "midori": {
+        "dsc": "file:///ref/midori/tabor/midori_9.0-0tabor1.dsc",
+        "sha1": "bf04ea9613fa7d8fe9ac37275da843ff0089263f",
+        "binaries": [
+          "midori"
+        ],
+        "evidence": "sources/midori/evidence.md: Midori 9.0 + the mirror's webkit2gtk-4.1/libsoup3 port patch, Debian 7.0-2.1 packaging"
       }
     },
     "add_depends": {
@@ -385,5 +451,6 @@
       "libatomic1"
     ],
     "why": "the factory builds in the +spe1 world: crossbuild-essential +spe12 pins tabor-spe-libgcc-s1/libstdc++6/libatomic1 (= 14.2.0+spe1), which Provide libgcc-s1 etc; the board's +spe2 runtime trio Conflicts with them (codec2 proof: libc6 -> libgcc-s1 not installable). The runtime trio stays on the board, not in the build repo."
-  }
+  },
+  "reference_dir": "/srv/data3/x5000-mirror/reference"
 }

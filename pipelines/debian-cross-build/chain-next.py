@@ -21,10 +21,13 @@ if not cfg.get('chain'):
     say(f'{lane}: not a chain lane'); sys.exit(0)
 art = Path('/app/dictionaries/artifacts') / run['id']
 load = lambda st: json.loads((art / st / 'result.json').read_text())['summary'] if (art / st / 'result.json').exists() else {}
-built = load('build-targets').get('built', []) + load('build-producers').get('built', [])
-complete = load('payload').get('lane_complete', False)
-if built:
-    nxt, why = lane, f'{len(set(built))} sources built this pass'
+bt = load('build-targets')
+bp = load('build-producers')
+built = sorted(set(bt.get('built_this_pass', []) + bp.get('built_this_pass', [])))
+not_built = {**bp.get('not_built', {}), **bt.get('not_built', {})}
+complete = load('payload').get('lane_complete', False) or (not not_built and (bool(built) or bool(bt.get('built'))))
+if built and not complete:
+    nxt, why = lane, f'{len(built)} sources built this pass'
 elif complete and cfg.get('next_lane'):
     nxt, why = cfg['next_lane'], f'{lane} complete'
 else:
