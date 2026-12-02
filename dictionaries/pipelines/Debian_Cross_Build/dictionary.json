@@ -366,6 +366,30 @@
       "chain": true,
       "heavy_decisions": {},
       "why": "wave 7b: bamf headless-tests and libdbusmenu dotest honour nocheck (both now past the Mesa skew); librsvg python3-docutils unqualified (arch-all cannot be :native)"
+    },
+    "t-webkit": {
+      "targets": [
+        "webkit2gtk"
+      ],
+      "heavy_decisions": {},
+      "why": "targeted single pass: webkit2gtk 2.52.6 with -mno-spe (GCC SPE V2SI ICE); every producer is already published (glib-networking, jpeg-xl, libsoup3 deps)"
+    },
+    "t-mate": {
+      "targets": [
+        "librsvg",
+        "mate-panel",
+        "mate-settings-daemon",
+        "zeitgeist"
+      ],
+      "heavy_decisions": {},
+      "why": "targeted single pass: librsvg (rust triplet + cargo target linker) -> mate-panel; mate-settings-daemon retry; zeitgeist (:native scoped to Build-Depends) for Midori"
+    },
+    "t-midori": {
+      "targets": [
+        "midori"
+      ],
+      "heavy_decisions": {},
+      "why": "targeted single pass: Midori 9.0 once webkit2gtk-4.1 and zeitgeist/libpeas are published"
     }
   },
   "build_user": "owner",
