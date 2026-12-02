@@ -442,7 +442,14 @@
     "source_profiles": {
       "unbound": [
         "pkg.unbound.libonly"
+      ],
+      "libproxy": [
+        "stage1"
       ]
+    },
+    "source_profiles_why": {
+      "libproxy": "bootstrap cycle libproxy -> libjavascriptcoregtk (webkit2gtk) -> libsoup3 -> glib-networking -> libproxy; Debian's stage1 drops the JSC/gnome config. Completion debt: rebuild libproxy without stage1 once webkit2gtk is published.",
+      "unbound": "libunbound8/-dev only (pkg.unbound.libonly); daemon deps (protobuf-c, hiredis, python, systemd) not needed by gnutls/network-manager"
     }
   },
   "capacity": {
@@ -557,6 +564,10 @@
     "network-manager": {
       "patch": "adaptations/network-manager/debian.patch",
       "evidence": "adaptations/network-manager/evidence.md"
+    },
+    "marco": {
+      "patch": "adaptations/marco/debian.patch",
+      "evidence": "adaptations/marco/evidence.md"
     }
   },
   "build_world": {
