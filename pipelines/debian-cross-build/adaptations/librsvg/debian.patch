@@ -24,15 +24,17 @@
  Standards-Version: 4.7.0
 --- a/debian/rules
 +++ b/debian/rules
-@@ -5,6 +5,7 @@
+@@ -5,6 +5,9 @@
  export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
  export CARGO_HOME = $(CURDIR)/debian/cargo-home
  NULL =
 +include /usr/share/dpkg/architecture.mk
++# Tabor cross: rsvg-convert is a Rust binary for the target; cargo's default target linker is the build host cc
++export CARGO_TARGET_POWERPC_UNKNOWN_LINUX_GNUSPE_LINKER = $(DEB_HOST_GNU_TYPE)-gcc
  built_binaries := $(shell dh_listpackages)
  configure_flags :=
  
-@@ -25,8 +26,12 @@
+@@ -25,8 +28,12 @@
  	cp -a debian/a-link-purple-bg.png rsvg_convert/tests/fixtures/a-link-purple-bg.png
  	install -d debian/missing-sources/system-deps/src/tests/lib
  	touch debian/missing-sources/system-deps/src/tests/lib/libteststatic.a
