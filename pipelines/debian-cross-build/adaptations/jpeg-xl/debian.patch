@@ -1,0 +1,32 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -37,6 +37,9 @@
+ 
+ ifeq ($(shell dpkg-vendor --derives-from Ubuntu && echo yes),yes)
+   ENABLE_OPENEXR=OFF
++else ifeq ($(DEB_HOST_ARCH),powerpcspe)
++  # Tabor: Ubuntu's choice; OpenEXR only feeds exr_to_pq input, libjxl itself is unchanged
++  ENABLE_OPENEXR=OFF
+ else
+   ENABLE_OPENEXR=ON
+ endif
+--- a/debian/control.in
++++ b/debian/control.in
+@@ -22,7 +22,6 @@
+                libjpeg-dev,
+                libjxl-testdata (>= 0.0~git20240106.ff8d743-2) <!nocheck>,
+                liblcms-dev | liblcms2-dev (>= 2.13),
+-               libopenexr-dev,
+                libpng-dev,
+                libwebp-dev (>= 1.3),
+                ninja-build,
+--- a/debian/control
++++ b/debian/control
+@@ -22,7 +22,6 @@
+                libjpeg-dev,
+                libjxl-testdata (>= 0.0~git20240106.ff8d743-2) <!nocheck>,
+                liblcms-dev | liblcms2-dev (>= 2.13),
+-               libopenexr-dev,
+                libpng-dev,
+                libwebp-dev (>= 1.3),
+                ninja-build,

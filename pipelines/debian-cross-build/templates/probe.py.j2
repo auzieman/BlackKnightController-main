@@ -262,8 +262,28 @@ def missing_sources(out, who, via=None):
                 seen_bins[key] = {src}
         found |= seen_bins[key]
     return found
+{% set adapt_json %}{% include "templates/adaptations.json.j2" %}{% endset -%}
+adaptations = json.loads({{ adapt_json | tojson }})   # the same debian/ patches build-one.sh applies
+def adapted_tree(src):
+    # Plan with the Build-Depends the build will see: unpack, apply the adaptation, simulate on the tree
+    # (canary-w8: unadapted webkit2gtk control chased gtk4 -> vulkan-loader for a GTK3-only build).
+    d = f'/work/adapted/{src}'; os.makedirs(d, exist_ok=True)
+    dsc = older_dsc.get(src)
+    if not dsc:
+        r = subprocess.run(['apt-get', 'source', '--download-only', src], cwd=d, capture_output=True, text=True)
+        cands = [x for x in os.listdir(d) if x.endswith('.dsc')]
+        if r.returncode or not cands: return None
+        dsc = f'{d}/{cands[0]}'
+    tree = f'{d}/tree'
+    if subprocess.run(['dpkg-source', '--no-check', '--skip-patches', '-x', dsc, tree], capture_output=True).returncode: return None
+    r = subprocess.run(['patch', '-p1', '-d', tree], input=adaptations[src], capture_output=True, text=True)
+    print(f'BKC: {src} adaptation applied for planning rc {r.returncode}', flush=True)
+    return tree if r.returncode == 0 else None
 def simulate(src):
     f = flags[:3] + [flags[3] + ''.join(',' + p for p in src_profiles.get(src, []))] + flags[4:]
+    tree = adapted_tree(src) if src in adaptations else None
+    if tree:
+        return sh('apt-get', '-s', *f, 'build-dep', tree)
     if src in older:
         return sh('apt-get', '-s', *f, 'build-dep', older_dsc[src])
     return sh('apt-get', '-s', *f, 'build-dep', src)

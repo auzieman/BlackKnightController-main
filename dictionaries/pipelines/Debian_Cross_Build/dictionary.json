@@ -540,6 +540,10 @@
     "libdbusmenu": {
       "patch": "adaptations/libdbusmenu/debian.patch",
       "evidence": "adaptations/libdbusmenu/evidence.md"
+    },
+    "jpeg-xl": {
+      "patch": "adaptations/jpeg-xl/debian.patch",
+      "evidence": "adaptations/jpeg-xl/evidence.md"
     }
   },
   "build_world": {
