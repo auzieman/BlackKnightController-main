@@ -1,0 +1,13 @@
+--- a/debian/control
++++ b/debian/control
+@@ -21,8 +21,8 @@
+                libsystemd-dev (>= 209),
+                meson,
+                polkitd,
+-               python3-dbus,
+-               python3-gi,
++               python3-dbus:native,
++               python3-gi:native,
+                systemd-dev,
+                valac (>= 0.22),
+                xsltproc,

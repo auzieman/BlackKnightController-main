@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -21,7 +21,7 @@
+                gir1.2-gio-2.0-dev,
+                gir1.2-girepository-2.0,
+                gobject-introspection,
+-               python3-gi,
++               python3-gi:native,
+                libpsl-dev (>= 0.1),
+                libcurl4-gnutls-dev (>= 7.24.0),
+                gtk-doc-tools,

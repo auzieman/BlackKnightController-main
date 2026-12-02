@@ -1,0 +1,38 @@
+--- a/debian/control
++++ b/debian/control
+@@ -8,11 +8,11 @@
+                debhelper-compat (= 13),
+                gobject-introspection,
+                gtk-doc-tools,
+-               xauth,
+-               xvfb,
++               xauth <!nocheck>,
++               xvfb <!nocheck>,
+                libgirepository1.0-dev,
+                libglib2.0-dev,
+-               libgtest-dev,
++               libgtest-dev <!nocheck>,
+                libgtk-3-dev,
+                libx11-dev,
+                libxi-dev,
+--- a/debian/rules
++++ b/debian/rules
+@@ -9,7 +9,7 @@
+ NULL :=
+ 
+ DEB_CMAKE_EXTRA_FLAGS = \
+-    -DENABLE_TESTS=ON \
++    -DENABLE_TESTS=$(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),OFF,ON) \
+     -DENABLE_COVERAGE=OFF \
+     $(NULL)
+ 
+@@ -30,7 +30,9 @@
+ 	dh_missing --fail-missing
+ 
+ override_dh_auto_test:
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+ 	xvfb-run -a dh_auto_test --no-parallel
++endif
+ 
+ get-orig-source:
+ 	uscan --noconf --force-download --rename --download-current-version --destdir=..

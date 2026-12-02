@@ -182,7 +182,8 @@
         "zenity",
         "mate-common",
         "mate-submodules",
-        "yelp-tools"
+        "yelp-tools",
+        "unbound"
       ],
       "heavy_decisions": {}
     },
@@ -544,6 +545,18 @@
     "jpeg-xl": {
       "patch": "adaptations/jpeg-xl/debian.patch",
       "evidence": "adaptations/jpeg-xl/evidence.md"
+    },
+    "ayatana-ido": {
+      "patch": "adaptations/ayatana-ido/debian.patch",
+      "evidence": "adaptations/ayatana-ido/evidence.md"
+    },
+    "modemmanager": {
+      "patch": "adaptations/modemmanager/debian.patch",
+      "evidence": "adaptations/modemmanager/evidence.md"
+    },
+    "network-manager": {
+      "patch": "adaptations/network-manager/debian.patch",
+      "evidence": "adaptations/network-manager/evidence.md"
     }
   },
   "build_world": {
