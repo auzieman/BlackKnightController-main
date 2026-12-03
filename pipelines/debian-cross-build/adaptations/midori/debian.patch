@@ -1,6 +1,10 @@
 --- a/debian/control
 +++ b/debian/control
-@@ -9,6 +9,8 @@
+@@ -6,9 +6,12 @@
+ Build-Depends:
+  cmake,
+  debhelper (>= 11),
++ gobject-introspection,
   intltool,
   libgcr-3-dev (>= 2.32),
   libjavascriptcoregtk-4.1-dev,
@@ -9,3 +13,13 @@
   libnotify-dev,
   libpeas-dev,
   librsvg2-bin,
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,6 +17,7 @@
+ 	-DCMAKE_INSTALL_PREFIX=/usr \
+ 	-DCMAKE_INSTALL_SYSCONFDIR=/etc \
+ 	-DCMAKE_INSTALL_LIBDIR=/usr/lib \
++	-DGIR_COMPILER_BIN=/usr/bin/$(DEB_HOST_GNU_TYPE)-g-ir-compiler \
+ 	..
+ 
+ # cmake does not emit useful information when compiling the source
