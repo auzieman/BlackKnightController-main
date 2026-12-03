@@ -1,0 +1,48 @@
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -2,3 +2,4 @@
+ #broken_LICENSE.patch
+ reverse_of_ICU-22610.patch
+ ICU-22973.patch
++tabor-genccode-cross.patch
+--- a/debian/patches/tabor-genccode-cross.patch
++++ b/debian/patches/tabor-genccode-cross.patch
+@@ -0,0 +1,38 @@
++Description: genccode: no .long assembly in cross builds (word-swapped data on LE->BE)
++ genccode orders each 32-bit .long by the endianness of the machine running it. In a
++ cross build that is the native build tool, so amd64 -> powerpcspe swapped every word of
++ libicudata (u_init: U_INVALID_FORMAT_ERROR; WebKit aborted on any text). Cross builds use
++ the byte-array C output instead, which is endian-neutral.
++Author: Tabor lanes <lanes@tabor.invalid>
++Forwarded: no
++---
++--- a/source/configure.ac
+++++ b/source/configure.ac
++@@ -642,6 +642,12 @@
++ #    GENCCODE_ASSEMBLY="-a aCC-ia64"
++     ;;
++ esac
+++# Tabor: genccode writes each .long in the byte order of the machine running it (the native
+++# build tool in a cross build), so a little-endian -> big-endian cross build word-swaps the whole
+++# data library (u_init: U_INVALID_FORMAT_ERROR on powerpcspe). Use genccode's byte-array C output.
+++if test "$cross_compiling" = yes; then
+++    GENCCODE_ASSEMBLY=
+++fi
++ AC_SUBST(GENCCODE_ASSEMBLY)
++ 
++ AC_MSG_RESULT($GENCCODE_ASSEMBLY)
++--- a/source/configure
+++++ b/source/configure
++@@ -7090,6 +7090,12 @@
++ esac
++ 
++ 
+++# Tabor: genccode writes each .long in the byte order of the machine running it (the native
+++# build tool in a cross build), so a little-endian -> big-endian cross build word-swaps the whole
+++# data library (u_init: U_INVALID_FORMAT_ERROR on powerpcspe). Use genccode's byte-array C output.
+++if test "$cross_compiling" = yes; then
+++    GENCCODE_ASSEMBLY=
+++fi
++ { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $GENCCODE_ASSEMBLY" >&5
++ printf "%s\n" "$GENCCODE_ASSEMBLY" >&6; }
++ 

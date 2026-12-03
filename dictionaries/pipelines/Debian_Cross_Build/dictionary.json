@@ -438,6 +438,14 @@
       "heavy_decisions": {},
       "why": "targeted: gvfs for caja (and mate-desktop-environment-core via gvfs-backends). GOA/Google/OneDrive and SMB backends off on powerpcspe (Debian's i386/Hurd patterns); producers gcr, libgphoto2, libnfs.",
       "sync_targets": {}
+    },
+    "t-icu": {
+      "targets": [
+        "icu"
+      ],
+      "heavy_decisions": {},
+      "why": "targeted: libicu76 from the bootstrap archive has word-swapped little-endian data (u_init U_INVALID_FORMAT_ERROR on the A1222; WebKit aborts on any text). Rebuild with adaptations/icu (trigger with rebuild_targets=icu).",
+      "sync_targets": {}
     }
   },
   "build_user": "owner",
@@ -731,6 +739,10 @@
     "libimagequant": {
       "patch": "adaptations/libimagequant/debian.patch",
       "evidence": "adaptations/libimagequant/evidence.md"
+    },
+    "icu": {
+      "patch": "adaptations/icu/debian.patch",
+      "evidence": "adaptations/icu/evidence.md"
     }
   },
   "build_world": {
