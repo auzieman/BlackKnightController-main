@@ -1,6 +1,9 @@
 #!/bin/sh
 # One reprepro repository for every lane: exactly one version per package. The template owns conf/.
 set -eu
+# lane_tmp is on /dev/shm and owned by the build user: without linger, logind's RemoveIPC=yes wipes it
+# (and any live sbuild tree in it) when that user's last ssh session closes (t-midori db7e9050, after a reboot)
+loginctl enable-linger {{ build_user }}
 mkdir -p {{ lane_root }}/repo/conf {{ lane_tmp }} {{ lane_root }}/tools {{ lane_root }}/{{ lane }}/builds
 cat > {{ lane_root }}/repo/conf/distributions <<CONF
 Codename: tabor-lane
