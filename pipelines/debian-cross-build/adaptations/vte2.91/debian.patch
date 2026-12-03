@@ -115,7 +115,15 @@
  
  CONFFLAGS_udeb = \
  	-Ddocs=false \
-@@ -44,12 +44,12 @@
+@@ -24,6 +24,7 @@
+ 	-Dgnutls=false \
+ 	-Dicu=false \
+ 	-Dvapi=false \
++	-Dgtk4=false \
+ 	-D_systemd=false
+ 
+ override_dh_auto_configure:
+@@ -44,12 +45,12 @@
  	dh_auto_install --builddirectory=build-deb \
  		--destdir=debian/tmp/deb
  	rm debian/tmp/deb/usr/bin/vte-2.91

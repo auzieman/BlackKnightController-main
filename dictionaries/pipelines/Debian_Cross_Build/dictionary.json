@@ -400,13 +400,15 @@
         "mate-polkit",
         "vte2.91",
         "mate-control-center",
-        "mate-terminal"
+        "mate-terminal",
+        "libxxf86vm"
       ],
       "chain": true,
       "heavy_decisions": {},
       "why": "targeted: three of the four sources mate-desktop-environment-core still lacks (mate-themes is arch-all from Debian). Round 2: -common packages Multi-Arch: foreign (+tabor1) for mate-desktop/mate-settings-daemon/mate-polkit; vte2.91 GTK3-only for mate-terminal. gvfs split out (60-source closure).",
       "sync_targets": {
-        "mate-desktop": "rebuild (ready-built 1.26.2-1.2) with mate-desktop-common Multi-Arch: foreign (+tabor1)"
+        "mate-desktop": "rebuild (ready-built 1.26.2-1.2) with mate-desktop-common Multi-Arch: foreign (+tabor1)",
+        "libxxf86vm": "amd64 libxxf86vm1 1:1.1.4-1+b4 vs SPE older: mate-control-center build-deps conflict (t-mate-core 00816bd8)"
       }
     }
   },
