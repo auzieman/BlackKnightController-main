@@ -5,6 +5,14 @@ src=$1
 out={{ lane_root }}/{{ lane }}/builds/$src
 mkdir -p "$out" && cd "$out" && chown {{ build_user }} "$out"
 rm -f dep-wait failed
+# parallel jobs: {{ jobs }} x concurrency {{ concurrency }} fits many small builds; a giant source building alone
+# gets its own width from the dictionary (jobs_by_source) instead of idling most of the R730.
+jobs={{ jobs }}
+case "$src" in
+{%- for s, n in (jobs_by_source | default({})).items() if s != 'why' %}
+  {{ s }}) jobs={{ n }} ;;
+{%- endfor %}
+esac
 dsc=$(ls {{ run_dir }}/sources/${src}_*.dsc | head -1)
 cp -f $(dirname "$dsc")/${src}_* . && dsc=$(basename "$dsc") && chown {{ build_user }} ./*
 # source fixes, the Debian way: quilt patches the lane carries, and :native on the build-deps the
@@ -86,10 +94,10 @@ add_depends=""
 profiles={{ debian.profiles | tojson }}
 {% for s, ps in proof.source_profiles.items() %}[ "$src" = {{ s | tojson }} ] && profiles="$profiles{% for p in ps %},{{ p }}{% endfor %}"
 {% endfor %}echo "BKC: $src building $dsc $add_depends profiles=$profiles"
-if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel={{ jobs }}" \
+if ! runuser -u {{ build_user }} -- env SBUILD_CONFIG={{ lane_root }}/{{ lane }}/sbuild.conf DEB_BUILD_OPTIONS="nocheck nodoc parallel=$jobs" \
   sbuild --chroot-mode=unshare --chroot={{ factory.chroot }} --dist={{ debian.dist }} \
   --build={{ debian.build_arch }} --host={{ debian.host_arch }} --profiles="$profiles" \
-  $add_depends $binnmu --build-dep-resolver=apt --arch-any $archall --no-run-lintian --no-run-autopkgtest --jobs={{ jobs }} \
+  $add_depends $binnmu --build-dep-resolver=apt --arch-any $archall --no-run-lintian --no-run-autopkgtest --jobs=$jobs \
   --chroot-setup-commands='dpkg-divert --local --rename --divert /usr/share/meson/debcrossgen.distrib --add /usr/share/meson/debcrossgen; mkdir -p /usr/share/meson; cp /srv/tabor-extra-packages/debcrossgen-gi.sh /usr/share/meson/debcrossgen; chmod 0755 /usr/share/meson/debcrossgen; mkdir -p /etc/dpkg-cross; cp /srv/tabor-extra-packages/config.site /etc/dpkg-cross/cross-config.{{ debian.host_arch }}; install -m 0755 /srv/tabor-extra-packages/xvfb-run-nocheck.sh /usr/local/bin/xvfb-run; install -m 0755 /srv/tabor-extra-packages/rustc-spe-wrapper.sh {{ build_world.rust_spe.wrapper }}' \
   --extra-repository='deb [trusted=yes] file:/srv/tabor-extra-packages ./' \
   "$dsc" > sbuild.out 2>&1; then

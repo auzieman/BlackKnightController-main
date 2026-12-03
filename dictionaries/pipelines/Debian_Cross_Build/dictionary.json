@@ -433,6 +433,13 @@
   },
   "build_user": "owner",
   "jobs": 5,
+  "jobs_by_source": {
+    "why": "t-webkit eb6360f1 built webkit2gtk alone at parallel=5 on 40 threads (load 6, ~4 steps/min at the end; cc1plus ~1.8 GB each, 95 GB free). Giant C++ sources get more width.",
+    "webkit2gtk": 20,
+    "llvm-toolchain-19": 20,
+    "qtbase-opensource-src": 16,
+    "gcc-14": 16
+  },
   "concurrency": 4,
   "side_apt_image": "tabor-side-apt:20261119",
   "uncle_bob_src": "/srv/data3/x5000-mirror/reference/uncle-bob-src",
