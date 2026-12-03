@@ -432,13 +432,13 @@
     }
   },
   "build_user": "owner",
-  "jobs": 5,
+  "jobs": 10,
   "jobs_by_source": {
-    "why": "t-webkit eb6360f1 built webkit2gtk alone at parallel=5 on 40 threads (load 6, ~4 steps/min at the end; cc1plus ~1.8 GB each, 95 GB free). Giant C++ sources get more width.",
-    "webkit2gtk": 20,
-    "llvm-toolchain-19": 20,
-    "qtbase-opensource-src": 16,
-    "gcc-14": 16
+    "why": "R730 = 2x Xeon E5-2660 v3 (40 threads, 125 GB). t-webkit eb6360f1 built webkit2gtk alone at parallel=5 (load 6, ~4 steps/min at the end; cc1plus ~1.8 GB each). Giant C++ sources get near-full width: 36 x ~1.8 GB fits in RAM.",
+    "webkit2gtk": 36,
+    "llvm-toolchain-19": 36,
+    "qtbase-opensource-src": 32,
+    "gcc-14": 32
   },
   "concurrency": 4,
   "side_apt_image": "tabor-side-apt:20261119",
@@ -540,7 +540,7 @@
   },
   "capacity": {
     "host": "R730 40 threads, 125 GB RAM, rotational disks",
-    "width": "per run: concurrency 4 x jobs 5 = 20 threads; BKC slow-worker pool of 3 -> two runs fill the R730's 40, a third oversubscribes mildly",
+    "width": "per run: concurrency 4 x jobs 10 = 40 threads (the R730's 2x10C/20T); a giant source alone gets jobs_by_source",
     "io": "sbuild unshare tmp (chroot unpack + build tree) in RAM: /dev/shm tmpfs, 63 GB on the R730's 125 GB; disks are all rotational. Watch webkit2gtk's tree size."
   },
   "lane_tmp": "/dev/shm/tabor-lane-tmp",
