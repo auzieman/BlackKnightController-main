@@ -210,7 +210,7 @@
                 liblcms2-dev,
 --- a/debian/patches/series
 +++ b/debian/patches/series
-@@ -3,3 +3,7 @@
+@@ -3,3 +3,8 @@
  fix-ftbfs-x32.patch
  disable-nvidia-dmabuf.patch
  no-must-tail.patch
@@ -218,6 +218,7 @@
 +tabor-big-endian-simd.patch
 +tabor-big-endian-compactvariant.patch
 +tabor-no-compositing-without-ac.patch
++tabor-diag-compositing-entry.patch
 --- a/debian/patches/tabor-big-endian-compactvariant.patch
 +++ b/debian/patches/tabor-big-endian-compactvariant.patch
 @@ -0,0 +1,79 @@
@@ -370,6 +371,43 @@
 +                 return end - stride + index.value();
 +         }
 +         return end;
+--- a/debian/patches/tabor-diag-compositing-entry.patch
++++ b/debian/patches/tabor-diag-compositing-entry.patch
+@@ -0,0 +1,34 @@
++Description: TEMPORARY DIAGNOSTIC: log settings + backtrace when the web process enters compositing mode
++ Midori still segfaults on a YouTube watch page with tabor-no-compositing-without-ac.patch: the UI core shows
++ HardwareAccelerationManager canUse=0 and GTK GL=0, yet the web process sends EnterAcceleratedCompositingMode.
++ Remove once the entry path is known.
++Author: Tabor lanes <lanes@tabor.invalid>
++Forwarded: not-needed
++---
++--- a/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/DrawingAreaCoordinatedGraphics.cpp
+++++ b/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/DrawingAreaCoordinatedGraphics.cpp
++@@ -28,6 +28,8 @@
++ #include "config.h"
++ #include "DrawingAreaCoordinatedGraphics.h"
++ 
+++#include <dlfcn.h>
+++
++ #include "DrawingAreaProxyMessages.h"
++ #include "MessageSenderInlines.h"
++ #include "UpdateInfo.h"
++@@ -563,6 +565,15 @@
++ 
++ void DrawingAreaCoordinatedGraphics::enterAcceleratedCompositingMode(GraphicsLayer* graphicsLayer)
++ {
+++    {
+++        // TABOR DIAGNOSTIC (temporary): who enters compositing mode when the UI has no AcceleratedBackingStore.
+++        auto& diagSettings = m_webPage->corePage()->settings();
+++        Dl_info diagInfo { };
+++        dladdr(__builtin_return_address(0), &diagInfo);
+++        WTFLogAlways("tabor-diag: enterAcceleratedCompositingMode layer=%p ac=%d force=%d alwaysUse=%d webkit-base=%p",
+++            graphicsLayer, diagSettings.acceleratedCompositingEnabled(), diagSettings.forceCompositingMode(), m_alwaysUseCompositing, diagInfo.dli_fbase);
+++        WTFReportBacktrace();
+++    }
++ #if PLATFORM(GTK)
++     if (!m_alwaysUseCompositing) {
++         m_webPage->corePage()->settings().setForceCompositingMode(true);
 --- a/debian/patches/tabor-no-compositing-without-ac.patch
 +++ b/debian/patches/tabor-no-compositing-without-ac.patch
 @@ -0,0 +1,25 @@

@@ -105,3 +105,8 @@ Adaptation: add `powerpcspe` beside `powerpc` in the two 32-bit memory-saving li
   compositing is off (`GraphicsLayer::create()` accepts null). Behaviour with GL is unchanged.
 - Debt: the overlay that triggers it on YouTube is not identified; with no GL such overlays are not drawn. The lasting
   answer on this hardware is GL (radeonsi BE) so GTK gets a backing store.
+- After t-webkit `7045a004` the watch page still crashes Midori at ~70 s (normal and nocomp). UI core with dbgsym:
+  `HardwareAccelerationManager` byte `0x40` (canUse=0, force=1), GTK GL static 0, transport mode SharedMemory. The UI
+  has compositing off; the web process enters it by a path the guard does not cover. WebKit dbgsym is `-g1` (line
+  tables, no types), so `tabor-diag-compositing-entry.patch` (TEMPORARY) logs the web-process settings and a backtrace
+  at entry. Remove it once the path is fixed.
