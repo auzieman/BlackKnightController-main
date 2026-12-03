@@ -372,7 +372,7 @@
         "webkit2gtk"
       ],
       "heavy_decisions": {},
-      "why": "targeted single pass: webkit2gtk 2.52.6 with -mno-spe (GCC SPE V2SI ICE); every producer is already published (glib-networking, jpeg-xl, libsoup3 deps)"
+      "why": "targeted single pass: webkit2gtk 2.52.6 with -DSIMDE_NO_VECTOR (GCC SPE V2SI ICE; -mno-spe broke the double-arg ABI); every producer is already published (glib-networking, jpeg-xl, libsoup3 deps)"
     },
     "t-mate": {
       "targets": [
