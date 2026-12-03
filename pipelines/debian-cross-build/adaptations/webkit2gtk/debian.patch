@@ -210,11 +210,82 @@
                 liblcms2-dev,
 --- a/debian/patches/series
 +++ b/debian/patches/series
-@@ -3,3 +3,4 @@
+@@ -3,3 +3,5 @@
  fix-ftbfs-x32.patch
  disable-nvidia-dmabuf.patch
  no-must-tail.patch
 +tabor-simde-no-vector.patch
++tabor-big-endian-simd.patch
+--- a/debian/patches/tabor-big-endian-simd.patch
++++ b/debian/patches/tabor-big-endian-simd.patch
+@@ -0,0 +1,67 @@
++Description: big-endian: SIMD text paths assume little-endian lane layout
++ WTF::SIMD::findInterleaved de-interleaves UTF-16 with vld2q_u8 and the HTML fast-path parser
++ reads val[0] as the low bytes. On big-endian val[0] is the high bytes, so no tag is found in a
++ 16-bit string: innerHTML/insertAdjacentHTML/DOMParser and any page with a non-Latin-1
++ character showed its markup as text (A1222 powerpcspe). Swap the halves on CPU(BIG_ENDIAN).
++ Uint8Array toHex/fromHex reinterpret uint16 lanes as bytes: use their scalar loops there.
++Author: Tabor lanes <lanes@tabor.invalid>
++Forwarded: no
++---
++--- a/Source/JavaScriptCore/runtime/JSGenericTypedArrayViewConstructor.cpp
+++++ b/Source/JavaScriptCore/runtime/JSGenericTypedArrayViewConstructor.cpp
++@@ -151,7 +151,13 @@
++ 
++     constexpr size_t stride = 16;
++     constexpr size_t halfStride = stride / 2;
+++#if CPU(BIG_ENDIAN)
+++    // The vector decoder reinterprets bytes as uint16x8 lanes and de-interleaves UTF-16 with vld2
+++    // (little-endian layouts); use the scalar loop below.
+++    if (false) {
+++#else
++     if (span.size() >= stride) {
+++#endif
++         auto doStridedDecode = [&]() ALWAYS_INLINE_LAMBDA {
++             if constexpr (sizeof(CharacterType) == 1) {
++                 for (; cursor + stride <= end; cursor += stride, output += halfStride) {
++--- a/Source/JavaScriptCore/runtime/JSGenericTypedArrayViewPrototype.cpp
+++++ b/Source/JavaScriptCore/runtime/JSGenericTypedArrayViewPrototype.cpp
++@@ -237,7 +237,12 @@
++     std::span<Latin1Character> buffer;
++     auto result = StringImpl::createUninitialized(resultLength, buffer);
++     constexpr size_t stride = 8; // Because loading uint8x8_t.
+++#if CPU(BIG_ENDIAN)
+++    // The vector encoder reinterprets uint16x8 lanes as bytes (little-endian lane layout); use the scalar loop.
+++    if (false) {
+++#else
++     if (length >= stride) {
+++#endif
++         auto encodeVector = [&](auto input) {
++             // Hex conversion characters are only 16 characters. This perfectly fits in vqtbl1q_u8's table lookup.
++             // Thus, this function leverages vqtbl1q_u8 to convert vector characters in a bulk manner.
++--- a/Source/WTF/wtf/SIMDHelpers.h
+++++ b/Source/WTF/wtf/SIMDHelpers.h
++@@ -623,13 +623,22 @@
++     static_assert(threshold >= stride);
++     const auto* cursor = span.data();
++     const auto* end = span.data() + span.size();
+++    // vectorMatch expects val[0] = low bytes, val[1] = high bytes of each UTF-16 unit (NEON on a
+++    // little-endian CPU). vld2 de-interleaves memory order, which is high byte first on big-endian.
+++    auto loadInterleaved = [](const CharacterType* pointer) ALWAYS_INLINE_LAMBDA {
+++        auto value = simde_vld2q_u8(std::bit_cast<const uint8_t*>(pointer));
+++#if CPU(BIG_ENDIAN)
+++        std::swap(value.val[0], value.val[1]);
+++#endif
+++        return value;
+++    };
++     if (span.size() >= threshold) {
++         for (; cursor + stride <= end; cursor += stride) {
++-            if (auto index = vectorMatch(simde_vld2q_u8(std::bit_cast<const uint8_t*>(cursor))))
+++            if (auto index = vectorMatch(loadInterleaved(cursor)))
++                 return cursor + index.value();
++         }
++         if (cursor < end) {
++-            if (auto index = vectorMatch(simde_vld2q_u8(std::bit_cast<const uint8_t*>(end - stride))))
+++            if (auto index = vectorMatch(loadInterleaved(end - stride)))
++                 return end - stride + index.value();
++         }
++         return end;
 --- a/debian/patches/tabor-simde-no-vector.patch
 +++ b/debian/patches/tabor-simde-no-vector.patch
 @@ -0,0 +1,869 @@

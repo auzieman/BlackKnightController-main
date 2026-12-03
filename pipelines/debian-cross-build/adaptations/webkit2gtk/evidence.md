@@ -62,3 +62,18 @@ Adaptation: add `powerpcspe` beside `powerpc` in the two 32-bit memory-saving li
   SIMDe uses vector extensions (grep: only a false positive in libpas).
 - Lesson for the closure/ABI check: a per-package `-m` flag must be checked for calling-convention effects,
   not only for ABI tags and instruction mix.
+
+## Big-endian SIMD text scanning (A1222, 2026-12-03, with fixed ICU)
+- Midori renders 8-bit pages, but example.com showed `<p lang=ar dir=rtl>...</p><p lang=zh>` as text. Its
+  `s.js` inserts multilingual HTML with `insertAdjacentHTML`; the string is 16-bit (Arabic/CJK).
+- Board probe page: innerHTML `<b>x</b><b>y</b>` ascii 2/2, latin1 2/2, **utf16 0/2**, 16-bit char after the tags
+  0/3, DOMParser with CJK 3/6 (html/head/body only); JS `indexOf('<')` on the same 16-bit string is right.
+- Cause: `WTF::SIMD::findInterleaved` loads UTF-16 with `simde_vld2q_u8`, and the HTML fast-path parser's
+  vectorMatch treats `val[0]` as the low bytes (`HTMLDocumentParserFastPath.cpp:650,814`). vld2 splits memory
+  order, which on big-endian puts the high byte first, so `<` (0x003C) is never seen.
+- Proof on the board (SPE g++, WTF's SIMDe with SIMDE_NO_VECTOR, the parser's exact match): buffer `Ωabc<def&...`,
+  as shipped -1, with the BE swap 4.
+- Same class in JSC `Uint8Array` toHex/fromHex (`vreinterpretq_u8_u16`/`u16_u8` and vld2 on 16-bit strings):
+  scalar loops on big-endian. Sweep (`vld2`, u8<->u16 reinterpret, uzp/zip) found no other users outside SIMDe.
+- `tabor-big-endian-simd.patch` (quilt): swap the vld2 halves under `CPU(BIG_ENDIAN)` in findInterleaved; `#if
+  CPU(BIG_ENDIAN) if (false)` around the two hex SIMD blocks.
