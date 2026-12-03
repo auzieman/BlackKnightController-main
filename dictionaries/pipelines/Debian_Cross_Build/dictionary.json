@@ -395,16 +395,18 @@
     },
     "t-mate-core": {
       "targets": [
+        "mate-desktop",
+        "mate-settings-daemon",
+        "mate-polkit",
+        "vte2.91",
         "mate-control-center",
-        "mate-terminal",
-        "mate-notification-daemon",
-        "libxklavier"
+        "mate-terminal"
       ],
       "chain": true,
       "heavy_decisions": {},
-      "why": "targeted: three of the four sources mate-desktop-environment-core still lacks (mate-themes is arch-all from Debian). gvfs (backends) is split out: its closure is 60 sources (ffmpeg, pipewire, samba, libcamera, boost) with heavy stops at gcc-14/qt6/qt5/mpich/openmpi/rustc",
+      "why": "targeted: three of the four sources mate-desktop-environment-core still lacks (mate-themes is arch-all from Debian). Round 2: -common packages Multi-Arch: foreign (+tabor1) for mate-desktop/mate-settings-daemon/mate-polkit; vte2.91 GTK3-only for mate-terminal. gvfs split out (60-source closure).",
       "sync_targets": {
-        "libxklavier": "amd64 libxklavier16 5.4-5+b2 vs SPE 5.4-5: mate-control-center -> mate-settings-daemon-dev -> libxklavier16 (closure 2026-12-02)"
+        "mate-desktop": "rebuild (ready-built 1.26.2-1.2) with mate-desktop-common Multi-Arch: foreign (+tabor1)"
       }
     }
   },
@@ -640,6 +642,22 @@
     "libayatana-appindicator": {
       "patch": "adaptations/libayatana-appindicator/debian.patch",
       "evidence": "adaptations/libayatana-appindicator/evidence.md"
+    },
+    "mate-desktop": {
+      "patch": "adaptations/mate-desktop/debian.patch",
+      "evidence": "adaptations/mate-desktop/evidence.md"
+    },
+    "mate-settings-daemon": {
+      "patch": "adaptations/mate-settings-daemon/debian.patch",
+      "evidence": "adaptations/mate-settings-daemon/evidence.md"
+    },
+    "mate-polkit": {
+      "patch": "adaptations/mate-polkit/debian.patch",
+      "evidence": "adaptations/mate-polkit/evidence.md"
+    },
+    "vte2.91": {
+      "patch": "adaptations/vte2.91/debian.patch",
+      "evidence": "adaptations/vte2.91/evidence.md"
     }
   },
   "build_world": {

@@ -1,0 +1,132 @@
+--- a/debian/control
++++ b/debian/control
+@@ -13,7 +13,6 @@
+                libglib2.0-dev (>= 2.72.0),
+                libgnutls28-dev,
+                libgtk-3-dev,
+-               libgtk-4-dev (>= 4.14),
+                liblz4-dev,
+                libpango1.0-dev,
+                libpcre2-dev,
+@@ -60,21 +59,6 @@
+  This package contains the minimal runtime library for GTK 3 needed
+  by the Debian installer.
+ 
+-Package: libvte-2.91-gtk4-0
+-Architecture: any
+-Depends: libvte-2.91-common (= ${binary:Version}),
+-         ${misc:Depends},
+-         ${shlibs:Depends}
+-Multi-Arch: same
+-Description: Terminal emulator widget for GTK 4 - runtime files
+- The VTE library provides a terminal emulator widget VteTerminal for
+- applications using the GTK toolkit. It also provides the VtePTY object
+- containing functions for starting a new process on a new
+- pseudo-terminal and for manipulating pseudo-terminals.
+- .
+- This package contains the runtime library, needed by programs using the
+- VTE widget with GTK 4.
+-
+ Package: gir1.2-vte-2.91
+ Architecture: any
+ Section: introspection
+@@ -87,18 +71,6 @@
+  It can be used by interpreters understanding the GIRepository format to
+  write programs using the VTE widget for GTK 3.
+ 
+-Package: gir1.2-vte-3.91
+-Architecture: any
+-Section: introspection
+-Depends: ${gir:Depends}, ${misc:Depends}
+-Multi-Arch: same
+-Description: GObject introspection data for the VTE library (GTK 4 version)
+- This package contains introspection data for VTE, a terminal emulator
+- widget for GTK.
+- .
+- It can be used by interpreters understanding the GIRepository format to
+- write programs using the VTE widget for GTK 4.
+-
+ Package: libvte-2.91-dev
+ Architecture: any
+ Section: libdevel
+@@ -127,33 +99,6 @@
+  Python bindings. It is needed to develop and build programs using the
+  VTE widget with GTK 3.
+ 
+-Package: libvte-2.91-gtk4-dev
+-Architecture: any
+-Section: libdevel
+-Depends: gir1.2-vte-3.91 (= ${binary:Version}),
+-         libglib2.0-dev (>= 2.72.0),
+-         libgnutls28-dev,
+-         libgtk-4-dev (>= 4.14),
+-         libpango1.0-dev,
+-         libpcre2-dev,
+-         libvte-2.91-common,
+-         libvte-2.91-gtk4-0 (= ${binary:Version}),
+-         zlib1g-dev,
+-         ${gir:Depends},
+-         ${misc:Depends}
+-Provides: ${gir:Provides}
+-Recommends: libvte-2.91-doc
+-Multi-Arch: same
+-Description: Terminal emulator widget for GTK 4 - development files
+- The VTE library provides a terminal emulator widget VteTerminal for
+- applications using the GTK toolkit. It also provides the VtePTY object
+- containing functions for starting a new process on a new
+- pseudo-terminal and for manipulating pseudo-terminals.
+- .
+- This package contains development files for the VTE library and its
+- Python bindings. It is needed to develop and build programs using the
+- VTE widget with GTK 4.
+-
+ Package: libvte-2.91-common
+ Architecture: any
+ Depends: ${misc:Depends}, ${shlibs:Depends}
+@@ -179,18 +124,4 @@
+  containing functions for starting a new process on a new
+  pseudo-terminal and for manipulating pseudo-terminals.
+  .
+- This package contains documentation files for the VTE library for GTK 3.
+-
+-Package: libvte-2.91-gtk4-doc
+-Architecture: all
+-Multi-Arch: foreign
+-Section: doc
+-Depends: ${misc:Depends}
+-Build-Profiles: <!nodoc>
+-Description: Terminal emulator widget for GTK 4 - documentation
+- The VTE library provides a terminal emulator widget VteTerminal for
+- applications using the GTK toolkit. It also provides the VtePTY object
+- containing functions for starting a new process on a new
+- pseudo-terminal and for manipulating pseudo-terminals.
+- .
+- This package contains documentation files for the VTE library for GTK 4.
++ This package contains documentation files for the VTE library for GTK 3.
+\ No newline at end of file
+--- a/debian/rules
++++ b/debian/rules
+@@ -16,7 +16,7 @@
+ 	-Ddocs=true \
+ 	-Dgir=true \
+ 	-Dgnutls=true \
+-	-Dgtk4=true
++	-Dgtk4=false
+ 
+ CONFFLAGS_udeb = \
+ 	-Ddocs=false \
+@@ -44,12 +44,12 @@
+ 	dh_auto_install --builddirectory=build-deb \
+ 		--destdir=debian/tmp/deb
+ 	rm debian/tmp/deb/usr/bin/vte-2.91
+-	rm debian/tmp/deb/usr/bin/vte-2.91-gtk4
++	rm -f debian/tmp/deb/usr/bin/vte-2.91-gtk4
+ ifneq ($(filter %-udeb,$(binaries)),)
+ 	dh_auto_install --builddirectory=build-udeb \
+ 		--destdir=debian/tmp/udeb
+ 	rm debian/tmp/udeb/usr/bin/vte-2.91
+-	rm debian/tmp/udeb/usr/bin/vte-2.91-gtk4
++	rm -f debian/tmp/udeb/usr/bin/vte-2.91-gtk4
+ 	rm debian/tmp/udeb/usr/libexec/vte-urlencode-cwd
+ endif
+ 	mv debian/tmp/deb/etc/profile.d/vte.sh \

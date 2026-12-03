@@ -1,0 +1,26 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,13 @@
++mate-polkit (1.26.1-4+tabor1) unstable; urgency=medium
++
++  * Tabor cross build (powerpcspe): mark mate-polkit-common Multi-Arch: foreign.
++    It is arch-independent data; without the field a foreign-architecture
++    package cannot depend on it, so mate-polkit, needed by mate-settings-daemon was uninstallable when cross-building.
++    The +tabor1 version keeps this arch-all package ahead of Debian's
++    identically versioned copy.
++
++ -- Tabor lanes <lanes@tabor.invalid>  Wed, 02 Dec 2026 18:00:00 -0800
++
+ mate-polkit (1.26.1-4) unstable; urgency=medium
+ 
+   * debian/patches:
+--- a/debian/control
++++ b/debian/control
+@@ -55,6 +55,7 @@
+ 
+ Package: mate-polkit-common
+ Architecture: all
++Multi-Arch: foreign
+ Depends: ${misc:Depends},
+ Breaks: mate-polkit (<< 1.8.0),
+ Description: MATE authentication agent for PolicyKit-1 (common files)

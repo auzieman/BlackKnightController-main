@@ -1,0 +1,26 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,13 @@
++mate-settings-daemon (1.26.1-1.2+tabor1) unstable; urgency=medium
++
++  * Tabor cross build (powerpcspe): mark mate-settings-daemon-common Multi-Arch: foreign.
++    It is arch-independent data; without the field a foreign-architecture
++    package cannot depend on it, so mate-control-center (via mate-settings-daemon-dev) was uninstallable when cross-building.
++    The +tabor1 version keeps this arch-all package ahead of Debian's
++    identically versioned copy.
++
++ -- Tabor lanes <lanes@tabor.invalid>  Wed, 02 Dec 2026 18:00:00 -0800
++
+ mate-settings-daemon (1.26.1-1.2) unstable; urgency=medium
+ 
+   * Non-maintainer upload.
+--- a/debian/control
++++ b/debian/control
+@@ -72,6 +72,7 @@
+ 
+ Package: mate-settings-daemon-common
+ Architecture: all
++Multi-Arch: foreign
+ Depends: ${misc:Depends},
+ Replaces: mate-settings-daemon-gstreamer (<< 1.9.0),
+           mate-settings-daemon-pulse (<< 1.9.0),

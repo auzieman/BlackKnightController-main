@@ -1,0 +1,5 @@
+# mate-desktop cross-build adaptation
+- t-mate-core `9c81ee20`: mate-control-center dep-wait `mate-settings-daemon:powerpcspe : Depends: mate-desktop-common:powerpcspe (>= 1.24) but it is not installable`, `mate-settings-daemon-common:powerpcspe (= 1.26.1-1.2) but it is not installable`, `mate-polkit:powerpcspe`.
+- Debian's `mate-desktop-common` is `Architecture: all` with no `Multi-Arch` field. A foreign-architecture package cannot depend on it; `libmatekbd-common`, which is `Multi-Arch: foreign`, resolved fine. This is the standard Debian cross-buildability fix: `Multi-Arch: foreign` on arch-independent data.
+- The `+tabor1` changelog entry versions every binary of the source together (`= ${source:Version}` stays consistent) and keeps our arch-all package ahead of Debian's identically versioned copy (lesson from the binNMU arch-all shadowing).
+- Watch: Multi-Arch: same libraries of this source are now `+tabor1`, so an amd64 copy co-installed in a chroot would skew. Upstream the field to Debian.
