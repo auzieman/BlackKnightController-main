@@ -1,0 +1,12 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -27,6 +27,9 @@
+ CONFIGURE_AVIF := --with-avif=/usr
+ CONFIGURE_HEIF := --with-heif=/usr
+ endif
++ifneq (,$(filter pkg.libgd2.noheif,$(DEB_BUILD_PROFILES)))
++CONFIGURE_HEIF := --without-heif
++endif
+ 
+ %:
+ 	dh $@ --with autoreconf

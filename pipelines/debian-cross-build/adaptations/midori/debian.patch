@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -9,6 +9,8 @@
+  intltool,
+  libgcr-3-dev (>= 2.32),
+  libjavascriptcoregtk-4.1-dev,
++ libjson-glib-dev (>= 0.12),
++ libarchive-dev,
+  libnotify-dev,
+  libpeas-dev,
+  librsvg2-bin,

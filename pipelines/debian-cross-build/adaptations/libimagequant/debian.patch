@@ -1,0 +1,11 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,7 +14,7 @@
+ 
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
+-		--with-openmp \
++		$(if $(filter powerpcspe,$(DEB_HOST_ARCH)),,--with-openmp) \
+ 		'CC=$(CC)' --$(if $(filter $(DEB_HOST_ARCH),amd64 x32),en,dis)able-sse
+ 
+ execute_after_dh_install:

@@ -538,13 +538,17 @@
       ],
       "lightdm": [
         "pkg.tabor.noqt5"
+      ],
+      "libgd2": [
+        "pkg.libgd2.noheif"
       ]
     },
     "source_profiles_why": {
       "libproxy": "bootstrap cycle libproxy -> libjavascriptcoregtk (webkit2gtk) -> libsoup3 -> glib-networking -> libproxy; Debian's stage1 drops the JSC/gnome config. Completion debt: rebuild libproxy without stage1 once webkit2gtk is published.",
       "unbound": "libunbound8/-dev only (pkg.unbound.libonly); daemon deps (protobuf-c, hiredis, python, systemd) not needed by gnutls/network-manager",
       "webkit2gtk": "nogir: g-ir-scanner's dump of the built WebKit2 segfaults under qemu-user (t-webkit dd9b1f7f); Midori uses Vala's bundled webkit2gtk-4.1 vapi. Debt: gir1.2 packages.",
-      "lightdm": "no Qt5 for powerpcspe yet; GTK greeter needs only liblightdm-gobject (debt: rebuild without the profile after qtbase)"
+      "lightdm": "no Qt5 for powerpcspe yet; GTK greeter needs only liblightdm-gobject (debt: rebuild without the profile after qtbase)",
+      "libgd2": "Debian's noheif profile: libheif pulls libde265 + ffmpeg (debt: HEIF in libgd)"
     }
   },
   "capacity": {
@@ -711,6 +715,22 @@
     "gvfs": {
       "patch": "adaptations/gvfs/debian.patch",
       "evidence": "adaptations/gvfs/evidence.md"
+    },
+    "midori": {
+      "patch": "adaptations/midori/debian.patch",
+      "evidence": "adaptations/midori/evidence.md"
+    },
+    "gcr4": {
+      "patch": "adaptations/gcr4/debian.patch",
+      "evidence": "adaptations/gcr4/evidence.md"
+    },
+    "libgd2": {
+      "patch": "adaptations/libgd2/debian.patch",
+      "evidence": "adaptations/libgd2/evidence.md"
+    },
+    "libimagequant": {
+      "patch": "adaptations/libimagequant/debian.patch",
+      "evidence": "adaptations/libimagequant/evidence.md"
     }
   },
   "build_world": {
