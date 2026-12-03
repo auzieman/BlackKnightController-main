@@ -210,13 +210,14 @@
                 liblcms2-dev,
 --- a/debian/patches/series
 +++ b/debian/patches/series
-@@ -3,3 +3,6 @@
+@@ -3,3 +3,7 @@
  fix-ftbfs-x32.patch
  disable-nvidia-dmabuf.patch
  no-must-tail.patch
 +tabor-simde-no-vector.patch
 +tabor-big-endian-simd.patch
 +tabor-big-endian-compactvariant.patch
++tabor-no-compositing-without-ac.patch
 --- a/debian/patches/tabor-big-endian-compactvariant.patch
 +++ b/debian/patches/tabor-big-endian-compactvariant.patch
 @@ -0,0 +1,79 @@
@@ -369,6 +370,34 @@
 +                 return end - stride + index.value();
 +         }
 +         return end;
+--- a/debian/patches/tabor-no-compositing-without-ac.patch
++++ b/debian/patches/tabor-no-compositing-without-ac.patch
+@@ -0,0 +1,25 @@
++Description: no compositing mode from graphicsLayerFactory() when accelerated compositing is off
++ PageOverlayController and the inspector create GraphicsLayers through the chrome client's
++ factory without checking the setting, and DrawingAreaCoordinatedGraphics::graphicsLayerFactory()
++ entered accelerated compositing mode unconditionally. With no GL in GTK the UI process has no
++ AcceleratedBackingStore, so EnterAcceleratedCompositingMode called update() on null and Midori
++ segfaulted (YouTube watch page, reproducible at ~70 s, also with WEBKIT_DISABLE_COMPOSITING_MODE=1).
++ Return a null factory instead; GraphicsLayer::create() accepts it.
++Author: Tabor lanes <lanes@tabor.invalid>
++Forwarded: no
++---
++--- a/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/DrawingAreaCoordinatedGraphics.cpp
+++++ b/Source/WebKit/WebProcess/WebPage/CoordinatedGraphics/DrawingAreaCoordinatedGraphics.cpp
++@@ -314,6 +314,12 @@
++
++ GraphicsLayerFactory* DrawingAreaCoordinatedGraphics::graphicsLayerFactory()
++ {
+++    // Callers outside RenderLayerCompositor (PageOverlayController, the inspector) ask for a factory
+++    // without checking the setting. With accelerated compositing off the UI process has no
+++    // AcceleratedBackingStore (no GL in GTK), so entering compositing mode here crashes it.
+++    // GraphicsLayer::create() accepts a null factory.
+++    if (!m_layerTreeHost && !m_webPage->corePage()->settings().acceleratedCompositingEnabled())
+++        return nullptr;
++     if (!m_layerTreeHost)
++         enterAcceleratedCompositingMode(nullptr);
++     return m_layerTreeHost ? m_layerTreeHost->graphicsLayerFactory() : nullptr;
 --- a/debian/patches/tabor-simde-no-vector.patch
 +++ b/debian/patches/tabor-simde-no-vector.patch
 @@ -0,0 +1,869 @@

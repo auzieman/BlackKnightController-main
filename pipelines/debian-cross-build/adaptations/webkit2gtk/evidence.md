@@ -89,3 +89,19 @@ Adaptation: add `powerpcspe` beside `powerpc` in the two 32-bit memory-saving li
   assert, uint8 -> top-byte assert; with offset `sizeof(Storage) - sizeof(T)` all round-trip.
 - `tabor-big-endian-compactvariant.patch`: `payloadAddress<T>()` (offset 0 on LE, `8 - sizeof(T)` on BE) at all five
   placement/read sites. Sweep of WTF/WebCore for placement into integer storage found no other site.
+- Board after t-webkit `85d94285`: youtube.com renders (skeleton 30 s, content 60 s, icons 120 s), 6 min with no
+  cores; ~0.3 CPU-s per second of background JS afterwards.
+
+## Compositing mode without GL (Midori segfault on a YouTube watch page, 2026-12-03)
+- `watch?v=jNQXAC9IVRw` on Xvfb: page loads (title at 60 s), then the Midori UI process segfaults at ~70 s, twice in a
+  row, and also with `WEBKIT_DISABLE_COMPOSITING_MODE=1`. Not a byte-order bug.
+- Core (dbgsym, build-id match): `AcceleratedBackingStore::update` with `r3 = 0` <- `webkitWebViewBaseEnterAcceleratedCompositingMode`
+  <- `DrawingAreaProxyCoordinatedGraphics::enterAcceleratedCompositingMode` (IPC from the web process).
+- GTK has no GL on Xvfb ("Disabled hardware acceleration because GTK failed to initialize GL"), so
+  `AcceleratedBackingStore::create()` returns null and the preferences say accelerated compositing is off. Every web-process
+  entry honours that except `DrawingAreaCoordinatedGraphics::graphicsLayerFactory()`, which enters compositing mode
+  unconditionally; `PageOverlayController` and the inspector call it without checking the setting.
+- `tabor-no-compositing-without-ac.patch`: return a null factory when there is no LayerTreeHost and accelerated
+  compositing is off (`GraphicsLayer::create()` accepts null). Behaviour with GL is unchanged.
+- Debt: the overlay that triggers it on YouTube is not identified; with no GL such overlays are not drawn. The lasting
+  answer on this hardware is GL (radeonsi BE) so GTK gets a backing store.
