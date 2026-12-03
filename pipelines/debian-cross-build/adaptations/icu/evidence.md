@@ -32,6 +32,16 @@
   `genccode -a gcc` gives `.long 0x90DA27,0x140000,0x01000200,0x436D6E44,...`. Assembled with
   `powerpc-linux-gnu-as`, `.rodata` reads `0090da27 00140000 01000200 436d6e44 ... 20436f70 79726967`
   (" Copyrig"), i.e. correct big-endian ICU common data.
+- Second lane run (`8b95a84`, run `1d306b48`) built, but the library was still swapped (`27 da 00 90`). The
+  offline check had fed genccode a .dat from icupkg. In the real build, pkgdata repacks the items into its own
+  container via `writePackageDatFile(..., U_IS_BIG_ENDIAN ? 'b' : 'l')`, i.e. the RUNNING machine's type. That
+  gave a little-endian header/TOC (`90 00 da 27`, isBigEndian=0) around big-endian items, so genccode correctly
+  did not swap. The bootstrap archive's library is exactly that container, word-swapped.
+- Fix, part 2 (same quilt patch): pkgdata takes the package type from ICU's data name `icudt<NN><b|l|e>`
+  (strict match, so `uconvmsg` and other packages are unaffected). Reproduced the exact cross pkgdata command
+  with the patched native tools: container `00 90 da 27 00 14 00 00 01 00 02 00 43 6d 6e 44`, assembled
+  `.rodata` identical, and all 4136 TOC entries resolve to items with a big-endian header (including
+  `icudt76b/brkitr/line.brk`).
 - Lane `t-icu` (dictionary), triggered with `rebuild_targets=icu` because the archive's 76.1-4 counts as ready.
 
 ## Check after the build

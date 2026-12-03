@@ -7,15 +7,40 @@
 +tabor-genccode-cross.patch
 --- a/debian/patches/tabor-genccode-cross.patch
 +++ b/debian/patches/tabor-genccode-cross.patch
-@@ -0,0 +1,45 @@
-+Description: genccode: emit .long words in the data's byte order (LE->BE cross builds)
-+ genccode prints each 32-bit .long as read by the machine running it. In a cross build
-+ that is the native build tool, so amd64 -> powerpcspe word-swapped all of libicudata
-+ (u_init: U_INVALID_FORMAT_ERROR; WebKit aborted on any text). ICU data headers record
-+ their byte order; swap the words when it differs from the running machine.
+@@ -0,0 +1,70 @@
++Description: cross-endian ICU data: package and .long words in the target byte order
++ In a cross build the native pkgdata/genccode wrote the common-data container in the
++ build machine's order (pkgdata: U_IS_BIG_ENDIAN of the running machine) and printed each
++ .long as read on that machine. amd64 -> powerpcspe gave a word-swapped little-endian
++ libicudata (u_init: U_INVALID_FORMAT_ERROR; WebKit aborted on any text).
++ pkgdata takes the type from the icudt<NN><b|l|e> name; genccode swaps words when the
++ data's isBigEndian differs from the running machine. Same-endian builds are unchanged.
 +Author: Tabor lanes <lanes@tabor.invalid>
 +Forwarded: no
 +---
++--- a/source/tools/pkgdata/pkgdata.cpp
+++++ b/source/tools/pkgdata/pkgdata.cpp
++@@ -613,7 +613,19 @@
++         if(o->verbose) {
++           fprintf(stdout, "# Writing package file %s ..\n", datFileNamePath);
++         }
++-        result = writePackageDatFile(datFileNamePath, o->comment, o->srcDir, o->fileListFiles->str, nullptr, U_CHARSET_FAMILY ? 'e' :  U_IS_BIG_ENDIAN ? 'b' : 'l');
+++        /* Tabor: the package must be in the TARGET's type, not the type of the machine running
+++         * pkgdata (the native tool in a cross build: amd64 -> powerpcspe wrote a little-endian
+++         * header/TOC around big-endian items). ICU's data name carries it: icudt<NN><b|l|e>. */
+++        char outType = U_CHARSET_FAMILY ? 'e' :  U_IS_BIG_ENDIAN ? 'b' : 'l';
+++        if (o->shortName != nullptr) {
+++            size_t n = uprv_strlen(o->shortName);
+++            if (n > 6 && uprv_strncmp(o->shortName, "icudt", 5) == 0 &&
+++                    o->shortName[n - 2] >= '0' && o->shortName[n - 2] <= '9' &&
+++                    (o->shortName[n - 1] == 'b' || o->shortName[n - 1] == 'l' || o->shortName[n - 1] == 'e')) {
+++                outType = o->shortName[n - 1];
+++            }
+++        }
+++        result = writePackageDatFile(datFileNamePath, o->comment, o->srcDir, o->fileListFiles->str, nullptr, outType);
++         if (result != 0) {
++             fprintf(stderr,"Error writing package dat file.\n");
++             return result;
 +--- a/source/tools/toolutil/pkg_genc.cpp
 ++++ b/source/tools/toolutil/pkg_genc.cpp
 +@@ -400,15 +400,33 @@
