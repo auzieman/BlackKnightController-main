@@ -20,9 +20,18 @@
   lacked that answer (its data is `l`).
 
 ## Change
-- `debian/patches/tabor-genccode-cross.patch`: in `configure.ac` (and the shipped `configure`, in case
-  `dh_autoreconf` does not regenerate it), `GENCCODE_ASSEMBLY=` when `$cross_compiling = yes`. pkgdata then uses
-  genccode's C output (byte arrays via `write8str`), which is endian-neutral. Native builds are unchanged.
+- First try (`aababc0`, run `b5851506`): `GENCCODE_ASSEMBLY=` for cross builds. pkgdata then falls to
+  `writeObjectCode`, which refuses: `genccode: currently only same-endianness ELF formats are supported`. The
+  byte-array C path needs `pkgdata -w`, which is not plumbed through ICU's data Makefile. Dropped.
+- Fix: `debian/patches/tabor-genccode-cross.patch` patches `writeAssemblyCode` in
+  `source/tools/toolutil/pkg_genc.cpp`. ICU data starts with its own byte order (`UDataInfo.isBigEndian` after
+  the `0xda27` magic), and the packaged .dat is already in the target's order (`icupkg -tb`). When that order
+  differs from the running machine's, each 32-bit word is swapped before `write32` prints it. Files without
+  the magic, and same-endian builds, are unchanged.
+- Checked before the lane run on the R730: native ICU tools with the patch, `icupkg -tb icudt76l.dat`, then
+  `genccode -a gcc` gives `.long 0x90DA27,0x140000,0x01000200,0x436D6E44,...`. Assembled with
+  `powerpc-linux-gnu-as`, `.rodata` reads `0090da27 00140000 01000200 436d6e44 ... 20436f70 79726967`
+  (" Copyrig"), i.e. correct big-endian ICU common data.
 - Lane `t-icu` (dictionary), triggered with `rebuild_targets=icu` because the archive's 76.1-4 counts as ready.
 
 ## Check after the build

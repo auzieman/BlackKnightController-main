@@ -7,42 +7,49 @@
 +tabor-genccode-cross.patch
 --- a/debian/patches/tabor-genccode-cross.patch
 +++ b/debian/patches/tabor-genccode-cross.patch
-@@ -0,0 +1,38 @@
-+Description: genccode: no .long assembly in cross builds (word-swapped data on LE->BE)
-+ genccode orders each 32-bit .long by the endianness of the machine running it. In a
-+ cross build that is the native build tool, so amd64 -> powerpcspe swapped every word of
-+ libicudata (u_init: U_INVALID_FORMAT_ERROR; WebKit aborted on any text). Cross builds use
-+ the byte-array C output instead, which is endian-neutral.
+@@ -0,0 +1,45 @@
++Description: genccode: emit .long words in the data's byte order (LE->BE cross builds)
++ genccode prints each 32-bit .long as read by the machine running it. In a cross build
++ that is the native build tool, so amd64 -> powerpcspe word-swapped all of libicudata
++ (u_init: U_INVALID_FORMAT_ERROR; WebKit aborted on any text). ICU data headers record
++ their byte order; swap the words when it differs from the running machine.
 +Author: Tabor lanes <lanes@tabor.invalid>
 +Forwarded: no
 +---
-+--- a/source/configure.ac
-++++ b/source/configure.ac
-+@@ -642,6 +642,12 @@
-+ #    GENCCODE_ASSEMBLY="-a aCC-ia64"
-+     ;;
-+ esac
-++# Tabor: genccode writes each .long in the byte order of the machine running it (the native
-++# build tool in a cross build), so a little-endian -> big-endian cross build word-swaps the whole
-++# data library (u_init: U_INVALID_FORMAT_ERROR on powerpcspe). Use genccode's byte-array C output.
-++if test "$cross_compiling" = yes; then
-++    GENCCODE_ASSEMBLY=
-++fi
-+ AC_SUBST(GENCCODE_ASSEMBLY)
++--- a/source/tools/toolutil/pkg_genc.cpp
+++++ b/source/tools/toolutil/pkg_genc.cpp
++@@ -400,15 +400,33 @@
++     T_FileStream_writeLine(out, buffer.chars);
++     T_FileStream_writeLine(out, assemblyHeader[assemblyHeaderIndex].beginLine);
 + 
-+ AC_MSG_RESULT($GENCCODE_ASSEMBLY)
-+--- a/source/configure
-++++ b/source/configure
-+@@ -7090,6 +7090,12 @@
-+ esac
-+ 
-+ 
-++# Tabor: genccode writes each .long in the byte order of the machine running it (the native
-++# build tool in a cross build), so a little-endian -> big-endian cross build word-swaps the whole
-++# data library (u_init: U_INVALID_FORMAT_ERROR on powerpcspe). Use genccode's byte-array C output.
-++if test "$cross_compiling" = yes; then
-++    GENCCODE_ASSEMBLY=
-++fi
-+ { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: $GENCCODE_ASSEMBLY" >&5
-+ printf "%s\n" "$GENCCODE_ASSEMBLY" >&6; }
+++    /* Tabor: each .long is assembled in the TARGET's byte order, but write32 reads the words in the
+++     * byte order of the machine running genccode (the native tool in a cross build). ICU data
+++     * records its own byte order (UDataInfo.isBigEndian, after the 0xda27 magic), and the data
+++     * being packaged is already in the target's order (icupkg -t<b|l>), so swap each word when
+++     * the data's order differs from this machine's. Same-endian builds are unchanged. */
+++    UBool swapWords = false;
+++    UBool firstBlock = true;
++     for(;;) {
++         memset(buffer.uint32s, 0, sizeof(buffer.uint32s));
++         length=T_FileStream_read(in, buffer.uint32s, sizeof(buffer.uint32s));
++         if(length==0) {
++             break;
++         }
+++        if(firstBlock) {
+++            firstBlock = false;
+++            const uint8_t *h = reinterpret_cast<const uint8_t *>(buffer.chars);
+++            if(length >= 16 && h[2] == 0xda && h[3] == 0x27) {
+++                swapWords = (h[8] != 0) != (U_IS_BIG_ENDIAN != 0);
+++            }
+++        }
++         for(i=0; i<(length/sizeof(buffer.uint32s[0])); i++) {
++             // TODO: What if the last read sees length not as a multiple of 4?
++-            column = write32(out, buffer.uint32s[i], column);
+++            uint32_t word = buffer.uint32s[i];
+++            if(swapWords) {
+++                word = (word >> 24) | ((word >> 8) & 0xff00) | ((word << 8) & 0xff0000) | (word << 24);
+++            }
+++            column = write32(out, word, column);
++         }
++     }
 + 
