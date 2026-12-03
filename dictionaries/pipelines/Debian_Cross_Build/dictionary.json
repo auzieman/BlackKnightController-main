@@ -669,6 +669,10 @@
     "vte2.91": {
       "patch": "adaptations/vte2.91/debian.patch",
       "evidence": "adaptations/vte2.91/evidence.md"
+    },
+    "gtk2-engines": {
+      "patch": "adaptations/gtk2-engines/debian.patch",
+      "evidence": "adaptations/gtk2-engines/evidence.md"
     }
   },
   "build_world": {
