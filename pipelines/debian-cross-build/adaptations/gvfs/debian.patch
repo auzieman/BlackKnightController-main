@@ -1,0 +1,118 @@
+--- a/debian/control
++++ b/debian/control
+@@ -20,20 +20,20 @@
+                libfuse3-dev (>= 3.0.0) [!hurd-any],
+                libgcr-4-dev,
+                libgcrypt20-dev (>= 1.2.2),
+-               libgdata-dev (>= 0.18) [!i386],
++               libgdata-dev (>= 0.18) [!i386 !powerpcspe],
+                libglib2.0-dev (>= 2.83.0),
+-               libgoa-1.0-dev (>= 3.53.1) [!i386],
++               libgoa-1.0-dev (>= 3.53.1) [!i386 !powerpcspe],
+                libgphoto2-dev (>= 2.5.0) [!hurd-any],
+                libgudev-1.0-dev (>= 147) [!hurd-any],
+                libimobiledevice-dev (>= 1.2) [!hurd-any !i386],
+                libltdl-dev,
+-               libmsgraph-dev (>= 0.3.0) [!i386],
++               libmsgraph-dev (>= 0.3.0) [!i386 !powerpcspe],
+                libmtp-dev (>= 1.1.21) [!hurd-any],
+                libnfs-dev (>= 1.9.7),
+                libplist-dev,
+                libpolkit-gobject-1-dev [!hurd-any],
+                libsecret-1-dev,
+-               libsmbclient-dev (>= 3.4.0) [!hurd-any],
++               libsmbclient-dev (>= 3.4.0) [!hurd-any !powerpcspe],
+                libsoup-3.0-dev (>= 3.0.0),
+                libsystemd-dev [!hurd-any],
+                libudisks2-dev (>= 1.97) [!hurd-any],
+--- a/debian/gvfs-backends.install
++++ b/debian/gvfs-backends.install
+@@ -1,6 +1,6 @@
+ #!/usr/bin/dh-exec
+ usr/libexec/gvfs-afc-volume-monitor				[!hurd-any !i386]
+-usr/libexec/gvfs-goa-volume-monitor				[!i386]
++usr/libexec/gvfs-goa-volume-monitor				[!i386 !powerpcspe]
+ usr/libexec/gvfs-gphoto2-volume-monitor				[!hurd-any]
+ usr/libexec/gvfs-mtp-volume-monitor				[!hurd-any]
+ usr/libexec/gvfsd-admin						[!hurd-any]
+@@ -12,25 +12,25 @@
+ usr/libexec/gvfsd-dav
+ usr/libexec/gvfsd-dnssd
+ usr/libexec/gvfsd-ftp
+-usr/libexec/gvfsd-google					[!i386]
++usr/libexec/gvfsd-google					[!i386 !powerpcspe]
+ usr/libexec/gvfsd-gphoto2					[!hurd-any]
+ usr/libexec/gvfsd-http
+ usr/libexec/gvfsd-mtp						[!hurd-any]
+ usr/libexec/gvfsd-network
+ usr/libexec/gvfsd-nfs
+-usr/libexec/gvfsd-onedrive					[!i386]
++usr/libexec/gvfsd-onedrive					[!i386 !powerpcspe]
+ usr/libexec/gvfsd-recent
+ usr/libexec/gvfsd-sftp
+-usr/libexec/gvfsd-smb						[!hurd-any]
+-usr/libexec/gvfsd-smb-browse					[!hurd-any]
++usr/libexec/gvfsd-smb						[!hurd-any !powerpcspe]
++usr/libexec/gvfsd-smb-browse					[!hurd-any !powerpcspe]
+ usr/libexec/gvfsd-wsdd
+ usr/lib/systemd/user/gvfs-afc-volume-monitor.service		[!hurd-any !i386]
+-usr/lib/systemd/user/gvfs-goa-volume-monitor.service		[!hurd-any !i386]
++usr/lib/systemd/user/gvfs-goa-volume-monitor.service		[!hurd-any !i386 !powerpcspe]
+ usr/lib/systemd/user/gvfs-gphoto2-volume-monitor.service	[!hurd-any]
+ usr/lib/systemd/user/gvfs-mtp-volume-monitor.service		[!hurd-any]
+ usr/share/dbus-1/services/org.gtk.vfs.AfcVolumeMonitor.service	[!hurd-any !i386]
+ usr/share/dbus-1/services/org.gtk.vfs.GPhoto2VolumeMonitor.service [!hurd-any]
+-usr/share/dbus-1/services/org.gtk.vfs.GoaVolumeMonitor.service	[!i386]
++usr/share/dbus-1/services/org.gtk.vfs.GoaVolumeMonitor.service	[!i386 !powerpcspe]
+ usr/share/dbus-1/services/org.gtk.vfs.MTPVolumeMonitor.service	[!hurd-any]
+ usr/share/gvfs/mounts/admin.mount				[!hurd-any]
+ usr/share/gvfs/mounts/afc.mount					[!hurd-any !i386]
+@@ -44,20 +44,20 @@
+ usr/share/gvfs/mounts/ftp.mount
+ usr/share/gvfs/mounts/ftpis.mount
+ usr/share/gvfs/mounts/ftps.mount
+-usr/share/gvfs/mounts/google.mount				[!i386]
++usr/share/gvfs/mounts/google.mount				[!i386 !powerpcspe]
+ usr/share/gvfs/mounts/gphoto2.mount				[!hurd-any]
+ usr/share/gvfs/mounts/http.mount
+ usr/share/gvfs/mounts/mtp.mount					[!hurd-any]
+ usr/share/gvfs/mounts/network.mount
+ usr/share/gvfs/mounts/nfs.mount
+-usr/share/gvfs/mounts/onedrive.mount				[!i386]
++usr/share/gvfs/mounts/onedrive.mount				[!i386 !powerpcspe]
+ usr/share/gvfs/mounts/recent.mount
+ usr/share/gvfs/mounts/sftp.mount
+-usr/share/gvfs/mounts/smb-browse.mount				[!hurd-any]
+-usr/share/gvfs/mounts/smb.mount					[!hurd-any]
++usr/share/gvfs/mounts/smb-browse.mount				[!hurd-any !powerpcspe]
++usr/share/gvfs/mounts/smb.mount					[!hurd-any !powerpcspe]
+ usr/share/gvfs/mounts/wsdd.mount
+ usr/share/gvfs/remote-volume-monitors/afc.monitor		[!hurd-any !i386]
+-usr/share/gvfs/remote-volume-monitors/goa.monitor		[!i386]
++usr/share/gvfs/remote-volume-monitors/goa.monitor		[!i386 !powerpcspe]
+ usr/share/gvfs/remote-volume-monitors/gphoto2.monitor		[!hurd-any]
+ usr/share/gvfs/remote-volume-monitors/mtp.monitor		[!hurd-any]
+ usr/share/polkit-1/actions/org.gtk.vfs.file-operations.policy	[!hurd-any]
+--- a/debian/rules
++++ b/debian/rules
+@@ -28,6 +28,12 @@
+         GOA_BACKEND = -Dafc=false -Dgoa=false -Dgoogle=false -Donedrive=false
+ endif
+ 
++# Tabor powerpcspe: no GNOME Online Accounts stack (as i386) and no samba yet (as Hurd)
++ifeq (powerpcspe, $(DEB_HOST_ARCH))
++        GOA_BACKEND = -Dgoa=false -Dgoogle=false -Donedrive=false
++        SMB_BACKEND = -Dsmb=false
++endif
++
+ ifeq ($(shell dpkg-vendor --query vendor),Ubuntu)
+         BLURAY_BACKEND = -Dbluray=false
+ endif
+@@ -44,6 +50,7 @@
+ 		$(ADMIN_BACKEND) \
+ 		$(BLURAY_BACKEND) \
+ 		$(GOA_BACKEND) \
++		$(SMB_BACKEND) \
+ 		$(SYSTEMD_FLAGS) \
+ 		$(HURD_FLAGS)
+ 

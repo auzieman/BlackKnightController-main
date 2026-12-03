@@ -429,6 +429,15 @@
       "heavy_decisions": {},
       "why": "targeted: display manager for the MATE session on the A1222 (user request). lightdm-gtk-greeter build-depends on liblightdm-gobject-dev, so chain.",
       "sync_targets": {}
+    },
+    "t-mate-files": {
+      "targets": [
+        "gvfs"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "targeted: gvfs for caja (and mate-desktop-environment-core via gvfs-backends). GOA/Google/OneDrive and SMB backends off on powerpcspe (Debian's i386/Hurd patterns); producers gcr, libgphoto2, libnfs.",
+      "sync_targets": {}
     }
   },
   "build_user": "owner",
@@ -698,6 +707,10 @@
     "lightdm": {
       "patch": "adaptations/lightdm/debian.patch",
       "evidence": "adaptations/lightdm/evidence.md"
+    },
+    "gvfs": {
+      "patch": "adaptations/gvfs/debian.patch",
+      "evidence": "adaptations/gvfs/evidence.md"
     }
   },
   "build_world": {
