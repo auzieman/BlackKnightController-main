@@ -32,9 +32,33 @@ Adaptation: add `powerpcspe` beside `powerpc` in the two 32-bit memory-saving li
 - An isolated reproducer (same function, WebKit's exact flags) does not ICE, so the crash needs the surrounding inlining. Patching call sites is open-ended: StringCommon.cpp:53/83/146, StringCommon.h:1135 and JSGenericTypedArrayViewPrototype.cpp:255 use the same 8-byte patterns.
 - Class fix: `-mno-spe` for powerpcspe (beside Debian's own per-arch SIMDe workaround for riscv). Proven on the SPE g++: the SPE ABI tag and `-mfloat-gprs=double` stay (`efdadd`/`efdmul`, `evldd`/`evmergehi` for doubles, `Tag_GNU_Power_ABI_Vector: SPE`, `ABI_FP: hard float`), and every vector op (`evor`/`evxor`/`evmerge*`) is lowered. `make -pn` shows the flag only on powerpcspe.
 - Completion debt: fix the V2SI `ior`-of-subreg pattern in the tabor GCC SPE backend, then drop this flag.
+- **Superseded 2026-12-03: `-mno-spe` is an ABI break.** See "-mno-spe broke the double-argument ABI" below.
 
 ## Introspection under qemu (t-webkit `dd9b1f7f`)
 - With -mno-spe, JavaScriptCore, WebCore and WebKit compiled and linked (7943/7957, no ICE). Then `FAILED: WebKit2-4.1.gir`: the g-ir-scanner dump ran the freshly built library under qemu-user and got `qemu: uncaught target signal 11 (Segmentation fault)`. WebKit's allocator reserves large virtual ranges at startup, a known weak spot for 32-bit guests under qemu-user. Debian ports ran this natively. Whether it also fails on the board is the A1222 check.
 - Midori does not need WebKit's gir. It ships `core-9.0/vapi/`, and valac-0.56-vapi bundles `webkit2gtk-4.1.vapi` and `javascriptcoregtk-4.1.vapi`.
 - Debian-style `nogir` support added: `-DENABLE_INTROSPECTION=OFF`, `Build-Profiles: <!nogir>` on both gir1.2 packages (control and control-common.in), and the .gir lines dropped from the -dev install lists before dh_install-arch. Enabled for webkit2gtk via `proof.source_profiles`. Checked with `make -pn` with and without nogir.
 - Completion debt: gir1.2-webkit2-4.1 / gir1.2-javascriptcoregtk-4.1 (needed by Python/GJS WebKit consumers). Retry natively on the board or with a qemu fix.
+
+## -mno-spe broke the double-argument ABI (Midori t-midori `95dba829`, board 2026-12-03)
+- Symptom: Midori 9.0 segfaults at startup in libgobject (`segfault at 4`) after
+  `g_param_spec_double: assertion 'default_value >= minimum && default_value <= maximum' failed`.
+- An LD_PRELOAD shim on `g_param_spec_double` showed every bad call coming from `libwebkit2gtk-4.1.so.0`
+  (`zoom-level min=1.1e-321 max=-nan def=1`, `estimated-load-progress`, `*-storage-ratio`). The defaults were right;
+  min and max were garbage.
+- Disassembly at the call site: `evmr r7,r29` / `evmr r9,r28`. Each double went into ONE 64-bit GPR. The e500
+  ABI that libgobject (and Midori, whose call sites read `lwz r7,0(rX); lwz r8,4(rX)`) uses puts each
+  double in a 32-bit GPR PAIR (r7:r8, r9:r10). libgobject read the untouched r8/r10.
+- Reproduced on the SPE g++ with a 6-line caller: default flags give pairs, `-mno-spe` gives `evmr`. Adding
+  `-mabi=spe` and/or `-mfloat-gprs=double` does not restore pairs. So `-mno-spe` is not just "no SIMD vector
+  modes": it changes the calling convention for doubles (and every double-taking API WebKit calls or exports).
+- Probably also the g-ir-scanner `signal 11` under qemu below: the dump runs class_init, i.e. these same
+  g_param_spec_double calls. Kept `nogir` for this rebuild (one variable); retry gir next.
+- New class fix: no `-mno-spe`. `-DSIMDE_NO_VECTOR` keeps SIMDe on its portable array paths, so no 8-byte
+  generic vectors reach the SPE V2SI patterns. `tabor-simde-no-vector.patch` (quilt) gates SIMDe's 95
+  `HEDLEY_HAS_BUILTIN(__builtin_shufflevector)` uses on `!defined(SIMDE_NO_VECTOR)`: GCC 12+ has the builtin, and
+  under NO_VECTOR the operands are arrays (`'__builtin_shufflevector' arguments must be vectors`). Checked on the SPE
+  g++: a NEON-pattern TU with the patch + define compiles with zero `ev*` vector insns. No WebKit code outside
+  SIMDe uses vector extensions (grep: only a false positive in libpas).
+- Lesson for the closure/ABI check: a per-package `-m` flag must be checked for calling-convention effects,
+  not only for ABI tags and instruction mix.

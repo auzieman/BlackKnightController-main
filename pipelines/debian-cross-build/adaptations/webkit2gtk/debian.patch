@@ -1,79 +1,3 @@
---- a/debian/rules
-+++ b/debian/rules
-@@ -8,7 +8,7 @@
- # gtk3 build -> 4.1 API packages
- # gtk4 build -> 6.0 API packages
- ENABLE_GTK3=YES
--ENABLE_GTK4=YES
-+ENABLE_GTK4=NO
- # YES => build libwebkit2gtk-4.0-doc, libjavascriptcoregtk-4.0-bin and webkit2gtk-driver (for trixie)
- BUILD_TRANSITIONAL_PKGS=NO
- 
-@@ -61,13 +61,13 @@
- 
- # Additional flags to reduce memory usage on some 32-bit
- # architectures (#1125347).
--ifneq (,$(filter $(DEB_HOST_ARCH),hppa m68k powerpc sh4))
-+ifneq (,$(filter $(DEB_HOST_ARCH),hppa m68k powerpc powerpcspe sh4))
- 	CPPFLAGS += -no-integrated-cpp
- endif
- 
- # Try to reduce memory usage even more. This significantly increases
- # the build time, so use only when strictly needed.
--ifneq (,$(filter $(DEB_HOST_ARCH),armhf hppa m68k powerpc sh4 hurd-i386 x32))
-+ifneq (,$(filter $(DEB_HOST_ARCH),armhf hppa m68k powerpc powerpcspe sh4 hurd-i386 x32))
- 	CPPFLAGS += --param ggc-min-expand=10
- endif
- 
-@@ -170,6 +170,21 @@
- endif
- endif
- 
-+# nogir: no GObject introspection. The g-ir-scanner dump runs the freshly built library under qemu-user,
-+# which segfaults on 32-bit powerpcspe (t-webkit dd9b1f7f). Midori uses Vala's bundled webkit2gtk-4.1 vapi.
-+ifneq (,$(filter nogir,$(DEB_BUILD_PROFILES)))
-+	EXTRA_CMAKE_ARGUMENTS += -DENABLE_INTROSPECTION=OFF
-+endif
-+
-+# Tabor: GCC's restored SPE backend maps SIMDe's 8-byte vectors (uint32x2_t etc.) to V2SI and
-+# ICEs in JavaScriptCore (unrecognizable insn, vregs; WTF/SIMDHelpers.h:463). -mno-spe drops the
-+# SPE SIMD vector modes only: e500v2 double float (efd*, -mfloat-gprs=double) and the SPE ABI stay,
-+# and generic vectors are lowered as on Debian's powerpc, where this version built.
-+ifeq ($(DEB_HOST_ARCH),powerpcspe)
-+	CFLAGS += -mno-spe
-+	CXXFLAGS += -mno-spe
-+endif
-+
- # This is loaded at runtime using libepoxy so add an explicit dependency (#1033230)
- ifneq (,$(filter $(DEB_HOST_ARCH),arm64 armel armhf))
- 	DH_GENCONTROL_ARGS += -Vgles:Depends="libgles2"
-@@ -296,3 +311,8 @@
- 
- # dwz breaks the build (#1016936 and #1081000)
- override_dh_dwz:
-+
-+ifneq (,$(filter nogir,$(DEB_BUILD_PROFILES)))
-+execute_before_dh_install-arch:
-+	sed -i '\#usr/share/gir-1.0/#d' debian/libjavascriptcoregtk-4.1-dev.install debian/libwebkit2gtk-4.1-dev.install
-+endif
---- a/debian/control.in
-+++ b/debian/control.in
-@@ -14,7 +14,6 @@
-                flite1-dev,
-                gir1.2-gobject-2.0-dev,
-                gir1.2-gtk-3.0-dev,
--               gir1.2-gtk-4.0-dev,
-                gir1.2-soup-3.0-dev,
-                libglib2.0-dev,
-                libharfbuzz-dev,
-@@ -25,7 +24,6 @@
-                libicu-dev,
-                libgcrypt20-dev,
-                libgtk-3-dev,
--               libgtk-4-dev,
-                libhyphen-dev,
-                libjxl-dev,
-                liblcms2-dev,
 --- a/debian/control
 +++ b/debian/control
 @@ -15,7 +15,6 @@
@@ -108,13 +32,10 @@
  Multi-Arch: same
  Depends: libwebkit2gtk-4.1-0 (= ${binary:Version}),
           ${gir:Depends},
-@@ -255,141 +255,6 @@
+@@ -258,139 +258,4 @@
+  toolkit.
   .
-  WebKitGTK is a WebKit port designed to be used in GTK applications.
-  This build provides version 4.1 of the API and uses the GTK 3 widget
-- toolkit.
-- .
-- This package contains introspection data, which can be used by
+  This package contains introspection data, which can be used by
 - packages using the GIRepository format to generate dynamic bindings.
 -
 -Package: libjavascriptcoregtk-6.0-1
@@ -247,9 +168,10 @@
 - .
 - WebKitGTK is a WebKit port designed to be used in GTK applications.
 - This build provides version 6.0 of the API and uses the GTK 4 widget
-  toolkit.
-  .
-  This package contains introspection data, which can be used by
+- toolkit.
+- .
+- This package contains introspection data, which can be used by
+  packages using the GIRepository format to generate dynamic bindings.
 --- a/debian/control-common.in
 +++ b/debian/control-common.in
 @@ -37,6 +37,7 @@
@@ -268,3 +190,959 @@
  Multi-Arch: same
  Depends: @LIBWEBKITGTK_PKG@ (= ${binary:Version}),
           ${gir:Depends},
+--- a/debian/control.in
++++ b/debian/control.in
+@@ -14,7 +14,6 @@
+                flite1-dev,
+                gir1.2-gobject-2.0-dev,
+                gir1.2-gtk-3.0-dev,
+-               gir1.2-gtk-4.0-dev,
+                gir1.2-soup-3.0-dev,
+                libglib2.0-dev,
+                libharfbuzz-dev,
+@@ -25,7 +24,6 @@
+                libicu-dev,
+                libgcrypt20-dev,
+                libgtk-3-dev,
+-               libgtk-4-dev,
+                libhyphen-dev,
+                libjxl-dev,
+                liblcms2-dev,
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -3,3 +3,4 @@
+ fix-ftbfs-x32.patch
+ disable-nvidia-dmabuf.patch
+ no-must-tail.patch
++tabor-simde-no-vector.patch
+--- a/debian/patches/tabor-simde-no-vector.patch
++++ b/debian/patches/tabor-simde-no-vector.patch
+@@ -0,0 +1,869 @@
++Description: SIMDe: no __builtin_shufflevector on plain arrays under SIMDE_NO_VECTOR
++ Tabor powerpcspe builds WebKit with -DSIMDE_NO_VECTOR: GCC 14 restored-SPE maps 8-byte
++ generic vectors to SPE V2SI and ICEs (extract_insn, vregs). SIMDe gates many
++ __builtin_shufflevector uses only on the builtin existing, which GCC 12+ has, so with
++ SIMDE_NO_VECTOR (array members) they fail to compile. Gate them on !SIMDE_NO_VECTOR.
++Author: Tabor lanes <lanes@tabor.invalid>
++Forwarded: no
++---
++--- a/Source/WTF/wtf/simde/arm/neon.h
+++++ b/Source/WTF/wtf/simde/arm/neon.h
++@@ -7406,7 +7406,7 @@
++ #      pragma GCC diagnostic ignored "-Wvariadic-macros"
++ #    endif
++ 
++-#    if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#    if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++ #      define SIMDE_SHUFFLE_VECTOR_(elem_size, vec_size, a, b, ...) __builtin_shufflevector(a, b, __VA_ARGS__)
++ #    elif HEDLEY_GCC_HAS_BUILTIN(__builtin_shuffle,4,7,0) && !defined(__INTEL_COMPILER)
++ #      define SIMDE_SHUFFLE_VECTOR_(elem_size, vec_size, a, b, ...) (__extension__ ({ \
++@@ -12185,7 +12185,7 @@
++      * Using SIMDE_SHUFFLE_VECTOR_ here would not work. */
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_f32m1(low_.sv64, high_.sv64, 2, 4);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1, 2, 3);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12217,7 +12217,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_f64m1(low_.sv64, high_.sv64, 1, 2);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12249,7 +12249,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_i8m1(low_.sv64, high_.sv64, 8, 16);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12281,7 +12281,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_i16m1(low_.sv64, high_.sv64, 4, 8);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1, 2, 3, 4, 5, 6, 7);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12313,7 +12313,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_i32m1(low_.sv64, high_.sv64, 2, 4);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1, 2, 3);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12345,7 +12345,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_i64m1(low_.sv64, high_.sv64, 1, 2);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12377,7 +12377,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_u8m1(low_.sv64, high_.sv64, 8, 16);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12409,7 +12409,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_u16m1(low_.sv64, high_.sv64, 4, 8);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1, 2, 3, 4, 5, 6, 7);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12441,7 +12441,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_u32m1(low_.sv64, high_.sv64, 2, 4);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1, 2, 3);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12473,7 +12473,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++         r_.sv128 = __riscv_vslideup_vx_u64m1(low_.sv64, high_.sv64, 1, 2);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(low_.values, high_.values, 0, 1);
++     #else
++       size_t halfway = (sizeof(r_.values) / sizeof(r_.values[0])) / 2;
++@@ -12941,7 +12941,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_f32m1(a_.sv128 , 2 , 4);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 2, 3);
++     #else
++       SIMDE_VECTORIZE
++@@ -12969,7 +12969,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_f64m1(a_.sv128 , 1 , 2);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 1);
++     #else
++       SIMDE_VECTORIZE
++@@ -12997,7 +12997,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_i8m1(a_.sv128 , 8 , 16);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 8, 9, 10, 11, 12, 13, 14, 15);
++     #else
++       SIMDE_VECTORIZE
++@@ -13025,7 +13025,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_i16m1(a_.sv128 , 4 , 8);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 4, 5, 6, 7);
++     #else
++       SIMDE_VECTORIZE
++@@ -13053,7 +13053,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_i32m1(a_.sv128 , 2 , 4);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 2, 3);
++     #else
++       SIMDE_VECTORIZE
++@@ -13081,7 +13081,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_i64m1(a_.sv128 , 1 , 2);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 1);
++     #else
++       SIMDE_VECTORIZE
++@@ -13109,7 +13109,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_u8m1(a_.sv128 , 8 , 16);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 8, 9, 10, 11, 12, 13, 14,15);
++     #else
++       SIMDE_VECTORIZE
++@@ -13137,7 +13137,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_u16m1(a_.sv128 , 4 , 8);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 4, 5, 6, 7);
++     #else
++       SIMDE_VECTORIZE
++@@ -13165,7 +13165,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_u32m1(a_.sv128 , 2 , 4);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 2, 3);
++     #else
++       SIMDE_VECTORIZE
++@@ -13193,7 +13193,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = __riscv_vslidedown_vx_u64m1(a_.sv128 , 1 , 2);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 1);
++     #else
++       SIMDE_VECTORIZE
++@@ -24431,7 +24431,7 @@
++ simde_vaddhn_s16(simde_int16x8_t a, simde_int16x8_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vaddhn_s16(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_int8x8_private r_;
++     simde_int8x16_private tmp_ =
++       simde_int8x16_to_private(
++@@ -24459,7 +24459,7 @@
++ simde_vaddhn_s32(simde_int32x4_t a, simde_int32x4_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vaddhn_s32(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_int16x4_private r_;
++     simde_int16x8_private tmp_ =
++       simde_int16x8_to_private(
++@@ -24487,7 +24487,7 @@
++ simde_vaddhn_s64(simde_int64x2_t a, simde_int64x2_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vaddhn_s64(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_int32x2_private r_;
++     simde_int32x4_private tmp_ =
++       simde_int32x4_to_private(
++@@ -24515,7 +24515,7 @@
++ simde_vaddhn_u16(simde_uint16x8_t a, simde_uint16x8_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vaddhn_u16(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_uint8x8_private r_;
++     simde_uint8x16_private tmp_ =
++       simde_uint8x16_to_private(
++@@ -24543,7 +24543,7 @@
++ simde_vaddhn_u32(simde_uint32x4_t a, simde_uint32x4_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vaddhn_u32(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_uint16x4_private r_;
++     simde_uint16x8_private tmp_ =
++       simde_uint16x8_to_private(
++@@ -24571,7 +24571,7 @@
++ simde_vaddhn_u64(simde_uint64x2_t a, simde_uint64x2_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vaddhn_u64(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_uint32x2_private r_;
++     simde_uint32x4_private tmp_ =
++       simde_uint32x4_to_private(
++@@ -32793,7 +32793,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 0, 1);
++     #else
++       SIMDE_VECTORIZE
++@@ -32821,7 +32821,7 @@
++ 
++     #if defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.values = __builtin_shufflevector(a_.values, a_.values, 0);
++     #else
++       SIMDE_VECTORIZE
++@@ -32852,7 +32852,7 @@
++     #elif defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++     #else
++-      #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++      #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++         r_.values = __builtin_shufflevector(a_.values, a_.values, 0, 1, 2, 3, 4, 5, 6, 7);
++       #else
++         SIMDE_VECTORIZE
++@@ -32884,7 +32884,7 @@
++     #elif defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++     #else
++-      #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++      #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++         r_.values = __builtin_shufflevector(a_.values, a_.values, 0, 1, 2, 3);
++       #else
++         SIMDE_VECTORIZE
++@@ -32916,7 +32916,7 @@
++     #elif defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++     #else
++-      #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++      #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++         r_.values = __builtin_shufflevector(a_.values, a_.values, 0, 1);
++       #else
++         SIMDE_VECTORIZE
++@@ -32948,7 +32948,7 @@
++     #elif defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++     #else
++-      #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++      #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++         r_.values = __builtin_shufflevector(a_.values, a_.values, 0);
++       #else
++         SIMDE_VECTORIZE
++@@ -32980,7 +32980,7 @@
++     #elif defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++     #else
++-      #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++      #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++         r_.values = __builtin_shufflevector(a_.values, a_.values, 0, 1, 2, 3, 4, 5, 6, 7);
++       #else
++         SIMDE_VECTORIZE
++@@ -33012,7 +33012,7 @@
++     #elif defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++     #else
++-      #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++      #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++         r_.values = __builtin_shufflevector(a_.values, a_.values, 0, 1, 2, 3);
++       #else
++         SIMDE_VECTORIZE
++@@ -33044,7 +33044,7 @@
++     #elif defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++     #else
++-      #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++      #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++         r_.values = __builtin_shufflevector(a_.values, a_.values, 0, 1);
++       #else
++         SIMDE_VECTORIZE
++@@ -33076,7 +33076,7 @@
++     #elif defined(SIMDE_RISCV_V_NATIVE)
++       r_.sv64 = a_.sv128;
++     #else
++-      #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++      #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++         r_.values = __builtin_shufflevector(a_.values, a_.values, 0);
++       #else
++         SIMDE_VECTORIZE
++@@ -43726,7 +43726,7 @@
++ //simde_vdup_laneq_f32
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_f32(vec, lane) vdup_laneq_f32(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_f32(vec, lane) (__extension__ ({ \
++     simde_float32x4_private simde_vdup_laneq_f32_vec_ = simde_float32x4_to_private(vec); \
++     simde_float32x2_private simde_vdup_laneq_f32_r_; \
++@@ -43748,7 +43748,7 @@
++ 
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_f64(vec, lane) vdup_laneq_f64(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_f64(vec, lane) (__extension__ ({ \
++     simde_float64x2_private simde_vdup_laneq_f64_vec_ = simde_float64x2_to_private(vec); \
++     simde_float64x1_private simde_vdup_laneq_f64_r_; \
++@@ -43776,7 +43776,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_s8(vec, lane) vdup_laneq_s8(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_s8(vec, lane) (__extension__ ({ \
++     simde_int8x16_private simde_vdup_laneq_s8_vec_ = simde_int8x16_to_private(vec); \
++     simde_int8x8_private simde_vdup_laneq_s8_r_; \
++@@ -43802,7 +43802,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_s16(vec, lane) vdup_laneq_s16(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_s16(vec, lane) (__extension__ ({ \
++     simde_int16x8_private simde_vdup_laneq_s16_vec_ = simde_int16x8_to_private(vec); \
++     simde_int16x4_private simde_vdup_laneq_s16_r_; \
++@@ -43823,7 +43823,7 @@
++ //simde_vdup_laneq_s32
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_s32(vec, lane) vdup_laneq_s32(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_s32(vec, lane) (__extension__ ({ \
++     simde_int32x4_private simde_vdup_laneq_s32_vec_ = simde_int32x4_to_private(vec); \
++     simde_int32x2_private simde_vdup_laneq_s32_r_; \
++@@ -43846,7 +43846,7 @@
++ //simde_vdup_laneq_s64
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_s64(vec, lane) vdup_laneq_s64(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_s64(vec, lane) (__extension__ ({ \
++     simde_int64x2_private simde_vdup_laneq_s64_vec_ = simde_int64x2_to_private(vec); \
++     simde_int64x1_private simde_vdup_laneq_s64_r_; \
++@@ -43874,7 +43874,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_u8(vec, lane) vdup_laneq_u8(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_u8(vec, lane) (__extension__ ({ \
++     simde_uint8x16_private simde_vdup_laneq_u8_vec_ = simde_uint8x16_to_private(vec); \
++     simde_uint8x8_private simde_vdup_laneq_u8_r_; \
++@@ -43900,7 +43900,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_u16(vec, lane) vdup_laneq_u16(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_u16(vec, lane) (__extension__ ({ \
++     simde_uint16x8_private simde_vdup_laneq_u16_vec_ = simde_uint16x8_to_private(vec); \
++     simde_uint16x4_private simde_vdup_laneq_u16_r_; \
++@@ -43921,7 +43921,7 @@
++ //simde_vdup_laneq_u32
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_u32(vec, lane) vdup_laneq_u32(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_u32(vec, lane) (__extension__ ({ \
++     simde_uint32x4_private simde_vdup_laneq_u32_vec_ = simde_uint32x4_to_private(vec); \
++     simde_uint32x2_private simde_vdup_laneq_u32_r_; \
++@@ -43944,7 +43944,7 @@
++ //simde_vdup_laneq_u64
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdup_laneq_u64(vec, lane) vdup_laneq_u64(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdup_laneq_u64(vec, lane) (__extension__ ({ \
++     simde_uint64x2_private simde_vdup_laneq_u64_vec_ = simde_uint64x2_to_private(vec); \
++     simde_uint64x1_private simde_vdup_laneq_u64_r_; \
++@@ -43972,7 +43972,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++   #define simde_vdupq_lane_f32(vec, lane) vdupq_lane_f32(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_f32(vec, lane) (__extension__ ({ \
++     simde_float32x2_private simde_vdupq_lane_f32_vec_ = simde_float32x2_to_private(vec); \
++     simde_float32x4_private simde_vdupq_lane_f32_r_; \
++@@ -43998,7 +43998,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A64V8_NATIVE)
++   #define simde_vdupq_lane_f64(vec, lane) vdupq_lane_f64(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_f64(vec, lane) (__extension__ ({ \
++     simde_float64x1_private simde_vdupq_lane_f64_vec_ = simde_float64x1_to_private(vec); \
++     simde_float64x2_private simde_vdupq_lane_f64_r_; \
++@@ -44024,7 +44024,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++   #define simde_vdupq_lane_s8(vec, lane) vdupq_lane_s8(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_s8(vec, lane) (__extension__ ({ \
++     simde_int8x8_private simde_vdupq_lane_s8_vec_ = simde_int8x8_to_private(vec); \
++     simde_int8x16_private simde_vdupq_lane_s8_r_; \
++@@ -44053,7 +44053,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++   #define simde_vdupq_lane_s16(vec, lane) vdupq_lane_s16(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_s16(vec, lane) (__extension__ ({ \
++     simde_int16x4_private simde_vdupq_lane_s16_vec_ = simde_int16x4_to_private(vec); \
++     simde_int16x8_private simde_vdupq_lane_s16_r_; \
++@@ -44080,7 +44080,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++   #define simde_vdupq_lane_s32(vec, lane) vdupq_lane_s32(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_s32(vec, lane) (__extension__ ({ \
++     simde_int32x2_private simde_vdupq_lane_s32_vec_ = simde_int32x2_to_private(vec); \
++     simde_int32x4_private simde_vdupq_lane_s32_r_; \
++@@ -44106,7 +44106,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++   #define simde_vdupq_lane_s64(vec, lane) vdupq_lane_s64(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_s64(vec, lane) (__extension__ ({ \
++     simde_int64x1_private simde_vdupq_lane_s64_vec_ = simde_int64x1_to_private(vec); \
++     simde_int64x2_private simde_vdupq_lane_s64_r_; \
++@@ -44132,7 +44132,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++   #define simde_vdupq_lane_u8(vec, lane) vdupq_lane_u8(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_u8(vec, lane) (__extension__ ({ \
++     simde_uint8x8_private simde_vdupq_lane_u8_vec_ = simde_uint8x8_to_private(vec); \
++     simde_uint8x16_private simde_vdupq_lane_u8_r_; \
++@@ -44161,7 +44161,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++   #define simde_vdupq_lane_u16(vec, lane) vdupq_lane_u16(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_u16(vec, lane) (__extension__ ({ \
++     simde_uint16x4_private simde_vdupq_lane_u16_vec_ = simde_uint16x4_to_private(vec); \
++     simde_uint16x8_private simde_vdupq_lane_u16_r_; \
++@@ -44188,7 +44188,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++   #define simde_vdupq_lane_u32(vec, lane) vdupq_lane_u32(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_u32(vec, lane) (__extension__ ({ \
++     simde_uint32x2_private simde_vdupq_lane_u32_vec_ = simde_uint32x2_to_private(vec); \
++     simde_uint32x4_private simde_vdupq_lane_u32_r_; \
++@@ -44214,7 +44214,7 @@
++ }
++ #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++   #define simde_vdupq_lane_u64(vec, lane) vdupq_lane_u64(vec, lane)
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vdupq_lane_u64(vec, lane) (__extension__ ({ \
++     simde_uint64x1_private simde_vdupq_lane_u64_vec_ = simde_uint64x1_to_private(vec); \
++     simde_uint64x2_private simde_vdupq_lane_u64_r_; \
++@@ -58301,7 +58301,7 @@
++         HEDLEY_STATIC_CAST(int8_t, ((n) + 6)), HEDLEY_STATIC_CAST(int8_t, ((n) + 7))); \
++       simde_uint16x8_from_private(simde_vextq_u16_r_); \
++     }))
++-#elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++   #define simde_vextq_u16(a, b, n) (__extension__ ({ \
++     simde_uint16x8_private r_; \
++     r_.values = __builtin_shufflevector( \
++@@ -90596,7 +90596,7 @@
++   #else
++     simde_int16x4_private r_;
++ 
++-    #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !(HEDLEY_GCC_VERSION_CHECK(12,1,0) && defined(SIMDE_ARCH_ZARCH))
+++    #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && !(HEDLEY_GCC_VERSION_CHECK(12,1,0) && defined(SIMDE_ARCH_ZARCH))
++       simde_int16x8_private tmp_ =
++         simde_int16x8_to_private(
++           simde_vreinterpretq_s16_s32(
++@@ -90645,7 +90645,7 @@
++   #else
++     simde_int32x2_private r_;
++ 
++-    #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !(HEDLEY_GCC_VERSION_CHECK(12,1,0) && defined(SIMDE_ARCH_ZARCH))
+++    #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && !(HEDLEY_GCC_VERSION_CHECK(12,1,0) && defined(SIMDE_ARCH_ZARCH))
++       simde_int32x4_private tmp_ =
++         simde_int32x4_to_private(
++           simde_vreinterpretq_s32_s64(
++@@ -103280,7 +103280,7 @@
++       r_.altivec_f32 = vec_float2(a_.altivec_f64, vec_splats(0.0));
++     #elif defined(SIMDE_WASM_SIMD128_NATIVE)
++       r_.wasm_v128 = wasm_f32x4_demote_f64x2_zero(a_.wasm_v128);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
++       float __attribute__((__vector_size__(8))) z = { 0.0f, 0.0f };
++       r_.f32 =
++         __builtin_shufflevector(
++@@ -104369,7 +104369,7 @@
++       r_.altivec_i32 = vec_mule(a_.altivec_i16, b_.altivec_i16) + vec_mulo(a_.altivec_i16, b_.altivec_i16);
++     #elif defined(SIMDE_WASM_SIMD128_NATIVE)
++       r_.wasm_v128 = wasm_i32x4_dot_i16x8(a_.wasm_v128, b_.wasm_v128);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       int32_t SIMDE_VECTOR(32) a32, b32, p32;
++       SIMDE_CONVERT_VECTOR_(a32, a_.i16);
++       SIMDE_CONVERT_VECTOR_(b32, b_.i16);
++@@ -105194,7 +105194,7 @@
++       r_.altivec_i8 = vec_packs(a_.altivec_i16, b_.altivec_i16);
++     #elif defined(SIMDE_WASM_SIMD128_NATIVE)
++       r_.wasm_v128 = wasm_i8x16_narrow_i16x8(a_.wasm_v128, b_.wasm_v128);
++-    #elif defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       int16_t SIMDE_VECTOR(32) v = SIMDE_SHUFFLE_VECTOR_(16, 32, a_.i16, b_.i16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
++       const int16_t SIMDE_VECTOR(32) min = { INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN };
++       const int16_t SIMDE_VECTOR(32) max = { INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX };
++@@ -105243,7 +105243,7 @@
++       r_.sse_m128i = _mm_packs_epi32(a_.sse_m128i, b_.sse_m128i);
++     #elif defined(SIMDE_WASM_SIMD128_NATIVE)
++       r_.wasm_v128 = wasm_i16x8_narrow_i32x4(a_.wasm_v128, b_.wasm_v128);
++-    #elif defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       int32_t SIMDE_VECTOR(32) v = SIMDE_SHUFFLE_VECTOR_(32, 32, a_.i32, b_.i32, 0, 1, 2, 3, 4, 5, 6, 7);
++       const int32_t SIMDE_VECTOR(32) min = { INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN };
++       const int32_t SIMDE_VECTOR(32) max = { INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX };
++@@ -105298,7 +105298,7 @@
++       r_.altivec_u8 = vec_packsu(a_.altivec_i16, b_.altivec_i16);
++     #elif defined(SIMDE_WASM_SIMD128_NATIVE)
++       r_.wasm_v128 = wasm_u8x16_narrow_i16x8(a_.wasm_v128, b_.wasm_v128);
++-    #elif defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR)
+++    #elif defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR)
++       int16_t v SIMDE_VECTOR(32) = SIMDE_SHUFFLE_VECTOR_(16, 32, a_.i16, b_.i16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
++ 
++       v &= ~(v >> 15);
++@@ -111795,7 +111795,7 @@
++       r_.altivec_u16 = vec_packsu(a_.altivec_i32, b_.altivec_i32);
++     #elif defined(SIMDE_WASM_SIMD128_NATIVE)
++       r_.wasm_v128 = wasm_u16x8_narrow_i32x4(a_.wasm_v128, b_.wasm_v128);
++-    #elif defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR)
+++    #elif defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR)
++       int32_t v SIMDE_VECTOR(32) = SIMDE_SHUFFLE_VECTOR_(32, 32, a_.i32, b_.i32, 0, 1, 2, 3, 4, 5, 6, 7);
++ 
++       v &= ~(v >> 31);
++@@ -148026,7 +148026,7 @@
++ simde_vsubhn_s16(simde_int16x8_t a, simde_int16x8_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vsubhn_s16(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_int8x8_private r_;
++     simde_int8x16_private tmp_ =
++       simde_int8x16_to_private(
++@@ -148054,7 +148054,7 @@
++ simde_vsubhn_s32(simde_int32x4_t a, simde_int32x4_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vsubhn_s32(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_int16x4_private r_;
++     simde_int16x8_private tmp_ =
++       simde_int16x8_to_private(
++@@ -148082,7 +148082,7 @@
++ simde_vsubhn_s64(simde_int64x2_t a, simde_int64x2_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vsubhn_s64(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_int32x2_private r_;
++     simde_int32x4_private tmp_ =
++       simde_int32x4_to_private(
++@@ -148110,7 +148110,7 @@
++ simde_vsubhn_u16(simde_uint16x8_t a, simde_uint16x8_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vsubhn_u16(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_uint8x8_private r_;
++     simde_uint8x16_private tmp_ =
++       simde_uint8x16_to_private(
++@@ -148138,7 +148138,7 @@
++ simde_vsubhn_u32(simde_uint32x4_t a, simde_uint32x4_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vsubhn_u32(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_uint16x4_private r_;
++     simde_uint16x8_private tmp_ =
++       simde_uint16x8_to_private(
++@@ -148166,7 +148166,7 @@
++ simde_vsubhn_u64(simde_uint64x2_t a, simde_uint64x2_t b) {
++   #if defined(SIMDE_ARM_NEON_A32V7_NATIVE)
++     return vsubhn_u64(a, b);
++-  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++  #elif defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++     simde_uint32x2_private r_;
++     simde_uint32x4_private tmp_ =
++       simde_uint32x4_to_private(
++--- a/Source/WTF/wtf/simde/arm/sve.h
+++++ b/Source/WTF/wtf/simde/arm/sve.h
++@@ -7423,7 +7423,7 @@
++ #      pragma GCC diagnostic ignored "-Wvariadic-macros"
++ #    endif
++ 
++-#    if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#    if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++ #      define SIMDE_SHUFFLE_VECTOR_(elem_size, vec_size, a, b, ...) __builtin_shufflevector(a, b, __VA_ARGS__)
++ #    elif HEDLEY_GCC_HAS_BUILTIN(__builtin_shuffle,4,7,0) && !defined(__INTEL_COMPILER)
++ #      define SIMDE_SHUFFLE_VECTOR_(elem_size, vec_size, a, b, ...) (__extension__ ({ \
++--- a/Source/WTF/wtf/simde/wasm/simd128.h
+++++ b/Source/WTF/wtf/simde/wasm/simd128.h
++@@ -7372,7 +7372,7 @@
++ #      pragma GCC diagnostic ignored "-Wvariadic-macros"
++ #    endif
++ 
++-#    if HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++#    if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++ #      define SIMDE_SHUFFLE_VECTOR_(elem_size, vec_size, a, b, ...) __builtin_shufflevector(a, b, __VA_ARGS__)
++ #    elif HEDLEY_GCC_HAS_BUILTIN(__builtin_shuffle,4,7,0) && !defined(__INTEL_COMPILER)
++ #      define SIMDE_SHUFFLE_VECTOR_(elem_size, vec_size, a, b, ...) (__extension__ ({ \
++@@ -15131,7 +15131,7 @@
++       r_.altivec_i8 = vec_packs(a_.altivec_i16, b_.altivec_i16);
++     #elif defined(SIMDE_X86_SSE2_NATIVE)
++       r_.sse_m128i = _mm_packs_epi16(a_.sse_m128i, b_.sse_m128i);
++-    #elif defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       int16_t SIMDE_VECTOR(32) v = SIMDE_SHUFFLE_VECTOR_(16, 32, a_.i16, b_.i16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
++       const int16_t SIMDE_VECTOR(32) min = { INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN, INT8_MIN };
++       const int16_t SIMDE_VECTOR(32) max = { INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX, INT8_MAX };
++@@ -15178,7 +15178,7 @@
++       r_.altivec_i16 = vec_packs(a_.altivec_i32, b_.altivec_i32);
++     #elif defined(SIMDE_X86_SSE2_NATIVE)
++       r_.sse_m128i = _mm_packs_epi32(a_.sse_m128i, b_.sse_m128i);
++-    #elif defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       int32_t SIMDE_VECTOR(32) v = SIMDE_SHUFFLE_VECTOR_(32, 32, a_.i32, b_.i32, 0, 1, 2, 3, 4, 5, 6, 7);
++       const int32_t SIMDE_VECTOR(32) min = { INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN, INT16_MIN };
++       const int32_t SIMDE_VECTOR(32) max = { INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX, INT16_MAX };
++@@ -15233,7 +15233,7 @@
++       r_.sse_m128i = _mm_packus_epi16(a_.sse_m128i, b_.sse_m128i);
++     #elif defined(SIMDE_POWER_ALTIVEC_P6_NATIVE)
++       r_.altivec_u8 = vec_packsu(a_.altivec_i16, b_.altivec_i16);
++-    #elif defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR)
+++    #elif defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR)
++       int16_t v SIMDE_VECTOR(32) = SIMDE_SHUFFLE_VECTOR_(16, 32, a_.i16, b_.i16, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
++ 
++       v &= ~(v >> 15);
++@@ -15291,7 +15291,7 @@
++         );
++     #elif defined(SIMDE_POWER_ALTIVEC_P6_NATIVE)
++       r_.altivec_u16 = vec_packsu(a_.altivec_i32, b_.altivec_i32);
++-    #elif defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR)
+++    #elif defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && defined(SIMDE_VECTOR_SUBSCRIPT_SCALAR)
++       int32_t v SIMDE_VECTOR(32) = SIMDE_SHUFFLE_VECTOR_(32, 32, a_.i32, b_.i32, 0, 1, 2, 3, 4, 5, 6, 7);
++ 
++       v &= ~(v >> 31);
++@@ -15349,7 +15349,7 @@
++         };
++         r_.altivec_f32 = vec_perm(r_.altivec_f32, HEDLEY_REINTERPRET_CAST(SIMDE_POWER_ALTIVEC_VECTOR(float), vec_splat_s32(0)), perm);
++       #endif
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
++       float __attribute__((__vector_size__(8))) z = { 0.0f, 0.0f };
++       r_.f32 = __builtin_shufflevector(__builtin_convertvector(a_.f64, __typeof__(z)), z, 0, 1, 2, 3);
++     #else
++@@ -15628,7 +15628,7 @@
++       r_.neon_f64 = vcvt_f64_f32(vget_low_f32(a_.neon_f32));
++     #elif defined(SIMDE_POWER_ALTIVEC_P7_NATIVE)
++       r_.altivec_f64 = vec_unpackh(a_.altivec_f32);
++-    #elif HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
+++    #elif (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
++       r_.f64 = __builtin_convertvector(__builtin_shufflevector(a_.f32, a_.f32, 0, 1), __typeof__(r_.f64));
++     #else
++       r_.f64[0] = HEDLEY_STATIC_CAST(simde_float64, a_.f32[0]);
++@@ -15921,7 +15921,7 @@
++           _mm_srai_epi16(_mm_unpacklo_epi8(a_.sse_m128i, a_.sse_m128i), 8),
++           _mm_srai_epi16(_mm_unpacklo_epi8(b_.sse_m128i, b_.sse_m128i), 8)
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.i16 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.i8, a_.i8, 0, 1, 2, 3, 4, 5, 6, 7),
++@@ -15984,7 +15984,7 @@
++           _mm_mullo_epi16(a_.sse_m128i, b_.sse_m128i),
++           _mm_mulhi_epi16(a_.sse_m128i, b_.sse_m128i)
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.i32 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.i16, a_.i16, 0, 1, 2, 3),
++@@ -16045,7 +16045,7 @@
++           _mm_shuffle_epi32(a_.sse_m128i, _MM_SHUFFLE(1, 1, 0, 0)),
++           _mm_shuffle_epi32(b_.sse_m128i, _MM_SHUFFLE(1, 1, 0, 0))
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.i64 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.i32, a_.i32, 0, 1),
++@@ -16099,7 +16099,7 @@
++       #endif
++ 
++       r_.altivec_u16 = vec_mule(ashuf, bshuf);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.u16 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.u8, a_.u8, 0, 1, 2, 3, 4, 5, 6, 7),
++@@ -16162,7 +16162,7 @@
++           _mm_mullo_epi16(a_.sse_m128i, b_.sse_m128i),
++           _mm_mulhi_epu16(a_.sse_m128i, b_.sse_m128i)
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.u32 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.u16, a_.u16, 0, 1, 2, 3),
++@@ -16223,7 +16223,7 @@
++           _mm_shuffle_epi32(a_.sse_m128i, _MM_SHUFFLE(1, 1, 0, 0)),
++           _mm_shuffle_epi32(b_.sse_m128i, _MM_SHUFFLE(1, 1, 0, 0))
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.u64 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.u32, a_.u32, 0, 1),
++@@ -16277,7 +16277,7 @@
++           _mm_srai_epi16(_mm_unpackhi_epi8(a_.sse_m128i, a_.sse_m128i), 8),
++           _mm_srai_epi16(_mm_unpackhi_epi8(b_.sse_m128i, b_.sse_m128i), 8)
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.i16 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.i8, a_.i8, 8, 9, 10, 11, 12, 13, 14, 15),
++@@ -16329,7 +16329,7 @@
++           _mm_mullo_epi16(a_.sse_m128i, b_.sse_m128i),
++           _mm_mulhi_epi16(a_.sse_m128i, b_.sse_m128i)
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.i32 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.i16, a_.i16, 4, 5, 6, 7),
++@@ -16392,7 +16392,7 @@
++           _mm_shuffle_epi32(a_.sse_m128i, _MM_SHUFFLE(3, 3, 2, 2)),
++           _mm_shuffle_epi32(b_.sse_m128i, _MM_SHUFFLE(3, 3, 2, 2))
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.i64 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.i32, a_.i32, 2, 3),
++@@ -16438,7 +16438,7 @@
++           vec_mergel(a_.altivec_u8, a_.altivec_u8),
++           vec_mergel(b_.altivec_u8, b_.altivec_u8)
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.u16 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.u8, a_.u8, 8, 9, 10, 11, 12, 13, 14, 15),
++@@ -16490,7 +16490,7 @@
++           _mm_mullo_epi16(a_.sse_m128i, b_.sse_m128i),
++           _mm_mulhi_epu16(a_.sse_m128i, b_.sse_m128i)
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.u32 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.u16, a_.u16, 4, 5, 6, 7),
++@@ -16542,7 +16542,7 @@
++           _mm_shuffle_epi32(a_.sse_m128i, _MM_SHUFFLE(3, 3, 2, 2)),
++           _mm_shuffle_epi32(b_.sse_m128i, _MM_SHUFFLE(3, 3, 2, 2))
++         );
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       r_.u64 =
++         __builtin_convertvector(
++           __builtin_shufflevector(a_.u32, a_.u32, 2, 3),
++@@ -17197,7 +17197,7 @@
++       a_ = simde_v128_to_private(a),
++       r_;
++ 
++-    #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
+++    #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
++       r_.f64 = __builtin_convertvector(__builtin_shufflevector(a_.i32, a_.i32, 0, 1), __typeof__(r_.f64));
++     #else
++       SIMDE_VECTORIZE
++@@ -17223,7 +17223,7 @@
++       a_ = simde_v128_to_private(a),
++       r_;
++ 
++-    #if HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
+++    #if (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR)) && HEDLEY_HAS_BUILTIN(__builtin_convertvector)
++       r_.f64 = __builtin_convertvector(__builtin_shufflevector(a_.u32, a_.u32, 0, 1), __typeof__(r_.f64));
++     #else
++       SIMDE_VECTORIZE
++@@ -17574,7 +17574,7 @@
++       r_.altivec_i32 = vec_msum(a_.altivec_i16, b_.altivec_i16, vec_splats(0));
++     #elif defined(SIMDE_ZARCH_ZVECTOR_13_NATIVE)
++       r_.altivec_i32 = vec_mule(a_.altivec_i16, b_.altivec_i16) + vec_mulo(a_.altivec_i16, b_.altivec_i16);
++-    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && defined(SIMDE_CONVERT_VECTOR_) && HEDLEY_HAS_BUILTIN(__builtin_shufflevector)
+++    #elif defined(SIMDE_VECTOR_SUBSCRIPT_OPS) && defined(SIMDE_CONVERT_VECTOR_) && (HEDLEY_HAS_BUILTIN(__builtin_shufflevector) && !defined(SIMDE_NO_VECTOR))
++       int32_t SIMDE_VECTOR(32) a32, b32, p32;
++       SIMDE_CONVERT_VECTOR_(a32, a_.i16);
++       SIMDE_CONVERT_VECTOR_(b32, b_.i16);
+--- a/debian/rules
++++ b/debian/rules
+@@ -8,7 +8,7 @@
+ # gtk3 build -> 4.1 API packages
+ # gtk4 build -> 6.0 API packages
+ ENABLE_GTK3=YES
+-ENABLE_GTK4=YES
++ENABLE_GTK4=NO
+ # YES => build libwebkit2gtk-4.0-doc, libjavascriptcoregtk-4.0-bin and webkit2gtk-driver (for trixie)
+ BUILD_TRANSITIONAL_PKGS=NO
+ 
+@@ -61,13 +61,13 @@
+ 
+ # Additional flags to reduce memory usage on some 32-bit
+ # architectures (#1125347).
+-ifneq (,$(filter $(DEB_HOST_ARCH),hppa m68k powerpc sh4))
++ifneq (,$(filter $(DEB_HOST_ARCH),hppa m68k powerpc powerpcspe sh4))
+ 	CPPFLAGS += -no-integrated-cpp
+ endif
+ 
+ # Try to reduce memory usage even more. This significantly increases
+ # the build time, so use only when strictly needed.
+-ifneq (,$(filter $(DEB_HOST_ARCH),armhf hppa m68k powerpc sh4 hurd-i386 x32))
++ifneq (,$(filter $(DEB_HOST_ARCH),armhf hppa m68k powerpc powerpcspe sh4 hurd-i386 x32))
+ 	CPPFLAGS += --param ggc-min-expand=10
+ endif
+ 
+@@ -170,6 +170,22 @@
+ endif
+ endif
+ 
++# nogir: no GObject introspection. The g-ir-scanner dump runs the freshly built library under qemu-user,
++# which segfaults on 32-bit powerpcspe (t-webkit dd9b1f7f). Midori uses Vala's bundled webkit2gtk-4.1 vapi.
++ifneq (,$(filter nogir,$(DEB_BUILD_PROFILES)))
++	EXTRA_CMAKE_ARGUMENTS += -DENABLE_INTROSPECTION=OFF
++endif
++
++# Tabor: GCC's restored SPE backend maps SIMDe's 8-byte vectors (uint32x2_t etc.) to V2SI and
++# ICEs in JavaScriptCore (unrecognizable insn, vregs; WTF/SIMDHelpers.h:463). SIMDE_NO_VECTOR keeps
++# SIMDe on its portable array paths (tabor-simde-no-vector.patch gates its __builtin_shufflevector
++# uses). Not -mno-spe: that also moves double arguments from GPR pairs to single 64-bit GPRs, an ABI
++# break against every other SPE library (g_param_spec_double got garbage bounds; Midori segfaulted).
++ifeq ($(DEB_HOST_ARCH),powerpcspe)
++	CFLAGS += -DSIMDE_NO_VECTOR
++	CXXFLAGS += -DSIMDE_NO_VECTOR
++endif
++
+ # This is loaded at runtime using libepoxy so add an explicit dependency (#1033230)
+ ifneq (,$(filter $(DEB_HOST_ARCH),arm64 armel armhf))
+ 	DH_GENCONTROL_ARGS += -Vgles:Depends="libgles2"
+@@ -296,3 +312,8 @@
+ 
+ # dwz breaks the build (#1016936 and #1081000)
+ override_dh_dwz:
++
++ifneq (,$(filter nogir,$(DEB_BUILD_PROFILES)))
++execute_before_dh_install-arch:
++	sed -i '\#usr/share/gir-1.0/#d' debian/libjavascriptcoregtk-4.1-dev.install debian/libwebkit2gtk-4.1-dev.install
++endif
