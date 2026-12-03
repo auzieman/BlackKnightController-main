@@ -446,6 +446,16 @@
       "heavy_decisions": {},
       "why": "targeted: libicu76 from the bootstrap archive has word-swapped little-endian data (u_init U_INVALID_FORMAT_ERROR on the A1222; WebKit aborts on any text). Rebuild with adaptations/icu (trigger with rebuild_targets=icu).",
       "sync_targets": {}
+    },
+    "t-ffmpeg": {
+      "targets": [
+        "ffmpeg",
+        "gst-libav1.0"
+      ],
+      "heavy_decisions": {},
+      "why": "targeted: GStreamer decoders for WebKit media (H.264/AV1/VP9 via avdec_*). The board has vp8dec/vp9dec (plugins-good, libvpx) and opusdec, no gst-libav. Closure (2026-12-03): ffmpeg alone needs only cleancss:native (every other build-dep is in the archive); gst-libav's closure through amd64 ffmpeg stand-ins is inflated (37 sources), so chain: ffmpeg first, then gst-libav1.0 against the real powerpcspe libav*. gst-plugins-bad1.0 (parsers, dav1d, openh264) is a separate decision: 19-source closure with qt5/qt6/openmpi heavy stops.",
+      "chain": true,
+      "sync_targets": {}
     }
   },
   "build_user": "owner",
