@@ -398,11 +398,14 @@
         "mate-control-center",
         "mate-terminal",
         "mate-notification-daemon",
-        "gvfs"
+        "libxklavier"
       ],
       "chain": true,
       "heavy_decisions": {},
-      "why": "targeted: the four sources mate-desktop-environment-core still lacks for powerpcspe (11/16 Depends were available; mate-themes is arch-all from Debian). gvfs = gvfs-backends; its closure decides what backends cost"
+      "why": "targeted: three of the four sources mate-desktop-environment-core still lacks (mate-themes is arch-all from Debian). gvfs (backends) is split out: its closure is 60 sources (ffmpeg, pipewire, samba, libcamera, boost) with heavy stops at gcc-14/qt6/qt5/mpich/openmpi/rustc",
+      "sync_targets": {
+        "libxklavier": "amd64 libxklavier16 5.4-5+b2 vs SPE 5.4-5: mate-control-center -> mate-settings-daemon-dev -> libxklavier16 (closure 2026-12-02)"
+      }
     }
   },
   "build_user": "owner",
