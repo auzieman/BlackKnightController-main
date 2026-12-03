@@ -493,11 +493,15 @@
       ],
       "libproxy": [
         "stage1"
+      ],
+      "webkit2gtk": [
+        "nogir"
       ]
     },
     "source_profiles_why": {
       "libproxy": "bootstrap cycle libproxy -> libjavascriptcoregtk (webkit2gtk) -> libsoup3 -> glib-networking -> libproxy; Debian's stage1 drops the JSC/gnome config. Completion debt: rebuild libproxy without stage1 once webkit2gtk is published.",
-      "unbound": "libunbound8/-dev only (pkg.unbound.libonly); daemon deps (protobuf-c, hiredis, python, systemd) not needed by gnutls/network-manager"
+      "unbound": "libunbound8/-dev only (pkg.unbound.libonly); daemon deps (protobuf-c, hiredis, python, systemd) not needed by gnutls/network-manager",
+      "webkit2gtk": "nogir: g-ir-scanner's dump of the built WebKit2 segfaults under qemu-user (t-webkit dd9b1f7f); Midori uses Vala's bundled webkit2gtk-4.1 vapi. Debt: gir1.2 packages."
     }
   },
   "capacity": {
