@@ -410,6 +410,15 @@
         "mate-desktop": "rebuild (ready-built 1.26.2-1.2) with mate-desktop-common Multi-Arch: foreign (+tabor1)",
         "libxxf86vm": "amd64 libxxf86vm1 1:1.1.4-1+b4 vs SPE older: mate-control-center build-deps conflict (t-mate-core 00816bd8)"
       }
+    },
+    "t-mate-runtime": {
+      "targets": [
+        "gtk2-engines"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "targeted: runtime-only deps found by apt install simulation on the A1222 (not in any build closure): mate-themes Depends gtk2-engines. Still open: gvfs (caja), cpp (x11-xserver-utils -> mate-settings-daemon), both need decisions.",
+      "sync_targets": {}
     }
   },
   "build_user": "owner",
