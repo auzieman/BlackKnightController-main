@@ -392,6 +392,17 @@
       "heavy_decisions": {},
       "why": "targeted single pass: Midori 9.0 once webkit2gtk-4.1 and zeitgeist/libpeas are published; chain: a target that is another target's producer (librsvg -> mate-panel) fails the single-pass contract (run ceb5d780), and chain mode re-runs only while this small set makes progress",
       "chain": true
+    },
+    "t-mate-core": {
+      "targets": [
+        "mate-control-center",
+        "mate-terminal",
+        "mate-notification-daemon",
+        "gvfs"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "targeted: the four sources mate-desktop-environment-core still lacks for powerpcspe (11/16 Depends were available; mate-themes is arch-all from Debian). gvfs = gvfs-backends; its closure decides what backends cost"
     }
   },
   "build_user": "owner",
