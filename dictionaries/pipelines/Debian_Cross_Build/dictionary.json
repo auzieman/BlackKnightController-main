@@ -419,6 +419,16 @@
       "heavy_decisions": {},
       "why": "targeted: runtime-only deps found by apt install simulation on the A1222 (not in any build closure): mate-themes Depends gtk2-engines. Still open: gvfs (caja), cpp (x11-xserver-utils -> mate-settings-daemon), both need decisions.",
       "sync_targets": {}
+    },
+    "t-lightdm": {
+      "targets": [
+        "lightdm",
+        "lightdm-gtk-greeter"
+      ],
+      "chain": true,
+      "heavy_decisions": {},
+      "why": "targeted: display manager for the MATE session on the A1222 (user request). lightdm-gtk-greeter build-depends on liblightdm-gobject-dev, so chain.",
+      "sync_targets": {}
     }
   },
   "build_user": "owner",
@@ -509,12 +519,16 @@
       ],
       "webkit2gtk": [
         "nogir"
+      ],
+      "lightdm": [
+        "pkg.tabor.noqt5"
       ]
     },
     "source_profiles_why": {
       "libproxy": "bootstrap cycle libproxy -> libjavascriptcoregtk (webkit2gtk) -> libsoup3 -> glib-networking -> libproxy; Debian's stage1 drops the JSC/gnome config. Completion debt: rebuild libproxy without stage1 once webkit2gtk is published.",
       "unbound": "libunbound8/-dev only (pkg.unbound.libonly); daemon deps (protobuf-c, hiredis, python, systemd) not needed by gnutls/network-manager",
-      "webkit2gtk": "nogir: g-ir-scanner's dump of the built WebKit2 segfaults under qemu-user (t-webkit dd9b1f7f); Midori uses Vala's bundled webkit2gtk-4.1 vapi. Debt: gir1.2 packages."
+      "webkit2gtk": "nogir: g-ir-scanner's dump of the built WebKit2 segfaults under qemu-user (t-webkit dd9b1f7f); Midori uses Vala's bundled webkit2gtk-4.1 vapi. Debt: gir1.2 packages.",
+      "lightdm": "no Qt5 for powerpcspe yet; GTK greeter needs only liblightdm-gobject (debt: rebuild without the profile after qtbase)"
     }
   },
   "capacity": {
@@ -673,6 +687,10 @@
     "gtk2-engines": {
       "patch": "adaptations/gtk2-engines/debian.patch",
       "evidence": "adaptations/gtk2-engines/evidence.md"
+    },
+    "lightdm": {
+      "patch": "adaptations/lightdm/debian.patch",
+      "evidence": "adaptations/lightdm/evidence.md"
     }
   },
   "build_world": {

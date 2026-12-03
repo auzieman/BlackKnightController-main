@@ -1,0 +1,38 @@
+--- a/debian/control
++++ b/debian/control
+@@ -18,7 +18,7 @@
+                libxdmcp-dev,
+                libxklavier-dev,
+                pkgconf,
+-               qtbase5-dev,
++               qtbase5-dev <!pkg.tabor.noqt5>,
+                valac,
+                yelp-tools
+ Rules-Requires-Root: no
+@@ -70,6 +70,7 @@
+  greeter.
+ 
+ Package: liblightdm-qt5-3-0
++Build-Profiles: <!pkg.tabor.noqt5>
+ Section: libs
+ Architecture: any
+ Multi-Arch: same
+@@ -95,6 +96,7 @@
+  They can be used to build new greeters applications GTK+ based.
+ 
+ Package: liblightdm-qt5-3-dev
++Build-Profiles: <!pkg.tabor.noqt5>
+ Section: libdevel
+ Architecture: any
+ Multi-Arch: same
+--- a/debian/rules
++++ b/debian/rules
+@@ -14,7 +14,7 @@
+ 		--enable-introspection=yes \
+ 		--disable-silent-rules \
+ 		--libexecdir=/usr/lib/$(DEB_HOST_MULTIARCH)/$(DEB_SOURCE)/ \
+-		--enable-liblightdm-qt5 \
++		$(if $(filter pkg.tabor.noqt5,$(DEB_BUILD_PROFILES)),--disable-liblightdm-qt5,--enable-liblightdm-qt5) \
+ 		--disable-liblightdm-qt \
+ 		--enable-gtk-doc
+ override_dh_installchangelogs:
