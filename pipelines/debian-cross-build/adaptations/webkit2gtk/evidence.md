@@ -77,3 +77,15 @@ Adaptation: add `powerpcspe` beside `powerpc` in the two 32-bit memory-saving li
   scalar loops on big-endian. Sweep (`vld2`, u8<->u16 reinterpret, uzp/zip) found no other users outside SIMDe.
 - `tabor-big-endian-simd.patch` (quilt): swap the vld2 halves under `CPU(BIG_ENDIAN)` in findInterleaved; `#if
   CPU(BIG_ENDIAN) if (false)` around the two hex SIMD blocks.
+
+## Big-endian CompactVariant (YouTube aborts the web process, 2026-12-03)
+- youtube.com: WebKitWebProcess `SIGABRT` loop (241 abort traces in 150 s). First build with `--build-id` (lane
+  `sbuild.conf`, `0c26efe`) gave `-dbgsym`; symbolized core: `WTFCrashWithInfo` <- `CompactVariantOperations::encodedPayload`
+  <- `CompactVariant<Style::Length<..., float>>` <- `Style::canonicalize` (CSS LengthPercentage to style).
+- `WTF/wtf/CompactVariantOperations.h` places small payloads with `new (NotNull, &data) T(...)` into a `uint64_t` and
+  reads them back through `reinterpret_cast<T*>(&masked)`. On big-endian that is the HIGH bytes: a float sets the top
+  byte, hitting `RELEASE_ASSERT(!(data & topByteMask))`, and `payloadMask` would also cut it.
+- Board proof (SPE g++, `-O2 -fno-strict-aliasing` as WebKit): shipped float -> top-byte assert, uint16 -> index
+  assert, uint8 -> top-byte assert; with offset `sizeof(Storage) - sizeof(T)` all round-trip.
+- `tabor-big-endian-compactvariant.patch`: `payloadAddress<T>()` (offset 0 on LE, `8 - sizeof(T)` on BE) at all five
+  placement/read sites. Sweep of WTF/WebCore for placement into integer storage found no other site.
