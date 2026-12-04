@@ -110,3 +110,15 @@ Adaptation: add `powerpcspe` beside `powerpc` in the two 32-bit memory-saving li
   has compositing off; the web process enters it by a path the guard does not cover. WebKit dbgsym is `-g1` (line
   tables, no types), so `tabor-diag-compositing-entry.patch` (TEMPORARY) logs the web-process settings and a backtrace
   at entry. Remove it once the path is fixed.
+- t-webkit `8047cadd` (diag build) on the board: the web process now dies first (~50 s), inside the diag block itself:
+  `__builtin_return_address(0)` compiled to a load from `48(r1)` (0x2c6, not a frame) and the deref faulted, so the
+  log line never printed. Same class as the earlier `return-address-probe.c`; diag code only, nothing shipped uses it.
+  The core still gives the entry path: `jsDocumentPrototypeFunction_startViewTransition` <- rAF callback ->
+  `Document::startViewTransition` -> `Document::setActiveViewTransition` -> `RenderLayerCompositor::enableCompositingMode()`
+  (unconditional) -> `attachRootLayer` -> `WebChromeClient::attachRootGraphicsLayer` -> `WebPage::enterAcceleratedCompositingMode`.
+  That is YouTube's `document.startViewTransition()`; `WEBKIT_DISABLE_COMPOSITING_MODE` does not gate it.
+- `tabor-no-view-transitions-without-ac.patch` replaces the diag patch: in `WebPage::updatePreferences` (GTK), with
+  accelerated compositing off, set `ViewTransitionsEnabled` and `CrossDocumentViewTransitionsEnabled` false. Both gate
+  the API by `[EnabledBySetting]`, so pages see no `startViewTransition` and use their fallback (as in browsers without
+  the API). `updateSettingsGenerated()` restores them when compositing is on; with GL nothing changes.
+  `tabor-no-compositing-without-ac.patch` stays (same contract for overlay/inspector callers).
