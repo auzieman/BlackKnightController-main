@@ -125,21 +125,12 @@
         "packages_sha256": "747658daa03b63781828101f27a1e98287b0f76309fb60df5645603739c0ec67"
       },
       "gcc-native": {
-        "from": "/srv/data1/tabor-build/linux-live-001/work/gcc14-native-packages-20261204/002",
+        "from": "/srv/data1/tabor-build/linux-live-001/work/gcc14-native-packages-20261204/003",
         "debs": [
-          "cpp-14_14.2.0+spe5.1_powerpcspe.deb",
-          "g++-14_14.2.0+spe5.1_powerpcspe.deb",
-          "gcc-14_14.2.0+spe5.1_powerpcspe.deb",
-          "gcc-14-base_14.2.0+spe5.1_powerpcspe.deb",
-          "gfortran-14_14.2.0+spe5.1_powerpcspe.deb",
-          "libgcc-14-dev_14.2.0+spe5.1_powerpcspe.deb",
-          "libgfortran-14-dev_14.2.0+spe5.1_powerpcspe.deb",
-          "libgfortran5_14.2.0+spe5.1_powerpcspe.deb",
-          "libgomp1_14.2.0+spe5.1_powerpcspe.deb",
-          "libstdc++-14-dev_14.2.0+spe5.1_powerpcspe.deb"
+          "tabor-spe-gcc-14-base_14.2.0+spe5.2_powerpcspe.deb"
         ],
-        "packages_sha256": "f78dfd0d8f24a7559c2987822bd9ee6fc080483e8ec6a7b81e6a882ebf2d4204",
-        "why": "native GCC14 (host=target=powerpcspe) from build gcc14-native-20261204-002, packaged by tabor-spe-toolchain scripts/package-gcc14-native.py (Debian gcc-14 names, version 14.2.0+spe5.1). Verified on the A1222: C/C++/Fortran/OpenMP compile and run natively. Supplies gcc-14-base (gcc-defaults Build-Depends), libgomp1/libgfortran5 and the -dev packages; libgcc-s1/libstdc++6/libatomic1 stay from gcc-runtime."
+        "packages_sha256": "40ca296e0cd7dde48b7fe6184d42ff554c8d886e10651ace7b5041aec10d5d0d",
+        "why": "build-root provider of gcc-14-base:powerpcspe (Provides gcc-14-base (= 14.2.0+spe5.2)) from tabor-gcc14-native (tabor-spe-toolchain scripts/package-gcc14-native.py, build gcc14-native-20261204-002). gcc-defaults Build-Depends gcc-14-base; the Debian-named package is Multi-Arch: same and cannot co-install with the sbuild root's amd64 gcc-14-base 14.2.0-19, hence the tabor-spe- identity (same pattern as tabor-spe-libgcc-s1). The Debian-named native compilers (gcc-14, g++-14, gfortran-14, libgomp1, ...) are for the board, not this view."
       }
     },
     "board_pins": {
