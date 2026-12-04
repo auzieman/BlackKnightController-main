@@ -16,6 +16,8 @@
   libmagic itself is fine on e500.
 
 ## Fix
+- `debian/control`: `Build-Depends: cross-exe-wrapper <cross>` (architecture-properties 0.2.6, depends tabor-qemu-spe);
+  without it the sbuild root has no wrapper (first lane build stopped at the `test -x` guard).
 - `debian/rules` `override_dh_auto_build`: when build and host byte order differ, recompile magic/magic.mgc with
   the just-built target `src/.libs/file` under the build world's `$(DEB_HOST_GNU_TYPE)-cross-exe-wrapper`
   (qemu e500v2), then fail unless that database identifies `src/.libs/file` as ELF. A missing wrapper fails
