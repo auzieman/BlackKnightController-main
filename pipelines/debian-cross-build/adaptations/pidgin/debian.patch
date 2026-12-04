@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -28,7 +28,7 @@
+                libsasl2-dev,
+                libsqlite3-dev,
+                libstartup-notification0-dev,
+-               libxml-parser-perl,
++               libxml-parser-perl:native,
+                libxml2-dev,
+                libxss-dev,
+                libzephyr-dev,

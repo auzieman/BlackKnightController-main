@@ -492,16 +492,28 @@
       "why": "targeted: GL test tools for the A1222, which has none (no glxinfo/glxgears/glmark2/piglit). Big-endian radeonsi bugs were found one at a time from browser symptoms (be7 dril visuals, be8 VGT index swap, be9 threaded-context constants); piglit on the board groups failures by BE contract boundary so they can be fixed as families. Closure (2026-12-04): 10 sources, vulkan-loader discovered as mesa-demos' producer; piglit's unqualified binutils build-dep fixed in adaptations/piglit (binutils:native). chain: vulkan-loader before mesa-demos. Not in Debian: dEQP (VK-GL-CTS), separate decision. Run cefd29b0: all dep-wait on bare python3 (host python3 postinst SIGILL in the build root); probe now annotates python3 :native; piglit python3-numpy:native drops the lapack/gfortran chain.",
       "chain": true,
       "sync_targets": {}
+    },
+    "t-apps-net": {
+      "targets": [
+        "htop",
+        "pidgin",
+        "libreoffice"
+      ],
+      "heavy_decisions": {},
+      "why": "targeted (user request 2026-12-04, background to the GL work): htop, pidgin, libreoffice. Closure 2026-12-04 (with filezilla/glances): pidgin's producers all ok (farstream-0.2, gssdp, gupnp, gupnp-igd, libnice, libgadu, libgnt, meanwhile, protobuf-c, zephyr, hesiod); pidgin's bare libxml-parser-perl -> adaptations/pidgin (:native, intltool build-time only); libreoffice's bare g++/gcc are predicted :native (Debian's control already gates Java off on powerpcspe). Held: filezilla (libboost-regex1.83-dev -> boost1.83 -> mpi-default-dev -> openmpi/mpich heavy stops: decision), glances (arch all; install Debian's deb once python3-orjson/fastapi/psutil exist for powerpcspe). chain: producers before pidgin.",
+      "chain": true,
+      "sync_targets": {}
     }
   },
   "build_user": "owner",
   "jobs": 10,
   "jobs_by_source": {
-    "why": "R730 = 2x Xeon E5-2660 v3 (40 threads, 125 GB). t-webkit eb6360f1 built webkit2gtk alone at parallel=5 (load 6, ~4 steps/min at the end; cc1plus ~1.8 GB each). Giant C++ sources get near-full width: 36 x ~1.8 GB fits in RAM.",
+    "why": "R730 = 2x Xeon E5-2660 v3 (40 threads, 125 GB). t-webkit eb6360f1 built webkit2gtk alone at parallel=5 (load 6, ~4 steps/min at the end; cc1plus ~1.8 GB each). Giant C++ sources get near-full width: 36 x ~1.8 GB fits in RAM. libreoffice: same class as webkit2gtk (t-apps-net).",
     "webkit2gtk": 36,
     "llvm-toolchain-19": 36,
     "qtbase-opensource-src": 32,
-    "gcc-14": 32
+    "gcc-14": 32,
+    "libreoffice": 36
   },
   "concurrency": 4,
   "side_apt_image": "tabor-side-apt:20261119",
@@ -804,6 +816,10 @@
     "piglit": {
       "patch": "adaptations/piglit/debian.patch",
       "evidence": "adaptations/piglit/evidence.md"
+    },
+    "pidgin": {
+      "patch": "adaptations/pidgin/debian.patch",
+      "evidence": "adaptations/pidgin/evidence.md"
     }
   },
   "build_world": {
