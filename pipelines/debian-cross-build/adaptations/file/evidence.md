@@ -24,4 +24,6 @@
   the build (no silent little-endian database). Same-endian and native builds are unchanged.
 
 ## Proof
-- Pending lane build; then on the board `file /bin/ls` and a native dpkg-buildpackage with `shlibs:Depends`.
+- t-native-tools `c9a08c1a`: the in-build check passed (`src/.libs/file: ELF 32-bit MSB pie executable, PowerPC`).
+- Board (dpkg -i the lane's file, libmagic1t64, libmagic-mgc 1:5.46-5): `magic.mgc` header `f1 1e 04 1c`;
+  `file /bin/ls libc.so.6 t.gz t.png` -> ELF executable, ELF shared object, gzip, PNG.
