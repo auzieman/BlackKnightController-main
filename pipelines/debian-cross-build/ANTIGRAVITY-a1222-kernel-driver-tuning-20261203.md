@@ -64,3 +64,62 @@ the limit is pixel movement, not WebKit layout. The goal is to rank kernel/drive
 ## Deliverable
 A short report with: ranked levers (expected gain, risk, how to measure), exact kernel config/module options or X
 options proposed, and the benchmark commands. No changes applied.
+
+## Update 2026-12-04: X11 / glamor / radeonsi findings (read this first)
+Measured on the board. The ground truth is the Elgato HD60 S+ capture on the laptop (`/dev/video0`, grab one frame with
+ffmpeg). Don't trust in-X screenshots here: under broken glamor, `xwd` reads back all zeros.
+
+### What changed on the board
+- `xserver-xorg-video-amdgpu` 23.0.0 was in the archive but not installed (a normal Debian desktop pulls it in through
+  `xserver-xorg-video-all`). It is installed now and X autoprobes it. The forced
+  `/etc/X11/xorg.conf.d/20-tabor-modesetting.conf` (modesetting + glamor) is moved to
+  `/root/xorg.conf.d.aside-20261204/`. To revert, move it back.
+- `/usr/local/sbin/tabor-mate-test` (the MATE test session on vt2) now starts glamor X with `GALLIUM_THREAD=0`;
+  `tabor-mate-test sw` is the software-only control (modesetting, `AccelMethod none`, ShadowFB). The previous script is
+  `/root/tabor-mate-test.before-gallium-thread-20261204`.
+- E (`tabor-e-session.service` + `.d/` drop-in) already set `GALLIUM_THREAD=0` and `MESA_SHADER_CACHE_DISABLE=true` in
+  the X server's environment. That is the whole reason E had GL and MATE did not: the `/opt/tabor-e-gl-be5-spe9-20261125`
+  Mesa and the system Mesa are byte-identical (libgallium, radeonsi_dri, EGL, GLX, gbm sha256 match).
+
+### Matrix (Mesa 25.0.7 `+spe5…+be5`, kernel 6.12.113-tabor-e2e-023, 1920x1080)
+| X driver / config | X server env | Result on HDMI (capture) |
+|---|---|---|
+| amdgpu DDX, autoprobed, no config | none | **black, cursor only** |
+| amdgpu DDX, autoprobed | `GALLIUM_THREAD=0` | **works**: glamor radeonsi/ACO, DRI3, Present, KMS pageflip, SYNC fences, AIGLX radeonsi |
+| modesetting, forced glamor config | none | **black** (xwd: all zeros; gfx ring fences advance, no faults) |
+| modesetting, forced glamor config | `GALLIUM_THREAD=0` | works |
+| modesetting, `AccelMethod none` + ShadowFB | none | works (software; what all Midori timings so far used) |
+`MESA_SHADER_CACHE_DISABLE` is not needed: `GALLIUM_THREAD=0` alone fixes it (isolated run).
+
+### Questions for this round (driver + X11 radio/display support), ranked
+8. **Mesa threaded context on big-endian SPE (top blocker).** With `u_threaded_context` on (the default with 2 CPUs),
+   glamor inside Xorg renders nothing; with `GALLIUM_THREAD=0`, it renders correctly. Find the BE/ppc32 bug:
+   - batch/call serialization layout (`tc_call` headers, `tc_payload` packing);
+   - 64-bit atomics on ppc32 (libatomic, `p_atomic_*` on uint64);
+   - `util_queue` / futex use;
+   - buffer-list/sequence numbers;
+   - the `threaded_resource` busy-tracking bitmask (`BITSET` word order).
+   Upstream has said radeonsi "is known not to work yet on big endian hosts" (fdo bug 99859 / mesa#1254, black screen
+   with cursor under glamor). Our be5 Mesa fixed the rest; this path is the remaining gap. The fix lands in Mesa so the
+   env var can go. Until then, every X server here (LightDM too) needs it.
+9. **Marco frames under glamor.** With glamor working, window title bars (Marco frames) and the panel's tray icon don't
+   draw. The windows are reparented and the frame geometry is right. Suspect depth-32 ARGB visuals/pixmaps on BE (glamor
+   format/swizzle for a8r8g8b8 vs x8r8g8b8). This matters for E's compositor too. Marco's compositor isn't running
+   (`_NET_WM_CM_S0` unowned) even with `compositing-manager=true`; check why.
+10. **atombios hang on modeset.** Switching X modes logged `atombios stuck in loop for more than 20secs` (tables D58C,
+    D446). It happened on 3840x2160 and on VT/teardown modesets. 1080p bring-up is clean. The HDMI sink is the Elgato
+    HD60 S+, whose EDID changes with its state: "HD60 S+" 1080p/698 mm now, and earlier a 4K/1016 mm EDID (the TV's,
+    passed through). Which encoder/transmitter tables are these? Is it HDMI 2.0 scrambling/TMDS >340 MHz on BE? Is
+    `atom.c` byte-swapping a parameter block wrong for these tables? `amdgpu.dc=-1` (DC active on Polaris).
+11. **PCI revision 0xff is genuine** (config space byte 8 = 0xff; 1002:67ff rev ff is a real RX 550 SKU). Don't
+    chase it.
+12. **GTK/WebKit GL.** On Xvfb, GTK reports "failed to initialize GL", so WebKit runs without accelerated compositing.
+    Re-test GTK GL on the real glamor `:0` with `GALLIUM_THREAD=0`. With a GTK GL context, WebKit's
+    AcceleratedBackingStore exists. That unlocks GPU compositing for Midori, and it also sidesteps the watch-page crash
+    (a WebKit diagnostic build, `21c2c04`, is investigating the no-GL path).
+
+### Upstream references
+- Glamor crashes on big endian hardware: https://bugs.freedesktop.org/show_bug.cgi?id=99859 (GitLab mesa#1254)
+- radeonsi ppc64 glamor backtrace: https://lists.freedesktop.org/archives/mesa-dev/2017-June/160372.html
+- GFXv8/Polaris on big endian (RX 550 on POWER9, LE works / BE not): https://lists.freedesktop.org/archives/amd-gfx/2018-June/023022.html
+- Debian powerpc 2025 (acceleration stack for this GPU on BE ppc64): https://lists.debian.org/debian-powerpc/2025/09/msg00140.html
