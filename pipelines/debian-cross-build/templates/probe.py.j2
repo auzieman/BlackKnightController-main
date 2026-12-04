@@ -1,5 +1,5 @@
 # Runs inside the side-apt container. apt is the resolver sbuild uses; its answers are the plan.
-import json, os, re, subprocess, hashlib, urllib.request
+import json, os, re, shutil, subprocess, hashlib, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 targets = {{ lane_targets }}
 lane_cfg = json.loads({{ lanes[lane] | tojson | tojson }})   # JSON objects via json.loads: true/false/null
@@ -97,6 +97,10 @@ def native_only(binary):
     # Anything arch-any (M-A same libraries above all) is a producer the lane has to build. (run fcea4af6
     # classified 16 M-A same -dev packages as annotations and went green with zero producers.)
     # A build tool (arch-any, no Multi-Arch, not a library or -dev: rustc, cargo, cargo-c, nasm) is native too.
+    # python3 (M-A allowed) as a bare build-dep is the build-time interpreter: the host's can't be configured in
+    # the build root (t-gltest cefd29b0: postinst SIGILL). Host extension builds depend on python3-dev instead.
+    if binary == 'python3':
+        return True
     r = sh('apt-cache', 'show', '--no-all-versions', binary + ':amd64')
     arch = re.search(r'^Architecture: (\S+)', r.stdout, re.M)
     ma = re.search(r'^Multi-Arch: (\S+)', r.stdout, re.M)
@@ -211,8 +215,6 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
             names = [x.split(':')[0] for x in alts if x]
             if not names: continue
             if any(x.endswith(':native') or x.endswith(':any') for x in alts if x): continue     # build-arch tools
-            if names[0] == 'python3':                # M-A allowed: a bare python3 resolves to the host's, whose postinst
-                annotations.setdefault(t, set()).add('python3'); continue   # can't run in the build root (t-gltest cefd29b0)
             if any(n in host_have for n in names): continue                                     # already built for the host
             names = [n if n in bin_info else provided_by.get(n, n) for n in names]   # virtual -> its provider
             if any(n in host_have for n in names): continue
@@ -269,21 +271,46 @@ adaptations = json.loads({{ adapt_json | tojson }})   # the same debian/ patches
 def adapted_tree(src):
     # Plan with the Build-Depends the build will see: unpack, apply the adaptation, simulate on the tree
     # (canary-w8: unadapted webkit2gtk control chased gtk4 -> vulkan-loader for a GTK3-only build).
-    d = f'/work/adapted/{src}'; os.makedirs(d, exist_ok=True)
-    dsc = older_dsc.get(src)
-    if not dsc:
-        r = subprocess.run(['apt-get', 'source', '--download-only', src], cwd=d, capture_output=True, text=True)
-        cands = [x for x in os.listdir(d) if x.endswith('.dsc')]
-        if r.returncode or not cands: return None
-        dsc = f'{d}/{cands[0]}'
-    tree = f'{d}/tree'
-    if subprocess.run(['dpkg-source', '--no-check', '--skip-patches', '-x', dsc, tree], capture_output=True).returncode: return None
+    # A failed unpack is loud and retried once: t-gltest 13021deb got a truncated piglit orig (556501 of
+    # 8194240 bytes) with apt-get rc 0, and planning silently fell back to the unadapted control.
+    d = f'/work/adapted/{src}'
+    for attempt in (1, 2):
+        shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+        dsc = older_dsc.get(src)
+        if not dsc:
+            r = subprocess.run(['apt-get', 'source', '--download-only', src], cwd=d, capture_output=True, text=True)
+            cands = [x for x in os.listdir(d) if x.endswith('.dsc')]
+            if r.returncode or not cands:
+                print(f'BKC: {src} adaptation not applied for planning: apt-get source rc {r.returncode} (attempt {attempt})', flush=True); continue
+            dsc = f'{d}/{cands[0]}'
+        tree = f'{d}/tree'
+        x = subprocess.run(['dpkg-source', '--no-check', '--skip-patches', '-x', dsc, tree], capture_output=True, text=True)
+        if x.returncode == 0:
+            break
+        print(f'BKC: {src} adaptation not applied for planning: unpack failed (attempt {attempt}): {x.stderr.strip()[-200:]}', flush=True)
+    else:
+        return None
     r = subprocess.run(['patch', '-p1', '-d', tree], input=adaptations[src], capture_output=True, text=True)
     print(f'BKC: {src} adaptation applied for planning rc {r.returncode}', flush=True)
     return tree if r.returncode == 0 else None
+def bare_python3(src, tree):
+    # apt can simulate python3:<host> as installable (vulkan-loader); only the postinst fails, so read the control.
+    if tree:
+        text = open(f'{tree}/debian/control', errors='replace').read()
+    elif src in older:
+        text = open(older_dsc[src], errors='replace').read() if older_dsc.get(src) and os.path.exists(older_dsc[src]) else ''
+    else:
+        text = sh('apt-cache', 'showsrc', '--only-source', src).stdout
+    for field in re.findall(r'^Build-Depends(?:-Arch|-Indep)?:((?:.*\n?)(?:[ \t].*\n?)*)', text, re.M):
+        for clause in field.replace('\n', ' ').split(','):
+            if re.match(r'python3(\s|\(|\[|<|$)', clause.split('|')[0].strip()):
+                return True
+    return False
 def simulate(src):
     f = flags[:3] + [flags[3] + ''.join(',' + p for p in src_profiles.get(src, []))] + flags[4:]
     tree = adapted_tree(src) if src in adaptations else None
+    if bare_python3(src, tree):
+        annotations.setdefault(src, set()).add('python3')
     if tree:
         return sh('apt-get', '-s', *f, 'build-dep', tree)
     if src in older:
