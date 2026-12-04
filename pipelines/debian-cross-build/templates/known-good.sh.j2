@@ -6,6 +6,8 @@ mkdir -p "$kg"
 {% for name, repo in known_good.flat_repos.items() %}
 {% if repo.debs is defined %}
 mkdir -p "$kg/{{ name }}"
+# the flat repo is exactly the listed debs: drop ones a previous dictionary listed
+find "$kg/{{ name }}" -maxdepth 1 -name '*.deb'{% for deb in repo.debs %} ! -name '{{ deb }}'{% endfor %} -delete
 {% for deb in repo.debs %}cp -n {{ repo.from }}/{{ deb }} "$kg/{{ name }}/"
 {% endfor %}(cd "$kg/{{ name }}" && apt-ftparchive packages . > Packages)
 {% endif %}
