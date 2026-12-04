@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -3,7 +3,7 @@
+ Section: devel
+ Maintainer: Jordan Justen <jljusten@debian.org>
+ Build-Depends: bash-completion,
+-               binutils (>> 2.18),
++               binutils:native (>> 2.18),
+                cmake,
+                debhelper-compat (= 13),
+                dh-python,
