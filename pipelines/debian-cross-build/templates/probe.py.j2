@@ -211,6 +211,8 @@ if lane_cfg.get('targets_from') == 'uncle-bob':
             names = [x.split(':')[0] for x in alts if x]
             if not names: continue
             if any(x.endswith(':native') or x.endswith(':any') for x in alts if x): continue     # build-arch tools
+            if names[0] == 'python3':                # M-A allowed: a bare python3 resolves to the host's, whose postinst
+                annotations.setdefault(t, set()).add('python3'); continue   # can't run in the build root (t-gltest cefd29b0)
             if any(n in host_have for n in names): continue                                     # already built for the host
             names = [n if n in bin_info else provided_by.get(n, n) for n in names]   # virtual -> its provider
             if any(n in host_have for n in names): continue

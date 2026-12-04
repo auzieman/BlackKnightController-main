@@ -489,7 +489,7 @@
         "piglit"
       ],
       "heavy_decisions": {},
-      "why": "targeted: GL test tools for the A1222, which has none (no glxinfo/glxgears/glmark2/piglit). Big-endian radeonsi bugs were found one at a time from browser symptoms (be7 dril visuals, be8 VGT index swap, be9 threaded-context constants); piglit on the board groups failures by BE contract boundary so they can be fixed as families. Closure (2026-12-04): 10 sources, vulkan-loader discovered as mesa-demos' producer; piglit's unqualified binutils build-dep fixed in adaptations/piglit (binutils:native). chain: vulkan-loader before mesa-demos. Not in Debian: dEQP (VK-GL-CTS), separate decision.",
+      "why": "targeted: GL test tools for the A1222, which has none (no glxinfo/glxgears/glmark2/piglit). Big-endian radeonsi bugs were found one at a time from browser symptoms (be7 dril visuals, be8 VGT index swap, be9 threaded-context constants); piglit on the board groups failures by BE contract boundary so they can be fixed as families. Closure (2026-12-04): 10 sources, vulkan-loader discovered as mesa-demos' producer; piglit's unqualified binutils build-dep fixed in adaptations/piglit (binutils:native). chain: vulkan-loader before mesa-demos. Not in Debian: dEQP (VK-GL-CTS), separate decision. Run cefd29b0: all dep-wait on bare python3 (host python3 postinst SIGILL in the build root); probe now annotates python3 :native; piglit python3-numpy:native drops the lapack/gfortran chain.",
       "chain": true,
       "sync_targets": {}
     }

@@ -18,3 +18,11 @@
 
 ## Fix
 - `debian/control`: `binutils:native (>> 2.18)`.
+
+## Run cefd29b0 (2026-12-04): every source dep-waited
+- vulkan-loader: bare `python3` build-dep installed python3.13-minimal:powerpcspe in the build root; its postinst
+  died with SIGILL (exit 132). glmark2, waffle: apt `python3:powerpcspe but it is not installable` (dose said ok).
+  Class fix in templates/probe.py.j2: a bare `python3` is always annotated `:native` (python3 is Multi-Arch:
+  allowed, so the probe used to skip it; host extension builds use python3-dev, not python3).
+- piglit planned producers numpy -> lapack -> gfortran-14-for-host (gcc-14 heavy stop) for `python3-numpy`
+  (also M-A allowed). piglit only uses numpy in its build-time test generators: `python3-numpy:native` here.
