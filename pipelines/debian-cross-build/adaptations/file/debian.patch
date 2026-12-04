@@ -1,0 +1,23 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -24,6 +24,20 @@
+ 		--disable-libseccomp \
+ 		--disable-silent-rules CFLAGS="$(CFLAGS)"
+ 
++override_dh_auto_build:
++	dh_auto_build
++ifneq ($(DEB_BUILD_ARCH_ENDIAN),$(DEB_HOST_ARCH_ENDIAN))
++	# Tabor: magic.mgc is written in the byte order of the file(1) that compiles it. A cross build compiles it
++	# with the build machine's file (magic/Makefile FILE_COMPILE), so a big-endian host got a little-endian
++	# database that its libmagic reads as nothing (every binary "data"; dh_shlibdeps then finds no ELF).
++	# Recompile with the target file under the build world's cross-exe-wrapper (qemu e500v2), then check it.
++	test -x /usr/bin/$(DEB_HOST_GNU_TYPE)-cross-exe-wrapper
++	cd magic && LD_LIBRARY_PATH=$(CURDIR)/src/.libs /usr/bin/$(DEB_HOST_GNU_TYPE)-cross-exe-wrapper \
++		$(CURDIR)/src/.libs/file -C -m Magdir && mv Magdir.mgc magic.mgc
++	LD_LIBRARY_PATH=$(CURDIR)/src/.libs /usr/bin/$(DEB_HOST_GNU_TYPE)-cross-exe-wrapper \
++		$(CURDIR)/src/.libs/file -m magic/magic.mgc src/.libs/file | grep ELF
++endif
++
+ override_dh_auto_install:
+ 	dh_auto_install
+ 
