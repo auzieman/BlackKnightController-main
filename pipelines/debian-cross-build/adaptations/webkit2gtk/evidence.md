@@ -122,3 +122,8 @@ Adaptation: add `powerpcspe` beside `powerpc` in the two 32-bit memory-saving li
   the API by `[EnabledBySetting]`, so pages see no `startViewTransition` and use their fallback (as in browsers without
   the API). `updateSettingsGenerated()` restores them when compositing is on; with GL nothing changes.
   `tabor-no-compositing-without-ac.patch` stays (same contract for overlay/inspector callers).
+- Board after t-webkit `397f80de` (`3093ab0`, diag patch removed): `watch?v=jNQXAC9IVRw` on Xvfb, normal and
+  `WEBKIT_DISABLE_COMPOSITING_MODE=1`, 200 s each: no cores (Midori and the web process alive). The watch page renders
+  completely (player chrome, title, channel, actions); the player shows "Your browser can't play this video": no
+  H.264/VP9/AV1 decoder in GStreamer yet (gst-libav/ffmpeg, lane t-ffmpeg) and WebKit asks for gst-plugins-bad
+  (fakevideosink, WebVTT encoder).
