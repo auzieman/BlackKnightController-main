@@ -779,6 +779,10 @@
     "icu": {
       "patch": "adaptations/icu/debian.patch",
       "evidence": "adaptations/icu/evidence.md"
+    },
+    "gcc-defaults": {
+      "patch": "adaptations/gcc-defaults/debian.patch",
+      "evidence": "adaptations/gcc-defaults/evidence.md"
     }
   },
   "build_world": {
