@@ -459,10 +459,12 @@
     },
     "t-native-tools": {
       "targets": [
-        "make-dfsg"
+        "make-dfsg",
+        "gcc-defaults",
+        "build-essential"
       ],
       "heavy_decisions": {},
-      "why": "native toolchain on the A1222 (2026-12-04): tabor-gcc14-native 14.2.0+spe5 (cpp/gcc/g++/gfortran-14, libgomp1, libgfortran5) is installed on the board; make is the missing piece for native dpkg-buildpackage. Build-Depends with noguile: debhelper-compat, pkgconf (both in the archive). noguile only drops the separate make-guile binary; guile-3.0 is not in the archive yet (debt, port target). gcc-defaults (gcc/g++/cpp symlinks) and build-essential follow.",
+      "why": "native toolchain on the A1222 (2026-12-04): tabor-gcc14-native 14.2.0+spe5 (cpp/gcc/g++/gfortran-14, libgomp1, libgfortran5) is installed on the board; make is the missing piece for native dpkg-buildpackage. Build-Depends with noguile: debhelper-compat, pkgconf (both in the archive). noguile only drops the separate make-guile binary; guile-3.0 is not in the archive yet (debt, port target). gcc-defaults (gcc/g++/cpp symlinks) and build-essential follow. 2026-12-04: make 4.4.1 built and verified on the board (native make + gcc-14); adding gcc-defaults and build-essential.",
       "chain": false,
       "sync_targets": {}
     }
