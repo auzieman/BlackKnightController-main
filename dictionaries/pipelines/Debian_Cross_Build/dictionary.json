@@ -539,6 +539,54 @@
       "why": "Special-case browser lane (2026-12-05): Firefox ESR isolated so its Rust crate / nodejs:native closure stays separate from general workstation apps.",
       "chain": true,
       "sync_targets": {}
+    },
+    "t-media-core": {
+      "targets": [
+        "libsdl2",
+        "openal-soft",
+        "libvidstab",
+        "ffmpeg",
+        "gst-libav1.0",
+        "gst-plugins-bad1.0",
+        "libplacebo",
+        "mpv",
+        "ephoto",
+        "rage"
+      ],
+      "heavy_decisions": {},
+      "chain": true,
+      "sync_targets": {},
+      "why": "A1222 multimedia first (user priority 2026-12-05: image viewing/editing, movie playback, audio playback; then games; then LibreOffice). t-demo-media baa5122a built no targets: the libsdl2/libvidstab/gst-plugins-bad1.0 adaptations existed but were never registered in dictionary.adaptations (gst-plugins-bad1.0 also had a stripped <!nocheck> context; fixed). Now registered, plus adaptations/openal-soft (drop pipewire) and adaptations/ffmpeg (stage1+noextra profiles, rubberband off, build tools :native). chain: libsdl2/openal-soft/libvidstab -> ffmpeg -> gst-libav1.0/libplacebo -> mpv; ephoto/rage are EFL viewers/players for E."
+    },
+    "t-games": {
+      "targets": [
+        "mpeg2dec",
+        "fs-uae",
+        "yquake2",
+        "sauerbraten"
+      ],
+      "heavy_decisions": {},
+      "chain": true,
+      "sync_targets": {},
+      "why": "A1222 games after t-media-core publishes libsdl2 + openal-soft (user priority 2026-12-05). fs-uae also needs libmpeg2-4-dev (mpeg2dec). Trigger after t-media-core so the shared producers are not built twice."
+    },
+    "t-devtools": {
+      "targets": [
+        "gdb"
+      ],
+      "heavy_decisions": {},
+      "chain": true,
+      "sync_targets": {},
+      "why": "gdb for the A1222 (user request 2026-12-05): no powerpcspe gdb exists anywhere (R730 search); needed for the SpiderMonkey PPC32 JIT bring-up (stack-imbalance crash in EnterBaseline). Interim tool: /mnt/taborbuild/tools/segvdump (LD_PRELOAD register dump)."
+    },
+    "t-graphics": {
+      "targets": [
+        "gimp"
+      ],
+      "heavy_decisions": {},
+      "chain": true,
+      "sync_targets": {},
+      "why": "image editing for the A1222 after t-media-core (user priority 2026-12-05). Not yet triggered: run closure-check first (gegl/babl/libmypaint/poppler tail)."
     }
   },
   "build_user": "owner",
@@ -646,6 +694,10 @@
       ],
       "make-dfsg": [
         "noguile"
+      ],
+      "ffmpeg": [
+        "pkg.ffmpeg.stage1",
+        "pkg.ffmpeg.noextra"
       ]
     },
     "source_profiles_why": {
@@ -653,7 +705,8 @@
       "unbound": "libunbound8/-dev only (pkg.unbound.libonly); daemon deps (protobuf-c, hiredis, python, systemd) not needed by gnutls/network-manager",
       "webkit2gtk": "nogir: g-ir-scanner's dump of the built WebKit2 segfaults under qemu-user (t-webkit dd9b1f7f); Midori uses Vala's bundled webkit2gtk-4.1 vapi. Debt: gir1.2 packages.",
       "lightdm": "no Qt5 for powerpcspe yet; GTK greeter needs only liblightdm-gobject (debt: rebuild without the profile after qtbase)",
-      "libgd2": "Debian's noheif profile: libheif pulls libde265 + ffmpeg (debt: HEIF in libgd)"
+      "libgd2": "Debian's noheif profile: libheif pulls libde265 + ffmpeg (debt: HEIF in libgd)",
+      "ffmpeg": "Debian's bootstrap profiles: stage1 drops placebo/pocketsphinx/rav1e/sdl2/x264/zmq/pulse/jack/bluray/rsvg/jxl, noextra drops the extra flavor (smbclient). Unblocks the A1222 media stack (mpv, gst-libav, gst-plugins-bad). Debt: rebuild without both once those producers are published (adaptations/ffmpeg/evidence.md)."
     }
   },
   "capacity": {
@@ -856,6 +909,26 @@
     "pidgin": {
       "patch": "adaptations/pidgin/debian.patch",
       "evidence": "adaptations/pidgin/evidence.md"
+    },
+    "libsdl2": {
+      "patch": "adaptations/libsdl2/debian.patch",
+      "evidence": "adaptations/libsdl2/evidence.md"
+    },
+    "libvidstab": {
+      "patch": "adaptations/libvidstab/debian.patch",
+      "evidence": "adaptations/libvidstab/evidence.md"
+    },
+    "gst-plugins-bad1.0": {
+      "patch": "adaptations/gst-plugins-bad1.0/debian.patch",
+      "evidence": "adaptations/gst-plugins-bad1.0/evidence.md"
+    },
+    "ffmpeg": {
+      "patch": "adaptations/ffmpeg/debian.patch",
+      "evidence": "adaptations/ffmpeg/evidence.md"
+    },
+    "openal-soft": {
+      "patch": "adaptations/openal-soft/debian.patch",
+      "evidence": "adaptations/openal-soft/evidence.md"
     }
   },
   "build_world": {

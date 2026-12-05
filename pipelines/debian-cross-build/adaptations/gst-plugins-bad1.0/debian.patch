@@ -102,8 +102,8 @@
 -               nettle-dev (>= 3),
 -               opencv-data [amd64 arm64 armel armhf mips64el ppc64el riscv64 s390x alpha powerpc ppc64 sparc64],
 -               wayland-protocols (>= 1.4) [linux-any],
--               xauth,
--               xvfb
+-               xauth <!nocheck>,
+-               xvfb <!nocheck>
  Build-Conflicts: libopenaptx-dev
  Rules-Requires-Root: no
  Standards-Version: 4.6.2
