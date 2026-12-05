@@ -176,7 +176,7 @@
       "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build build-producers",
       "timeout": 21600,
       "active": "Building the missing producers in dependency order (sbuild, reprepro)",
-      "complete": "every source of goal producers built and published to the lane repo",
+      "complete": "producers pass finished: built sources published to the lane repo; per-source built/dep-wait/failed in built-producers.json (dep-waits chain to the next pass)",
       "templates": [
         {
           "IN_FILE": "templates/run-make.sh.j2",
@@ -197,7 +197,7 @@
       "command": "python3 /app/runtime/pipelines/_shared/deliver.py debian-cross-build build-targets",
       "timeout": 21600,
       "active": "Building the lane targets against the published producers",
-      "complete": "every source of goal all built and published to the lane repo",
+      "complete": "targets pass finished: built sources published to the lane repo; per-source built/dep-wait/failed in built-all.json (dep-waits chain to the next pass)",
       "templates": [
         {
           "IN_FILE": "templates/run-make.sh.j2",
@@ -221,5 +221,5 @@
       "complete": "Next pass queued, or the chain reported where it stopped"
     }
   ],
-  "complete_message": "Lane built: producers and targets published to the tabor-lane repo"
+  "complete_message": "Lane pass finished: see built-all.json for what built, dep-waited or failed"
 }
