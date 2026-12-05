@@ -1,0 +1,4 @@
+# gst-plugins-bad1.0 cross-build adaptation
+- `desktop` dep-wait: Debian's full `gst-plugins-bad1.0` enables `-Dauto_features=enabled` and requires 15+ optional third-party libraries (`libde265`, `libfluidsynth`, `libkate`, `libldacbt`, `liblrdf`, `libmjpegtools`, `libopenexr`, `opencv`, `wpe`, etc.) not built for `powerpcspe`.
+- Change: Switch to `-Dauto_features=auto` with `-Dva=enabled` (Polaris11 HW UVD `vah264dec`/`vahevcdec`), `-Dfaad=enabled` (AAC), `-Dvideoparsers=enabled` (`h264parse`/`vp9parse`), `-Dhls=enabled`, `-Ddash=enabled`, `-Dintrospection=disabled`, `-Dtests=disabled`, `-Dexamples=disabled`, trim `debian/control` to core available `powerpcspe` Build-Depends and the 3 core binary packages, and glob built plugins/libs in `.install`.
+- Unblocks Polaris11 hardware UVD H.264 YouTube/MSE playback in Midori / WebKitGTK.

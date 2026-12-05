@@ -503,6 +503,34 @@
       "why": "targeted (user request 2026-12-04, background to the GL work): htop, pidgin, libreoffice. Closure 2026-12-04 (with filezilla/glances): pidgin's producers all ok (farstream-0.2, gssdp, gupnp, gupnp-igd, libnice, libgadu, libgnt, meanwhile, protobuf-c, zephyr, hesiod); pidgin's bare libxml-parser-perl -> adaptations/pidgin (:native, intltool build-time only); libreoffice's bare g++/gcc are predicted :native (Debian's control already gates Java off on powerpcspe). Held: filezilla (libboost-regex1.83-dev -> boost1.83 -> mpi-default-dev -> openmpi/mpich heavy stops: decision), glances (arch all; install Debian's deb once python3-orjson/fastapi/psutil exist for powerpcspe). chain: producers before pidgin.",
       "chain": true,
       "sync_targets": {}
+    },
+    "t-demo-media": {
+      "targets": [
+        "libsdl2",
+        "gst-plugins-bad1.0",
+        "libvidstab",
+        "hexchat",
+        "claws-mail",
+        "fs-uae",
+        "yquake2",
+        "sauerbraten",
+        "epiphany-browser"
+      ],
+      "heavy_decisions": {},
+      "why": "A1222 workstation showcase media/games/apps lane (2026-12-05): lean libsdl2 (drops fcitx/ibus/pipewire), lean gst-plugins-bad1.0 (Polaris11 HW UVD vah264dec + faad + videoparsers + hls/dash), libvidstab (-DUSE_OMP=OFF for ffmpeg), plus hexchat, claws-mail, fs-uae, yquake2, sauerbraten, and epiphany-browser.",
+      "chain": true,
+      "sync_targets": {}
+    },
+    "t-demo-suite": {
+      "targets": [
+        "evolution",
+        "filezilla",
+        "firefox-esr"
+      ],
+      "heavy_decisions": {},
+      "why": "A1222 heavier workstation suite lane (2026-12-05): Evolution (mail/calendar/office), FileZilla (FTP/SFTP), and Firefox ESR (with tabor-rust-spe-cross); separated from t-demo-media so heavy dep tails (boost/webkitgtk-6.0/rust crates) get their own closure and triage JSON reports without holding up games/media.",
+      "chain": true,
+      "sync_targets": {}
     }
   },
   "build_user": "owner",

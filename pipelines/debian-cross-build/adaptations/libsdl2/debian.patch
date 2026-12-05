@@ -1,0 +1,51 @@
+--- a/debian/control	2025-04-01 06:43:49.000000000 -0700
++++ b/debian/control	2026-12-05 07:34:12.481170973 -0800
+@@ -9,7 +9,6 @@
+ Standards-Version: 4.7.2
+ Build-Depends:
+  debhelper-compat (= 13),
+- fcitx-libs-dev,
+  libasound2-dev [linux-any],
+  libdbus-1-dev,
+  libdecor-0-dev (>= 0.1.1-2~) [linux-any],
+@@ -18,8 +17,6 @@
+  libgbm-dev [linux-any],
+  libgl-dev,
+  libgles-dev [!hurd-any],
+- libibus-1.0-dev,
+- libpipewire-0.3-dev (>= 0.3.20) [linux-any] <!pkg.libsdl2.nopipewire>,
+  libpulse-dev,
+  libsamplerate0-dev,
+  libsndio-dev <!pkg.libsdl2.nosndio>,
+@@ -83,7 +80,6 @@
+  libgbm-dev [linux-any],
+  libgl-dev,
+  libgles-dev [!hurd-any],
+- libibus-1.0-dev,
+  libpulse-dev,
+  libsamplerate0-dev,
+  libsdl2-2.0-0 (= ${binary:Version}),
+--- a/debian/rules	2025-04-01 06:43:49.000000000 -0700
++++ b/debian/rules	2026-12-05 07:34:12.481170973 -0800
+@@ -32,10 +32,10 @@
+ 	--disable-xinput \
+ 	--enable-alsa \
+ 	--enable-dbus \
+-	--enable-fcitx \
++	--disable-fcitx \
+ 	--enable-hidapi \
+ 	--enable-hidapi-joystick \
+-	--enable-ibus \
++	--disable-ibus \
+ 	--enable-libsamplerate \
+ 	--enable-pulseaudio \
+ 	--enable-sdl2-config \
+@@ -64,7 +64,7 @@
+ ifeq ($(DEB_HOST_ARCH_OS),linux)
+   confflags += --enable-libdecor
+   confflags += --enable-libudev
+-  confflags += --enable-pipewire
++  confflags += --disable-pipewire
+   confflags += --enable-video-vulkan
+   confflags += --enable-video-wayland
+ else

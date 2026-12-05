@@ -210,15 +210,40 @@
                 liblcms2-dev,
 --- a/debian/patches/series
 +++ b/debian/patches/series
-@@ -3,3 +3,8 @@
+@@ -3,3 +3,9 @@
  fix-ftbfs-x32.patch
  disable-nvidia-dmabuf.patch
  no-must-tail.patch
 +tabor-simde-no-vector.patch
 +tabor-big-endian-simd.patch
 +tabor-big-endian-compactvariant.patch
++tabor-big-endian-texmap-argb-matrix.patch
 +tabor-no-compositing-without-ac.patch
 +tabor-no-view-transitions-without-ac.patch
+--- a/debian/patches/tabor-big-endian-texmap-argb-matrix.patch
++++ b/debian/patches/tabor-big-endian-texmap-argb-matrix.patch
+@@ -0,0 +1,21 @@
++Description: big-endian: transpose ShouldConvertTextureARGBToRGBA column-major matrix
++ TextureMapperShaderProgram::setMatrix() uploads TransformationMatrix via
++ toColumnMajorFloatArray() with transpose=false. In colorSpaceMatrixForFlags(),
++ the BGRAToRGBA matrix is symmetric so row-major vs column-major matched, but
++ ARGBToRGBA is a 4-cycle and was written in row-major order, rotating
++ (A, R, G, B) to (B, A, R, G) and turning dark/black pixels neon green (#28ff28)
++ and red pixels cyan on big-endian hardware GL compositing.
++Author: Tabor lanes <lanes@tabor.invalid>
++Forwarded: no
++---
++--- a/Source/WebCore/platform/graphics/texmap/TextureMapper.cpp
+++++ b/Source/WebCore/platform/graphics/texmap/TextureMapper.cpp
++@@ -467,7 +467,7 @@
++     if (flags.contains(TextureMapperFlags::ShouldConvertTextureBGRAToRGBA))
++         matrix.setMatrix(0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
++     else if (flags.contains(TextureMapperFlags::ShouldConvertTextureARGBToRGBA))
++-        matrix.setMatrix(0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0);
+++        matrix.setMatrix(0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
++ 
++     return matrix;
++ }
 --- a/debian/patches/tabor-big-endian-compactvariant.patch
 +++ b/debian/patches/tabor-big-endian-compactvariant.patch
 @@ -0,0 +1,79 @@
