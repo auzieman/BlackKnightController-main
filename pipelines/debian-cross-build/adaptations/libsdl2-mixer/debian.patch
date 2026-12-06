@@ -1,0 +1,34 @@
+--- a/debian/control	2025-03-11 04:25:34.000000000 -0700
++++ b/debian/control	2026-12-06 11:04:25.975809774 -0800
+@@ -7,7 +7,6 @@
+ Rules-Requires-Root: no
+ Build-Depends: debhelper-compat (= 13),
+                libflac-dev,
+-               libfluidsynth-dev,
+                libmpg123-dev,
+                libogg-dev,
+                libopusfile-dev,
+--- a/debian/rules	2025-03-11 04:25:34.000000000 -0700
++++ b/debian/rules	2026-12-06 11:04:25.995809497 -0800
+@@ -36,8 +36,7 @@
+ # game music emulation: disabled until someone needs it
+ confflags += --disable-music-gme
+ # MIDI
+-confflags += --enable-music-midi-fluidsynth
+-confflags += --enable-music-midi-fluidsynth-shared
++confflags += --disable-music-midi-fluidsynth
+ confflags += --enable-music-midi-timidity
+ confflags += --enable-music-midi-native
+ # MOD
+@@ -94,11 +93,3 @@
+ 
+ override_dh_compress:
+ 	dh_compress -Xplaymus.c -Xplaywave.c
+-
+-debian/shlibdeps-helper.so: debian/shlibdeps-helper.c debian/rules
+-	$(CC) -shared $(CFLAGS) $(LDFLAGS) -Wl,--no-as-needed \
+-		-o$@ $< \
+-		$$(pkg-config --cflags --libs fluidsynth)
+-
+-execute_after_dh_shlibdeps-arch: debian/shlibdeps-helper.so
+-	dh_shlibdeps -plibsdl2-mixer-2.0-0 -- --warnings=0 -pdlopen -dRecommends -e$<

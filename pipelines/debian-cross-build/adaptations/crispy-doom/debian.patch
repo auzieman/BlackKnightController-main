@@ -1,0 +1,11 @@
+--- a/debian/control	2024-08-08 23:38:41.000000000 -0700
++++ b/debian/control	2026-12-06 11:04:56.679388179 -0800
+@@ -11,7 +11,7 @@
+  libsdl2-mixer-dev,
+  libsdl2-net-dev,
+  libsdl2-dev,
+- python3
++ python3:native
+ Standards-Version: 4.7.0
+ Vcs-Git: https://salsa.debian.org/debian/crispy-doom.git
+ Vcs-Browser: https://salsa.debian.org/debian/crispy-doom

@@ -563,12 +563,16 @@
         "mpeg2dec",
         "fs-uae",
         "yquake2",
-        "sauerbraten"
+        "sauerbraten",
+        "libsdl2-mixer",
+        "libsdl2-net",
+        "chocolate-doom",
+        "crispy-doom"
       ],
       "heavy_decisions": {},
       "chain": true,
       "sync_targets": {},
-      "why": "A1222 games after t-media-core publishes libsdl2 + openal-soft (user priority 2026-12-05). fs-uae also needs libmpeg2-4-dev (mpeg2dec). Trigger after t-media-core so the shared producers are not built twice."
+      "why": "A1222 games after t-media-core publishes libsdl2 + openal-soft (user priority 2026-12-05). fs-uae also needs libmpeg2-4-dev (mpeg2dec). Trigger after t-media-core so the shared producers are not built twice. 2026-12-06: Doom for Freedoom 1/2 on the A1222: chocolate-doom + crispy-doom with producers libsdl2-mixer (fluidsynth dropped, adaptation) and libsdl2-net; trixie prboom-plus is only a transitional package to dsda-doom."
     },
     "t-devtools": {
       "targets": [
@@ -945,6 +949,18 @@
     "libldac": {
       "patch": "adaptations/libldac/debian.patch",
       "evidence": "adaptations/libldac/evidence.md"
+    },
+    "libsdl2-mixer": {
+      "patch": "adaptations/libsdl2-mixer/debian.patch",
+      "evidence": "adaptations/libsdl2-mixer/evidence.md"
+    },
+    "chocolate-doom": {
+      "patch": "adaptations/chocolate-doom/debian.patch",
+      "evidence": "adaptations/chocolate-doom/evidence.md"
+    },
+    "crispy-doom": {
+      "patch": "adaptations/crispy-doom/debian.patch",
+      "evidence": "adaptations/crispy-doom/evidence.md"
     }
   },
   "build_world": {
