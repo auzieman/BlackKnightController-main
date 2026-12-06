@@ -983,6 +983,10 @@
     "libdumb": {
       "patch": "adaptations/libdumb/debian.patch",
       "evidence": "adaptations/libdumb/evidence.md"
+    },
+    "boost1.83": {
+      "patch": "adaptations/boost1.83/debian.patch",
+      "evidence": "adaptations/boost1.83/evidence.md"
     }
   },
   "build_world": {

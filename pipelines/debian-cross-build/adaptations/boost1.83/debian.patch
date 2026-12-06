@@ -1,0 +1,424 @@
+--- a/debian/control	2025-03-25 06:04:56.000000000 -0700
++++ b/debian/control	2026-12-06 14:23:53.847648333 -0800
+@@ -7,12 +7,11 @@
+  Giovanni Mascellani <gio@debian.org>,
+  Anton Gladky <gladk@debian.org>
+ Build-Depends: dpkg-dev (>= 1.22.5), debhelper-compat (= 12), dpkg-dev (>= 1.16.1~), dctrl-tools, chrpath,
+- zlib1g-dev, libbz2-dev, liblzma-dev, libzstd-dev, libicu-dev (>= 63.1), mpi-default-dev,
++ zlib1g-dev, libbz2-dev, liblzma-dev, libzstd-dev, libicu-dev (>= 63.1),
+  bison, flex, docbook-to-man, help2man, xsltproc, doxygen,
+  docbook-xsl, docbook-xml, texlive-latex-base, ghostscript,
+- dh-python,
+  g++ (>= 4:5-0),
+- python3, python3-all-dev (>= 3.1), python3-numpy
++ python3:native
+ Build-Depends-Indep: graphviz
+ Build-Conflicts: libopenmpi-dev (= 1.3.2-2)
+ Vcs-Browser: https://salsa.debian.org/debian/boost
+@@ -35,19 +34,14 @@
+  libboost-exception1.83-dev,
+  libboost-fiber1.83-dev [i386 hurd-i386 kfreebsd-i386 amd64 hurd-amd64 kfreebsd-amd64 armel armhf arm64 loong64 mips mipsel mips64el powerpc ppc64el riscv64 s390x],
+  libboost-filesystem1.83-dev,
+- libboost-graph-parallel1.83-dev,
+  libboost-graph1.83-dev,
+  libboost-iostreams1.83-dev,
+  libboost-json1.83-dev,
+  libboost-locale1.83-dev,
+  libboost-log1.83-dev,
+  libboost-math1.83-dev,
+- libboost-mpi-python1.83-dev,
+- libboost-mpi1.83-dev,
+  libboost-nowide1.83-dev,
+- libboost-numpy1.83-dev,
+  libboost-program-options1.83-dev,
+- libboost-python1.83-dev,
+  libboost-random1.83-dev,
+  libboost-regex1.83-dev,
+  libboost-serialization1.83-dev,
+@@ -120,19 +114,14 @@
+  libboost-exception1.83-dev,
+  libboost-fiber1.83-dev [i386 hurd-i386 kfreebsd-i386 amd64 hurd-amd64 kfreebsd-amd64 armel armhf arm64 loong64 mips mipsel mips64el powerpc ppc64el riscv64 s390x],
+  libboost-filesystem1.83-dev,
+- libboost-graph-parallel1.83-dev,
+  libboost-graph1.83-dev,
+  libboost-iostreams1.83-dev,
+  libboost-json1.83-dev,
+  libboost-locale1.83-dev,
+  libboost-log1.83-dev,
+  libboost-math1.83-dev,
+- libboost-mpi-python1.83-dev,
+- libboost-mpi1.83-dev,
+  libboost-nowide1.83-dev,
+- libboost-numpy1.83-dev,
+  libboost-program-options1.83-dev,
+- libboost-python1.83-dev,
+  libboost-random1.83-dev,
+  libboost-regex1.83-dev,
+  libboost-serialization1.83-dev,
+@@ -682,42 +671,6 @@
+  standardized generic interface for traversing graphs is of utmost
+  importance to encourage reuse of graph algorithms and data structures.
+ 
+-Package: libboost-graph-parallel1.83.0
+-Homepage: http://www.boost.org/libs/graph_parallel/
+-Architecture: any
+-Depends: ${misc:Depends}, ${shlibs:Depends}
+-Pre-Depends: ${misc:Pre-Depends}
+-Suggests: graphviz
+-Description: generic graph components and algorithms in C++
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Parallel Boost Graph Library is an extension to the Boost Graph Library
+- (BGL) for parallel and distributed computing. It offers distributed graphs
+- and graph algorithms to exploit coarse-grained parallelism along with
+- parallel algorithms that exploit fine-grained parallelism, while retaining
+- the same interfaces as the (sequential) BGL. Code written using the sequential
+- BGL should be easy to parallelize with the parallel BGL.
+-
+-Package: libboost-graph-parallel1.83-dev
+-Homepage: http://www.boost.org/libs/graph_parallel/
+-Architecture: any
+-Section: libdevel
+-Depends: ${misc:Depends},
+- libboost1.83-dev (= ${binary:Version}),
+- libboost-graph-parallel1.83.0 (= ${binary:Version}),
+- libboost-serialization1.83-dev (= ${binary:Version}),
+- libboost-test1.83-dev (= ${binary:Version})
+-Conflicts: libboost-graph-parallel1.42-dev, libboost-graph-parallel1.46-dev, libboost-graph-parallel1.48-dev, libboost-graph-parallel1.49-dev, libboost-graph-parallel1.50-dev, libboost-graph-parallel1.52-dev, libboost-graph-parallel1.53-dev, libboost-graph-parallel1.54-dev, libboost-graph-parallel1.55-dev, libboost-graph-parallel1.57-dev, libboost-graph-parallel1.58-dev, libboost-graph-parallel1.60-dev, libboost-graph-parallel1.61-dev, libboost-graph-parallel1.62-dev, libboost-graph-parallel1.63-dev, libboost-graph-parallel1.65-dev, libboost-graph-parallel1.67-dev, libboost-graph-parallel1.70-dev, libboost-graph-parallel1.71-dev, libboost-graph-parallel1.74-dev, libboost-graph-parallel1.80-dev, libboost-graph-parallel1.81-dev
+-Description: generic graph components and algorithms in C++
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Parallel Boost Graph Library is an extension to the Boost Graph Library
+- (BGL) for parallel and distributed computing. It offers distributed graphs
+- and graph algorithms to exploit coarse-grained parallelism along with
+- parallel algorithms that exploit fine-grained parallelism, while retaining
+- the same interfaces as the (sequential) BGL. Code written using the sequential
+- BGL should be easy to parallelize with the parallel BGL.
+-
+ Package: libboost-iostreams1.83.0
+ Homepage: http://www.boost.org/libs/iostreams/
+ Architecture: any
+@@ -901,83 +854,6 @@
+   * Implementation Toolkit: Provides many of the tools required to implement
+     mathematical special functions.
+ 
+-Package: libboost-mpi1.83.0
+-Homepage: http://www.boost.org/doc/html/mpi.html
+-Architecture: any
+-Depends: ${misc:Depends}, ${shlibs:Depends}
+-Pre-Depends: ${misc:Pre-Depends}
+-Description: C++ interface to the Message Passing Interface (MPI)
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Boost.MPI library provides a C++ interface to MPI that
+- supports modern C++ development styles, including complete support for
+- user-defined data types and C++ Standard Library types, arbitrary function
+- objects for collective algorithms, and the use of modern C++ library
+- techniques to maintain maximal efficiency.
+-
+-Package: libboost-mpi1.83-dev
+-Homepage: http://www.boost.org/doc/html/mpi.html
+-Architecture: any
+-Section: libdevel
+-Depends: ${misc:Depends},
+- libboost1.83-dev (= ${binary:Version}),
+- libboost-serialization1.83-dev (= ${binary:Version}),
+- libboost-mpi1.83.0 (= ${binary:Version}),
+- mpi-default-dev
+-Suggests: libboost-graph1.83-dev
+-Conflicts: libboost-mpi1.42-dev, libboost-mpi1.46-dev, libboost-mpi1.48-dev, libboost-mpi1.49-dev, libboost-mpi1.50-dev, libboost-mpi1.52-dev, libboost-mpi1.53-dev, libboost-mpi1.54-dev, libboost-mpi1.55-dev, libboost-mpi1.57-dev, libboost-mpi1.58-dev, libboost-mpi1.60-dev, libboost-mpi1.61-dev, libboost-mpi1.62-dev, libboost-mpi1.63-dev, libboost-mpi1.65-dev, libboost-mpi1.67-dev, libboost-mpi1.70-dev, libboost-mpi1.71-dev, libboost-mpi1.74-dev, libboost-mpi1.80-dev, libboost-mpi1.81-dev
+-Description: C++ interface to the Message Passing Interface (MPI)
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Boost.MPI library provides a C++ interface to MPI that
+- supports modern C++ development styles, including complete support for
+- user-defined data types and C++ Standard Library types, arbitrary function
+- objects for collective algorithms, and the use of modern C++ library
+- techniques to maintain maximal efficiency.
+-
+-Package: libboost-mpi-python1.83.0
+-Homepage: http://www.boost.org/doc/html/mpi/python.html
+-Architecture: any
+-Depends: ${misc:Depends}, ${shlibs:Depends}, ${python3:Depends}, mpi-default-bin
+-Pre-Depends: ${misc:Pre-Depends}
+-Suggests: python3
+-Conflicts: libboost-mpi-python1.40.0,
+- libboost-mpi-python1.41.0,
+- libboost-mpi-python1.42.0,
+- libboost-mpi-python1.46.0, libboost-mpi-python1.46.1, libboost-mpi-python1.48.0, libboost-mpi-python1.49.0, libboost-mpi-python1.50.0, libboost-mpi-python1.52.0, libboost-mpi-python1.53.0, libboost-mpi-python1.54.0, libboost-mpi-python1.55.0, libboost-mpi-python1.57.0, libboost-mpi-python1.58.0, libboost-mpi-python1.60.0, libboost-mpi-python1.61.0, libboost-mpi-python1.62.0, libboost-mpi-python1.63.0, libboost-mpi-python1.65.1, libboost-mpi-python1.67.0, libboost-mpi-python1.70.0, libboost-mpi-python1.71.0, libboost-mpi-python1.74.0, libboost-mpi-python1.80.0, libboost-mpi-python1.81.0
+-Provides: ${boost:Provides}
+-Description: C++ interface to the Message Passing Interface (MPI), Python Bindings
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Boost.MPI library provides a C++ interface to MPI that
+- supports modern C++ development styles, including complete support for
+- user-defined data types and C++ Standard Library types, arbitrary function
+- objects for collective algorithms, and the use of modern C++ library
+- techniques to maintain maximal efficiency.
+- .
+- This package provides Python Bindings to the C++ interface.
+- .
+- One of the python interpreter packages is required to use the bindings.
+-
+-Package: libboost-mpi-python1.83-dev
+-Homepage: http://www.boost.org/doc/html/mpi/python.html
+-Architecture: any
+-Section: libdevel
+-Depends: ${misc:Depends},
+- libboost-mpi1.83-dev (= ${binary:Version}),
+- libboost-mpi-python1.83.0 (= ${binary:Version})
+-Conflicts: libboost-mpi-python1.42-dev, libboost-mpi-python1.46-dev, libboost-mpi-python1.48-dev, libboost-mpi-python1.49-dev, libboost-mpi-python1.50-dev, libboost-mpi-python1.52-dev, libboost-mpi-python1.53-dev, libboost-mpi-python1.54-dev, libboost-mpi-python1.55-dev, libboost-mpi-python1.57-dev, libboost-mpi-python1.58-dev, libboost-mpi-python1.60-dev, libboost-mpi-python1.61-dev, libboost-mpi-python1.62-dev, libboost-mpi-python1.63-dev, libboost-mpi-python1.65-dev, libboost-mpi-python1.67-dev, libboost-mpi-python1.70-dev, libboost-mpi-python1.71-dev, libboost-mpi-python1.74-dev, libboost-mpi-python1.80-dev, libboost-mpi-python1.81-dev
+-Description: C++ interface to the Message Passing Interface (MPI), Python Bindings
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Boost.MPI library provides a C++ interface to MPI that
+- supports modern C++ development styles, including complete support for
+- user-defined data types and C++ Standard Library types, arbitrary function
+- objects for collective algorithms, and the use of modern C++ library
+- techniques to maintain maximal efficiency.
+- .
+- This package provides Python Bindings to the C++ interface.
+-
+ Package: libboost-nowide1.83.0
+ Homepage: http://www.boost.org/libs/python/
+ Architecture: any
+@@ -1011,41 +887,7 @@
+  .
+  On POSIX platforms, where UTF-8 is already commonly used, the
+  calls in Nowide just alias to their standard counterparts.
+-Conflicts: libboost-numpy1.65-dev, libboost-numpy1.67-dev, libboost-numpy1.70-dev, libboost-numpy1.71-dev, libboost-nowide1.74-dev, libboost-nowide1.80-dev, libboost-nowide1.81-dev
+-
+-Package: libboost-numpy1.83.0
+-Homepage: http://www.boost.org/libs/python/
+-Architecture: any
+-Depends: ${misc:Depends}, ${shlibs:Depends}
+-Pre-Depends: ${misc:Pre-Depends}
+-Suggests: python3
+-Provides: ${boost:Provides}
+-Description: Boost.Python NumPy extensions
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Boost Python library enables exporting a C++ library to Python.
+- The NumPy extensions lets the C++ code interact with NumPy types.
+- .
+- One of the python interpreter packages is required to use the
+- created extensions.
+-
+-Package: libboost-numpy1.83-dev
+-Homepage: http://www.boost.org/libs/python/
+-Architecture: any
+-Section: libdevel
+-Depends: ${misc:Depends},
+- libboost-numpy1.83.0 (= ${binary:Version})
+-Suggests: libboost1.83-doc
+-Description: Boost.Python NumPy extensions development files
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Boost Python library enables exporting a C++ library to Python.
+- The NumPy extensions lets the C++ code interact with NumPy types.
+- .
+- This package allows development of a Python interface for all current
+- versions of Python in Debian.  Code using this library will need also
+- one of the Python development packages.
+-Conflicts: libboost-numpy1.65-dev, libboost-numpy1.67-dev, libboost-numpy1.70-dev, libboost-numpy1.71-dev, libboost-numpy1.74-dev, libboost-numpy1.80-dev, libboost-numpy1.81-dev
++Conflicts: libboost-numpy1.65-dev, libboost-nowide1.74-dev, libboost-nowide1.80-dev, libboost-nowide1.81-dev
+ 
+ Package: libboost-program-options1.83.0
+ Homepage: http://www.boost.org/libs/program_options/
+@@ -1076,59 +918,6 @@
+  (name, value) pairs from the user, via conventional methods such as
+  command line and config file.
+ 
+-Package: libboost-python1.83.0
+-Homepage: http://www.boost.org/libs/python/
+-Architecture: any
+-Depends: ${misc:Depends}, ${shlibs:Depends}, ${python3:Depends}
+-Pre-Depends: ${misc:Pre-Depends}
+-Suggests: python3
+-Breaks: ${python3:Breaks}
+-Provides: ${boost:Provides}
+-Description: Boost.Python Library
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Boost Python Library is used to quickly and easily export a C++
+- library to Python such that the Python interface is very similar to
+- the C++ interface. It is designed to be minimally intrusive on your
+- C++ design. In most cases, you should not have to alter your C++
+- classes in any way in order to use them with Boost.Python.  The
+- system should simply "reflect" your C++ classes and functions into
+- Python. The major features of Boost.Python include support for:
+- Subclassing extension types in Python, Overriding virtual functions
+- in Python, Member function Overloading, Automatic wrapping of
+- numeric operators among others.
+- .
+- One of the python interpreter packages is required to use the
+- created extensions.
+-
+-Package: libboost-python1.83-dev
+-Homepage: http://www.boost.org/libs/python/
+-Architecture: any
+-Section: libdevel
+-Depends: ${misc:Depends},
+- libboost1.83-dev (= ${binary:Version}),
+- libboost-python1.83.0 (= ${binary:Version}),
+- libpython3-dev, python3-dev:any, ${python3:Depends},
+-Suggests: libboost1.83-doc, gccxml
+-Conflicts: libboost-python1.42-dev, libboost-python1.46-dev, libboost-python1.48-dev, libboost-python1.49-dev, libboost-python1.50-dev, libboost-python1.52-dev, libboost-python1.53-dev, libboost-python1.54-dev, libboost-python1.55-dev, libboost-python1.57-dev, libboost-python1.58-dev, libboost-python1.60-dev, libboost-python1.61-dev, libboost-python1.62-dev, libboost-python1.63-dev, libboost-python1.65-dev, libboost-python1.67-dev, libboost-python1.70-dev, libboost-python1.71-dev, libboost-python1.74-dev, libboost-python1.80-dev, libboost-python1.81-dev
+-Description: Boost.Python Library development files
+- This package forms part of the Boost C++ Libraries collection.
+- .
+- The Boost Python Library is used to quickly and easily export a C++
+- library to Python such that the Python interface is very similar to
+- the C++ interface. It is designed to be minimally intrusive on your
+- C++ design. In most cases, you should not have to alter your C++
+- classes in any way in order to use them with Boost.Python.  The
+- system should simply "reflect" your C++ classes and functions into
+- Python. The major features of Boost.Python include support for:
+- Subclassing extension types in Python, Overriding virtual functions
+- in Python, Member function Overloading, Automatic wrapping of
+- numeric operators among others.
+- .
+- This package allows development of a Python interface for all current
+- versions of Python in Debian.  Code using this library will need also
+- one of the Python development packages.
+-
+ Package: libboost-random1.83.0
+ Homepage: http://www.boost.org/libs/random/
+ Architecture: any
+--- a/debian/rules	2024-08-22 05:08:38.000000000 -0700
++++ b/debian/rules	2026-12-06 14:23:40.787715888 -0800
+@@ -6,8 +6,8 @@
+ # context is conditionally compiled because it is not supported yet on several architectures
+ # coroutine, and fiber depend on context, so they are also conditionally compiled
+ boost_libs := atomic chrono container contract date-time exception filesystem	\
+-              graph graph-parallel iostreams locale log math mpi	\
+-              mpi-python nowide program-options python random regex	\
++              graph iostreams locale log math	\
++              nowide program-options random regex	\
+               serialization stacktrace system test thread timer \
+               type-erasure wave json url
+ 
+@@ -130,10 +130,15 @@
+ 		) \
+ 	)
+ 
+-TOOLSET_CONFIG = 'using gcc : : : <compileflags>"$(CPPFLAGS)" <cflags>"$(CFLAGS)" <cxxflags>"$(CXXFLAGS) -Wno-unused-local-typedefs" <linkflags>"$(LDFLAGS)" ;'
++include /usr/share/dpkg/architecture.mk
++ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
++GXX_TOOL = $(DEB_HOST_GNU_TYPE)-g++
++BOOST_CROSS = yes
++endif
++TOOLSET_CONFIG = 'using gcc : : $(GXX_TOOL) : <compileflags>"$(CPPFLAGS)" <cflags>"$(CFLAGS)" <cxxflags>"$(CXXFLAGS) -Wno-unused-local-typedefs" <linkflags>"$(LDFLAGS)" ;'
+ BUILD_CONTEXT = yes
+ BUILD_LONG_DOUBLE = yes
+-BUILD_NUMPY = yes
++BUILD_NUMPY = no
+ 
+ # Disable long double on some architectures
+ ifneq (,$(filter $(DEB_HOST_ARCH), alpha arm armel armhf arm64 ppc64el hppa mips mipsel sh4 powerpc ppc64))
+@@ -177,7 +182,7 @@
+ JAM_DOC = $(b2) $(JOBS) -q -d2 --ignore-site-config --user-config=$(CURDIR)/user-config-doc.jam --enable-index
+ 
+ %:
+-	dh $@ --with python3
++	dh $@
+ 
+ override_dh_auto_configure: user-config.jam make-debhelper
+ ifeq ($(DEB_BUILD_ARCH), x32)
+@@ -188,11 +193,7 @@
+ endif
+ 
+ override_dh_auto_build-common: $(b2) b2.1 bjam.1
+-	$(JAM) $(JAM_WITHOUT) --without-python
+-	set -e ; for pyver in $(pyversions); do \
+-		echo "Building Boost.Python for python version $$pyver"; \
+-		$(JAM) --build-dir=build-$$pyver --stagedir=stage-$$pyver --user-config=$(CURDIR)/user-config-$$pyver.jam --with-python --with-mpi python=$$pyver; \
+-	done
++	$(JAM) $(JAM_WITHOUT) --without-python --without-mpi --without-graph_parallel
+ 
+ 	cd $(bbv2dir) && ./bootstrap.sh --with-toolset=gcc
+ 	cd tools/bcp && $(JAM)
+@@ -246,21 +247,12 @@
+ override_dh_install-arch: override_dh_install-common
+ 	$(JAM) --prefix=$(CURDIR)/debian/tmp/usr $(JAM_WITHOUT) \
+ 		--libdir=$(CURDIR)/debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH) \
+-		--without-python install
+-	set -e ; for pyver in $(pyversions); do \
+-		$(JAM) --build-dir=build-$$pyver --stagedir=stage-$$pyver --user-config=$(CURDIR)/user-config-$$pyver.jam --prefix=$(CURDIR)/debian/tmp/usr \
+-			--libdir=$(CURDIR)/debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH) \
+-			install --with-python --with-mpi python=$$pyver; \
+-	done
++		--without-python --without-mpi --without-graph_parallel install
+ 
+ 	find debian/tmp/usr/include debian/tmp/usr/share/b2 -type f -print0 | xargs -0 chmod 644
+ 	find debian/tmp -name .cvsignore | xargs rm -f
+ 	find debian -empty -type f | xargs rm -f
+ 
+-	# Write substvars for Python packages
+-	echo 'boost:Provides=' $(foreach verid,$(pyverids),libboost-python$(SOVERSION)-py$(verid),) >> debian/libboost-python$(SOVERSION).substvars
+-	echo 'boost:Provides=' $(foreach verid,$(pyverids),libboost-mpi-python$(SOVERSION)-py$(verid),) >> debian/libboost-mpi-python$(SOVERSION).substvars
+-	echo 'boost:Provides=' $(foreach verid,$(pyverids),libboost-numpy$(SOVERSION)-py$(verid),) >> debian/libboost-numpy$(SOVERSION).substvars
+ 	# Write substvars for Regex (icu abi)
+ 	echo 'boost:Provides=$(regexicuabi)' >> debian/libboost-regex$(SOVERSION).substvars
+ 
+@@ -268,6 +260,14 @@
+ 	dh_install -plibboost$(PKGVERSION)-dev \
+ 	   debian/tmp/usr/include/boost \
+ 	   usr/include
++ifeq ($(BOOST_CROSS),yes)
++	dh_install -plibboost$(PKGVERSION)-tools-dev \
++	   dist/bin/bcp \
++	   dist/bin/inspect \
++	   dist/bin/quickbook \
++	   usr/bin
++	dh_installman -plibboost$(PKGVERSION)-tools-dev debian/bcp.1 debian/inspect.1 debian/quickbook.1
++else
+ 	dh_install -plibboost$(PKGVERSION)-tools-dev \
+ 	   debian/tmp/usr/bin/b2 \
+ 	   dist/bin/bcp \
+@@ -276,6 +276,7 @@
+ 	   usr/bin
+ 	dh_link -plibboost$(PKGVERSION)-tools-dev usr/bin/b2 usr/bin/bjam
+ 	dh_installman -plibboost$(PKGVERSION)-tools-dev b2.1 bjam.1 debian/bcp.1 debian/inspect.1 debian/quickbook.1
++endif
+ 	dh_install -plibboost$(PKGVERSION)-tools-dev tools/boostbook/xsl/* usr/share/boostbook/xsl
+ 	dh_install -plibboost$(PKGVERSION)-tools-dev tools/boostbook/dtd/* usr/share/boostbook/dtd
+ 	dh_install -plibboost$(PKGVERSION)-tools-dev debian/tmp/usr/share/b2
+@@ -283,14 +284,6 @@
+ 	# package libboost-date-time$(PKGVERSION)-dev
+ 	dh_installdocs -plibboost-date-time$(PKGVERSION)-dev libs/date_time/data
+ 
+-	# package libboost-mpi-python$(SOVERSION)
+-	dh_install -plibboost-mpi-python$(SOVERSION)
+-
+-	# python3 install
+-	dh_installdirs -plibboost-mpi-python$(SOVERSION) usr/lib/python3/dist-packages/boost
+-	dh_install -plibboost-mpi-python$(SOVERSION) libs/mpi/build/__init__.py usr/lib/python3/dist-packages/boost/
+-	cp stage-3*/lib/*/mpi.*.so debian/libboost-mpi-python$(SOVERSION)/usr/lib/python3/dist-packages/boost/ || true
+-
+ 	find debian -iname '*.so.*' -type f -print0 | xargs -0 chrpath --delete
+ 	dh_install
+ 
+@@ -313,8 +306,6 @@
+ override_dh_makeshlibs:
+ 	dh_makeshlibs -plibboost-regex$(SOVERSION) -V '$(regexicuabi)'
+ 	dh_makeshlibs --remaining-packages
+-	sed -i -r 's/^(libboost_python([0-9]+) \S+ (\S+).*)$$/\1, \3-py\2/' debian/libboost-python$(SOVERSION)/DEBIAN/shlibs
+-	sed -i -r 's/^(libboost_mpi_python([0-9]+) \S+ (\S+).*)$$/\1, \3-py\2/' debian/libboost-mpi-python$(SOVERSION)/DEBIAN/shlibs
+ ifeq ($(BUILD_NUMPY), yes)
+ 	sed -i -r 's/^(libboost_numpy([0-9]+) \S+ (\S+).*)$$/\1, \3-py\2/' debian/libboost-numpy$(SOVERSION)/DEBIAN/shlibs
+ endif
+@@ -333,7 +324,6 @@
+ 
+ user-config.jam:
+ 	echo $(TOOLSET_CONFIG) > $@
+-	echo "using mpi ;"     >> $@
+ 	set -e ; for pyver in $(pyversions); do \
+ 		cp $@ user-config-$$pyver.jam; \
+ 		echo "using python : $$pyver : /usr ;" >> user-config-$$pyver.jam; \
+@@ -357,5 +347,3 @@
+ 	@echo usr/lib/$(DEB_HOST_MULTIARCH)/cmake/Boost*-$(SOVERSION)* >> debian/libboost$(PKGVERSION)-dev.install
+ 	@echo usr/lib/$(DEB_HOST_MULTIARCH)/cmake/boost_headers-$(SOVERSION)* >> debian/libboost$(PKGVERSION)-dev.install
+ 	@$(call cp_debhelper,libboost-doc,libboost$(PKGVERSION)-doc)
+-	@$(call cp_debhelper,libboost-python-dev,libboost-python$(PKGVERSION)-dev)
+-	@$(call cp_debhelper,libboost-mpi-python-dev,libboost-mpi-python$(PKGVERSION)-dev)
