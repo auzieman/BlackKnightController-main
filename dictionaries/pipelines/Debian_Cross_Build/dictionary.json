@@ -567,12 +567,17 @@
         "libsdl2-mixer",
         "libsdl2-net",
         "chocolate-doom",
-        "crispy-doom"
+        "crispy-doom",
+        "dsda-doom",
+        "scummvm",
+        "dosbox",
+        "hatari",
+        "supertux"
       ],
       "heavy_decisions": {},
       "chain": true,
       "sync_targets": {},
-      "why": "A1222 games after t-media-core publishes libsdl2 + openal-soft (user priority 2026-12-05). fs-uae also needs libmpeg2-4-dev (mpeg2dec). Trigger after t-media-core so the shared producers are not built twice. 2026-12-06: Doom for Freedoom 1/2 on the A1222: chocolate-doom + crispy-doom with producers libsdl2-mixer (fluidsynth dropped, adaptation) and libsdl2-net; trixie prboom-plus is only a transitional package to dsda-doom."
+      "why": "A1222 games after t-media-core publishes libsdl2 + openal-soft (user priority 2026-12-05). fs-uae also needs libmpeg2-4-dev (mpeg2dec). Trigger after t-media-core so the shared producers are not built twice. 2026-12-06: Doom for Freedoom 1/2 on the A1222: chocolate-doom + crispy-doom with producers libsdl2-mixer (fluidsynth dropped, adaptation) and libsdl2-net; trixie prboom-plus is only a transitional package to dsda-doom. 2026-12-06b: next games batch: dsda-doom (prboom-plus successor; replaces the hand-built prboom), scummvm, dosbox, hatari, supertux."
     },
     "t-devtools": {
       "targets": [
