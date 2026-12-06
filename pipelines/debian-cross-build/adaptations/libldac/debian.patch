@@ -1,0 +1,12 @@
+--- a/debian/rules	2025-01-01 00:00:00.000000000 -0800
++++ b/debian/rules	2026-12-06 08:34:00.000000000 -0800
+@@ -4,6 +4,9 @@
+ export DEB_CFLAGS_MAINT_APPEND = -Wall -pedantic -fsigned-char
+ include /usr/share/dpkg/architecture.mk
+ include /usr/share/dpkg/pkg-info.mk
++include /usr/share/dpkg/buildtools.mk
++export CC
++export CXX
+ 
+ ifeq ($(DEB_HOST_ARCH),armel)
+ export DEB_CPPFLAGS_MAINT_APPEND = -D_32BIT_FIXED_POINT

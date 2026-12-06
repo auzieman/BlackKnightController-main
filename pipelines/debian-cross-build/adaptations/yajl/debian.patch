@@ -1,0 +1,13 @@
+--- a/debian/rules	2025-01-01 00:00:00.000000000 -0800
++++ b/debian/rules	2026-12-06 08:34:00.000000000 -0800
+@@ -13,10 +13,6 @@
+ # Needed if building with clang
+ export DEB_CFLAGS_MAINT_APPEND = -fvisibility=hidden
+ 
+-ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
+-CROSS_CONFIG := -DCMAKE_TOOLCHAIN_FILE="/etc/dpkg-cross/cmake/CMakeCross.txt"
+-endif
+-
+ %:
+ 	dh $@
+ 

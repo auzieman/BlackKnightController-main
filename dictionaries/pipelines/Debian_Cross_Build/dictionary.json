@@ -933,6 +933,18 @@
     "glibmm2.4": {
       "patch": "adaptations/glibmm2.4/debian.patch",
       "evidence": "adaptations/glibmm2.4/evidence.md"
+    },
+    "yajl": {
+      "patch": "adaptations/yajl/debian.patch",
+      "evidence": "adaptations/yajl/evidence.md"
+    },
+    "lua5.2": {
+      "patch": "adaptations/lua5.2/debian.patch",
+      "evidence": "adaptations/lua5.2/evidence.md"
+    },
+    "libldac": {
+      "patch": "adaptations/libldac/debian.patch",
+      "evidence": "adaptations/libldac/evidence.md"
     }
   },
   "build_world": {

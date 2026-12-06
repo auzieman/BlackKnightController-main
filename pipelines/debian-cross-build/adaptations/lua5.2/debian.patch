@@ -1,0 +1,19 @@
+--- a/debian/rules	2025-01-01 00:00:00.000000000 -0800
++++ b/debian/rules	2026-12-06 08:34:00.000000000 -0800
+@@ -1,5 +1,7 @@
+ #!/usr/bin/make -f
+ 
++include /usr/share/dpkg/buildtools.mk
++
+ ifeq (hurd,$(shell dpkg-architecture -qDEB_HOST_ARCH_OS))
+ 	MYLIBS=-lpthread
+ endif
+@@ -9,6 +11,8 @@
+ 
+ override_dh_auto_build:
+ 	$(MAKE) linux \
++	CC="$(CC)" \
++	CXX="$(CXX)" \
+ 	MYCFLAGS="$(CFLAGS)" \
+ 	MYLDFLAGS="$(LDFLAGS)" \
+ 	MYLIBS=$(MYLIBS)
