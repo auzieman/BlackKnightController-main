@@ -929,6 +929,10 @@
     "openal-soft": {
       "patch": "adaptations/openal-soft/debian.patch",
       "evidence": "adaptations/openal-soft/evidence.md"
+    },
+    "glibmm2.4": {
+      "patch": "adaptations/glibmm2.4/debian.patch",
+      "evidence": "adaptations/glibmm2.4/evidence.md"
     }
   },
   "build_world": {

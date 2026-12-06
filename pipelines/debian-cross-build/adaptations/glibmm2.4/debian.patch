@@ -1,0 +1,11 @@
+--- a/debian/control	2025-01-01 00:00:00.000000000 -0800
++++ b/debian/control	2026-12-06 06:42:00.000000000 -0800
+@@ -11,7 +11,7 @@
+                xsltproc,
+                libglib2.0-dev (>= 2.61.2),
+                libsigc++-2.0-dev (>= 2.9.1),
+-               libxml-parser-perl <!nodoc>,
++               libxml-parser-perl:native,
+                meson (>= 0.54.0),
+                pkgconf,
+                mm-common (>= 0.9.10)
