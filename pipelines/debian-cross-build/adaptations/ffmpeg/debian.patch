@@ -1,5 +1,5 @@
---- a/debian/control	2026-06-22 09:08:37.000000000 -0700
-+++ b/debian/control	2026-12-06 06:42:00.000000000 -0800
+--- a/debian/control	2026-06-22 08:58:27.000000000 -0700
++++ b/debian/control	2026-12-06 13:34:42.443008919 -0800
 @@ -14,13 +14,13 @@
  Vcs-Browser: https://salsa.debian.org/multimedia-team/ffmpeg
  Build-Depends-Indep:
@@ -36,8 +36,16 @@
  # autodetected zlib
   zlib1g-dev
  
+@@ -228,6 +226,7 @@
+ Package: ffmpeg-doc
+ Section: doc
+ Architecture: all
++Build-Profiles: <!nodoc>
+ Multi-Arch: foreign
+ Depends:
+  libjs-jquery,
 --- a/debian/rules	2026-06-22 08:58:27.000000000 -0700
-+++ b/debian/rules	2026-12-05 11:54:17.416439993 -0800
++++ b/debian/rules	2026-12-06 13:34:54.238742857 -0800
 @@ -53,7 +53,6 @@
  	--enable-libopenjpeg \
  	--enable-libopenmpt \
@@ -46,3 +54,35 @@
  	--enable-libshine \
  	--enable-libsnappy \
  	--enable-libsoxr \
+@@ -279,6 +278,9 @@
+ 
+ # Create doxygen documentation:
+ override_dh_auto_build-indep:
++ifneq (,$(filter nodoc,$(DEB_BUILD_OPTIONS) $(DEB_BUILD_PROFILES)))
++	: nodoc - ffmpeg-doc is not built
++else
+ 	dh_auto_build -i --sourcedirectory=debian/standard -- apidoc documentation
+ 	# Create the minified CSS files.
+ 	#  Due to https://github.com/nodejs/node/issues/14752 where nodejs will
+@@ -286,6 +288,7 @@
+ 	#  create a temporary pipe so this doesn't break the rest of the build.
+ 	#  See: #895154
+ 	(lessc debian/missing-sources/ffmpeg-web/src/less/style.less | cleancss > debian/standard/doc/style.min.css) 2>&1 | cat >&2
++endif
+ 
+ override_dh_auto_build-arch: $(patsubst %,build_%,$(FLAVORS))
+ 
+@@ -327,9 +330,13 @@
+ endif
+ 
+ override_dh_auto_install-indep:
++ifneq (,$(filter nodoc,$(DEB_BUILD_OPTIONS) $(DEB_BUILD_PROFILES)))
++	: nodoc - ffmpeg-doc is not built
++else
+ 	$(MAKE) -C debian/standard DESTDIR=$(CURDIR)/debian/tmp install-doc install-examples
+ 	# Create index.html page for the FFmpeg manual
+ 	cd debian/tmp/usr/share/doc/ffmpeg && tree -H '.' -L 1 -P '*.html' --noreport --charset utf-8 -T 'FFmpeg Manual Index' -o index.html
++endif
+ 
+ override_dh_install:
+ ifeq ($(filter pkg.ffmpeg.noextra,$(DEB_BUILD_PROFILES)),)
