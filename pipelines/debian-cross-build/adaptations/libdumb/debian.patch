@@ -48,8 +48,18 @@
 - This package contains the header files and static library needed to
 - compile applications that use libaldmb1.
 --- a/debian/rules	2026-12-06 13:32:06.934276796 -0800
-+++ b/debian/rules	2026-12-06 13:32:13.978290426 -0800
-@@ -25,41 +25,29 @@
++++ b/debian/rules	2026-12-06 14:04:18.562664169 -0800
+@@ -12,6 +12,9 @@
+ # Compilation options
+ export CONFIG_FLAGS="--prefix=/usr"
+ 
++DPKG_EXPORT_BUILDTOOLS = 1
++include /usr/share/dpkg/buildtools.mk
++
+ %:
+ 	dh $@ --parallel
+ 
+@@ -25,41 +28,29 @@
  override_dh_auto_build:
  	echo 'include make/unix.inc' > make/config.txt
  	echo 'ALL_TARGETS := core core-examples core-headers' >> make/config.txt
