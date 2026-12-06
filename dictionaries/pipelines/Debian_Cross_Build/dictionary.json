@@ -966,6 +966,22 @@
     "crispy-doom": {
       "patch": "adaptations/crispy-doom/debian.patch",
       "evidence": "adaptations/crispy-doom/evidence.md"
+    },
+    "fluidsynth": {
+      "patch": "adaptations/fluidsynth/debian.patch",
+      "evidence": "adaptations/fluidsynth/evidence.md"
+    },
+    "hatari": {
+      "patch": "adaptations/hatari/debian.patch",
+      "evidence": "adaptations/hatari/evidence.md"
+    },
+    "scummvm": {
+      "patch": "adaptations/scummvm/debian.patch",
+      "evidence": "adaptations/scummvm/evidence.md"
+    },
+    "libdumb": {
+      "patch": "adaptations/libdumb/debian.patch",
+      "evidence": "adaptations/libdumb/evidence.md"
     }
   },
   "build_world": {

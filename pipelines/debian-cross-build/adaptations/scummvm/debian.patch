@@ -1,0 +1,20 @@
+--- a/debian/control	2026-12-06 13:32:06.934276796 -0800
++++ b/debian/control	2026-12-06 13:32:06.934276796 -0800
+@@ -31,7 +31,6 @@
+               ,libsdl2-dev | libsdl1.2-dev
+               ,libsdl2-net-dev | libsdl-net1.2-dev
+               ,libsonivox-dev
+-              ,libspeechd-dev
+               ,libtheora-dev
+               ,libvorbis-dev
+               ,libvpx-dev
+--- a/debian/rules	2026-12-06 13:32:06.934276796 -0800
++++ b/debian/rules	2026-12-06 13:32:06.934276796 -0800
+@@ -44,6 +44,7 @@
+             --enable-release \
+             --enable-verbose-build \
+             --enable-opl2lpt \
++            --disable-tts \
+             --prefix=/usr $(OPTARGS) \
+             --disable-gold \
+             --enable-engine=monkey4

@@ -1,0 +1,28 @@
+--- a/debian/control	2026-12-06 13:32:06.934276796 -0800
++++ b/debian/control	2026-12-06 13:32:21.870305544 -0800
+@@ -17,7 +17,6 @@
+  libglib2.0-dev,
+  libinstpatch-dev (>= 1.1.0),
+  libjack-dev | libjack-jackd2-dev,
+- libpipewire-0.3-dev [linux-any],
+  libpulse-dev,
+  libreadline-dev,
+  libsdl2-dev,
+@@ -80,7 +79,6 @@
+  libdbus-1-dev [linux-any],
+  libinstpatch-dev (>= 1.1.0),
+  libjack-dev | libjack-jackd2-dev,
+- libpipewire-0.3-dev [linux-any],
+  libpulse-dev,
+  libreadline-dev,
+  libsdl2-dev,
+--- a/debian/rules	2026-12-06 13:32:06.934276796 -0800
++++ b/debian/rules	2026-12-06 13:32:06.934276796 -0800
+@@ -25,6 +25,7 @@
+ 		-DDEFAULT_SOUNDFONT=/usr/share/sounds/sf3/default-GM.sf3 \
+ 		-Denable-ladspa=on \
+ 		-Denable-sdl2=on \
++		-Denable-pipewire=off \
+ 		$(EXTRA_CONFIGURE_ARGS)
+ 
+ override_dh_install:
