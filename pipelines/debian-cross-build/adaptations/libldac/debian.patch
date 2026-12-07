@@ -10,3 +10,32 @@
  
  ifeq ($(DEB_HOST_ARCH),armel)
  export DEB_CPPFLAGS_MAINT_APPEND = -D_32BIT_FIXED_POINT
+--- /dev/null
++++ b/debian/patches/series
+@@ -0,0 +1 @@
++tabor-big-endian.patch
+--- /dev/null
++++ b/debian/patches/tabor-big-endian.patch
+@@ -0,0 +1,22 @@
++--- a/src/ldacBT_internal.c
+++++ b/src/ldacBT_internal.c
++@@ -236,7 +236,7 @@
++         else if( fmt == LDACBT_SMPL_FMT_S24 ){
++             char *p_pcm_8 = (char *)pbuff;
++             char *p_lch_8 = (char *)ap_pcm[0];
++             char *p_rch_8 = (char *)ap_pcm[1];
++-#if __BYTE_ORDER == __LITTLE_ENDIAN
+++#if __BYTE_ORDER == __LITTLE_ENDIAN || __BYTE_ORDER == __BIG_ENDIAN
++             for (i = 0; i < nsmpl; i++) {
++                 *p_lch_8++ = p_pcm_8[0];
++                 *p_lch_8++ = p_pcm_8[1];
++@@ -255,7 +255,7 @@
++         else if ( fmt == LDACBT_SMPL_FMT_S32 ){
++             char *p_pcm_8 = (char *)pbuff;
++             char *p_lch_8 = (char *)ap_pcm[0];
++             char *p_rch_8 = (char *)ap_pcm[1];
++-#if __BYTE_ORDER == __LITTLE_ENDIAN
+++#if __BYTE_ORDER == __LITTLE_ENDIAN || __BYTE_ORDER == __BIG_ENDIAN
++             for (i = 0; i < nsmpl; i++) {
++                 *p_lch_8++ = p_pcm_8[0]; *p_lch_8++ = p_pcm_8[1]; *p_lch_8++ = p_pcm_8[2]; *p_lch_8++ = p_pcm_8[3];
++                 p_pcm_8+=4;

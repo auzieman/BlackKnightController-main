@@ -1,0 +1,21 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,9 +2,17 @@
+ 
+ export DEB_BUILD_MAINT_OPTIONS=hardening=+all
+ 
++include /usr/share/dpkg/architecture.mk
++include /usr/share/dpkg/buildtools.mk
++
+ SCONS_BUILD_FLAGS = --libdir=/usr/lib/$(DEB_HOST_MULTIARCH) \
+-                    --enable-tests \
++                    --host=$(DEB_HOST_GNU_TYPE) \
+                     --disable-libunwind
++
++ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
++SCONS_BUILD_FLAGS += --enable-tests
++endif
++
+ 
+ ifneq (,$(filter sparc64,$(DEB_HOST_ARCH)))
+ SCONS_BUILD_FLAGS += --disable-openfec

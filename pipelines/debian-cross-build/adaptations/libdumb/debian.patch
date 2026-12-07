@@ -67,13 +67,15 @@
  	echo 'PREFIX := /usr' >> make/config.txt
  	mkdir -p obj/unix/release/
  	mkdir -p lib/unix/
- 	$(MAKE) lib/unix/libdumb.a
+-	$(MAKE) lib/unix/libdumb.a
 -	$(MAKE) lib/unix/libaldmb.a
++	$(MAKE) CC=$(CC) AR=$(AR) lib/unix/libdumb.a
  	cp lib/unix/libdumb.a .
 -	cp lib/unix/libaldmb.a .
  	$(MAKE) clean
- 	$(MAKE) lib/unix/libdumb.a CFLAGS_EXTRA=-fPIC
+-	$(MAKE) lib/unix/libdumb.a CFLAGS_EXTRA=-fPIC
 -	$(MAKE) lib/unix/libaldmb.a CFLAGS_EXTRA=-fPIC
++	$(MAKE) CC=$(CC) AR=$(AR) lib/unix/libdumb.a CFLAGS_EXTRA=-fPIC
  	$(CC) $(CFLAGS) $(LDFLAGS) -Wl,-soname,libdumb.so.1 -shared `sed -ne '/^CORE_MODULES :=/,/c$$/p' < Makefile | sed -e 's,\\\\,,' -e 's,.*/\\(.*\\)\\.c,obj/unix/release/\\1.o,' | tail -n +2` -o libdumb.so.1.0.0 -lm -lc
  	ln -s libdumb.so.1.0.0 libdumb.so
 -	$(CC) $(CFLAGS) $(LDFLAGS) -Wl,-soname,libaldmb.so.1 -shared `sed -ne '/^ALLEGRO_MODULES :=/,/c$$/p' < Makefile | sed -e 's,\\\\,,' -e 's,.*/\\(.*\\)\\.c,obj/unix/release/\\1.o,' | tail -n +2` -o libaldmb.so.1.0.0 -L. -ldumb `allegro-config --libs` -lm -lc
