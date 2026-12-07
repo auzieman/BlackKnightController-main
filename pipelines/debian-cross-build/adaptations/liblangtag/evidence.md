@@ -1,0 +1,1 @@
+- 2026-12-07 (t-apps-net): configure AC_TRY_RUN for va_copy() fails when cross-compiling. Passed ac_cv_va_copy=C99 to dh_auto_configure.

@@ -1,0 +1,1 @@
+- 2026-12-07 (t-demo-suite): GCC 14 with -D_TIME_BITS=64 fails on champlain-network-tile-source.c:998 (gmtime(&GTimeVal.tv_sec) -Wincompatible-pointer-types). Added DEB_CFLAGS_MAINT_APPEND = -Wno-error=incompatible-pointer-types.

@@ -1,0 +1,1 @@
+- 2026-12-07 (t-demo-suite): configure invoked build-arch pkg-config instead of powerpc-linux-gnuspe-pkg-config, missing gobject-2.0/glib-2.0/gio-2.0/libxml-2.0. Exported PKG_CONFIG = $(DEB_HOST_GNU_TYPE)-pkg-config via architecture.mk.

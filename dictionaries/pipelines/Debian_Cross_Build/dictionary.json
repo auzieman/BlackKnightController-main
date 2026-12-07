@@ -987,6 +987,22 @@
     "boost1.83": {
       "patch": "adaptations/boost1.83/debian.patch",
       "evidence": "adaptations/boost1.83/evidence.md"
+    },
+    "roc-toolkit": {
+      "patch": "adaptations/roc-toolkit/debian.patch",
+      "evidence": "adaptations/roc-toolkit/evidence.md"
+    },
+    "libchamplain": {
+      "patch": "adaptations/libchamplain/debian.patch",
+      "evidence": "adaptations/libchamplain/evidence.md"
+    },
+    "libgsf": {
+      "patch": "adaptations/libgsf/debian.patch",
+      "evidence": "adaptations/libgsf/evidence.md"
+    },
+    "liblangtag": {
+      "patch": "adaptations/liblangtag/debian.patch",
+      "evidence": "adaptations/liblangtag/evidence.md"
     }
   },
   "build_world": {
