@@ -573,7 +573,9 @@
         "dosbox",
         "hatari",
         "supertux",
-        "pygobject"
+        "pygobject",
+        "ioquake3",
+        "openarena"
       ],
       "heavy_decisions": {},
       "chain": true,
