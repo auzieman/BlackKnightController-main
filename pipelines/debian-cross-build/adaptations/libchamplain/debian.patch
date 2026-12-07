@@ -1,0 +1,10 @@
+--- a/debian/rules
++++ b/debian/rules
+@@ -1,6 +1,7 @@
+ #!/usr/bin/make -f
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
++export DEB_CFLAGS_MAINT_APPEND = -Wno-error=incompatible-pointer-types
+ export DEB_LDFLAGS_MAINT_APPEND = -Wl,-O1 -Wl,-z,defs
+ export DPKG_GENSYMBOLS_CHECK_LEVEL = 4
+ 
