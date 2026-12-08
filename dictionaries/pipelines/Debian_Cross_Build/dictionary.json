@@ -599,12 +599,13 @@
     },
     "t-graphics": {
       "targets": [
+        "libwebm",
         "gimp"
       ],
       "heavy_decisions": {},
       "chain": true,
       "sync_targets": {},
-      "why": "image editing for the A1222 after t-media-core (user priority 2026-12-05). Not yet triggered: run closure-check first (gegl/babl/libmypaint/poppler tail)."
+      "why": "image editing for the A1222 after t-media-core (user priority 2026-12-05). Not yet triggered: run closure-check first (gegl/babl/libmypaint/poppler tail). 2026-12-08: libwebm named (libaom3:powerpcspe Depends libwebm1, never planned; libheif dep-waited on it); gexiv2 adapted (python3-gi:native). Fortran tail (lapack -> suitesparse -> gegl, cfitsio) built natively in the QEMU root (native-fortran-20261208-001), fed as known_good."
     }
   },
   "build_user": "owner",
@@ -1064,6 +1065,10 @@
     "poppler": {
       "patch": "adaptations/poppler/debian.patch",
       "evidence": "adaptations/poppler/evidence.md"
+    },
+    "gexiv2": {
+      "patch": "adaptations/gexiv2/debian.patch",
+      "evidence": "adaptations/gexiv2/evidence.md"
     }
   },
   "build_world": {

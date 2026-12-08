@@ -1,0 +1,12 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2024-06-28 13:18:21.000000000 -0700
++++ b/debian/control	2026-12-08 12:31:34.148565886 -0800
+@@ -11,7 +11,7 @@
+                libglib2.0-dev,
+                libglib2.0-doc,
+                meson,
+-               python3-gi,
++               python3-gi:native,
+                valac
+ Rules-Requires-Root: no
+ Standards-Version: 4.6.2
