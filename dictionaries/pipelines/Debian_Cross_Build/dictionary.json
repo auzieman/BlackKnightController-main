@@ -1016,6 +1016,22 @@
     "openarena": {
       "patch": "adaptations/openarena/debian.patch",
       "evidence": "adaptations/openarena/evidence.md"
+    },
+    "babl": {
+      "patch": "adaptations/babl/debian.patch",
+      "evidence": "adaptations/babl/evidence.md"
+    },
+    "lensfun": {
+      "patch": "adaptations/lensfun/debian.patch",
+      "evidence": "adaptations/lensfun/evidence.md"
+    },
+    "libde265": {
+      "patch": "adaptations/libde265/debian.patch",
+      "evidence": "adaptations/libde265/evidence.md"
+    },
+    "imath": {
+      "patch": "adaptations/imath/debian.patch",
+      "evidence": "adaptations/imath/evidence.md"
     }
   },
   "build_world": {

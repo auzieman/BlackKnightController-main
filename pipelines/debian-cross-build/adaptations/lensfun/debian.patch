@@ -1,0 +1,12 @@
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules	2023-08-11 22:52:48.000000000 -0700
++++ b/debian/rules	2026-12-07 20:44:56.129838999 -0800
+@@ -15,7 +15,7 @@
+ 	dh $@ --with=python3
+ 
+ override_dh_auto_configure:
+-	dh_auto_configure -- -DBUILD_DOC=ON -DCMAKE_INSTALL_DOCDIR="/usr/share/doc/liblensfun-doc/html" -DBUILD_TESTS=ON $(EXTRA_CMAKE_ARGS)
++	dh_auto_configure -- -DBUILD_DOC=$(if $(filter nodoc,$(DEB_BUILD_OPTIONS)),OFF,ON) -DCMAKE_INSTALL_DOCDIR="/usr/share/doc/liblensfun-doc/html" -DBUILD_TESTS=$(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),OFF,ON) $(EXTRA_CMAKE_ARGS)
+ 
+ execute_before_dh_auto_clean:
+ 	find -name "*.pyc" -exec rm -f '{}' \;

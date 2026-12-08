@@ -1,0 +1,11 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2023-11-20 23:45:01.000000000 -0800
++++ b/debian/control	2026-12-07 20:44:56.149838934 -0800
+@@ -7,7 +7,6 @@
+  Joachim Bauch <bauch@struktur.de>
+ Build-Depends:
+  debhelper-compat (= 13),
+- qtbase5-dev | libqt4-dev,
+  libsdl2-dev,
+  libswscale-dev,
+  libx11-dev,

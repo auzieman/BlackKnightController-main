@@ -1,0 +1,72 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2024-10-24 11:30:08.000000000 -0700
++++ b/debian/control	2026-12-07 20:44:56.181838828 -0800
+@@ -6,13 +6,9 @@
+ Build-Depends:
+  cmake,
+  debhelper-compat (= 13),
+- dh-python,
+  doxygen,
+- libboost-python-dev,
+  pkgconf,
+  python3-breathe <!nodoc>,
+- python3-dev:native, libpython3-dev,
+- python3-numpy:native,
+  python3-sphinx <!nodoc>,
+  python3-sphinx-press-theme <!nodoc>
+ Standards-Version: 4.7.0
+@@ -92,25 +88,3 @@
+  matrix arrays.
+  .
+  This package provides the official documentation for Imath.
+-
+-Package: python3-imath
+-Section: python
+-Architecture: any
+-Multi-Arch: same
+-Depends:
+- ${misc:Depends},
+- ${python3:Depends},
+- ${shlibs:Depends}
+-Provides:
+- ${python3:Provides}
+-Description: Utility libraries from ASF used by OpenEXR - Python bindings
+- Imath is a basic, light-weight, and efficient C++ representation of
+- 2D and 3D vectors and matrices and other simple but useful
+- mathematical objects, functions, and data types common in computer
+- graphics applications, including the “half” 16-bit floating-point type.
+- .
+- Imath also includes optional Python bindings for all types and
+- functions, including optimized implementations of vector and
+- matrix arrays.
+- .
+- This package provides Python bindings to the Imath library.
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules	2024-02-19 11:27:06.000000000 -0800
++++ b/debian/rules	2026-12-07 20:44:56.181838828 -0800
+@@ -6,7 +6,7 @@
+ INSTDIR = debian/tmp
+ 
+ %:
+-	dh $@ -Bbuild -Scmake --with python3
++	dh $@ -Bbuild -Scmake
+ 
+ ifeq "" "$(filter %-doc,$(shell dh_listpackages))"
+   WEBSITE = OFF
+@@ -18,7 +18,7 @@
+ 	dh_auto_configure -- \
+ 		-DBUILD_WEBSITE=$(WEBSITE) \
+ 		-DCMAKE_BUILD_RPATH_USE_ORIGIN=ON \
+-		-DPYTHON=ON
++		-DPYTHON=OFF
+ 
+ override_dh_auto_build-indep:
+ 	dh_auto_build -- website
+@@ -29,7 +29,6 @@
+ override_dh_auto_test:
+ 
+ override_dh_install-arch:
+-	dh_numpy3 --package=python3-imath
+ 	dh_install
+ 
+ override_dh_install-indep:

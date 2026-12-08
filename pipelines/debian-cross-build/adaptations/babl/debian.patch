@@ -1,0 +1,13 @@
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules	2025-05-29 05:23:23.000000000 -0700
++++ b/debian/rules	2026-12-07 20:44:56.113839052 -0800
+@@ -16,7 +16,8 @@
+ 		$(sse_flags) \
+ 		-Dauto_features=enabled \
+ 		-Denable-sse4_1=false \
+-		-Denable-f16c=false
++		-Denable-f16c=false \
++		-Denable-gir=true
+ 
+ override_dh_makeshlibs:
+ 	dh_makeshlibs -X/usr/lib/$(DEB_HOST_MULTIARCH)/babl-0.1/ -- -c4
