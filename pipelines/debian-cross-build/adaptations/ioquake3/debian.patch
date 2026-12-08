@@ -1,6 +1,6 @@
 --- a/debian/patches/series
 +++ b/debian/patches/series
-@@ -27,3 +27,4 @@
+@@ -6,3 +6,4 @@
  debian/ui-reinstate-minimal-code-to-determine-whether-this-.patch
  debian/Request-confirmation-if-a-user-enables-auto-downloading.patch
  debian/Compile-successfully-against-libcurl-7.52.x.patch
@@ -11,7 +11,6 @@
 +--- a/code/qcommon/q_shared.h
 ++++ b/code/qcommon/q_shared.h
 +@@ -507,7 +507,7 @@
-+ 	} while(0)
 + #endif
 + */
 + 
