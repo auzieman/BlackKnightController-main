@@ -1,6 +1,6 @@
 --- a/debian/rules
 +++ b/debian/rules
-@@ -2,9 +2,17 @@
+@@ -2,9 +2,19 @@
  
  export DEB_BUILD_MAINT_OPTIONS=hardening=+all
  
@@ -14,6 +14,8 @@
 +
 +ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 +SCONS_BUILD_FLAGS += --enable-tests
++else
++export DH_OPTIONS += -Nroc-toolkit-tests
 +endif
 +
  
