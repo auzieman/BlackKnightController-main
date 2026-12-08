@@ -7,7 +7,7 @@
 +tabor-powerpcspe-no-fprs.patch
 --- /dev/null
 +++ b/debian/patches/tabor-powerpcspe-no-fprs.patch
-@@ -0,0 +1,22 @@
+@@ -0,0 +1,33 @@
 +--- a/code/qcommon/q_shared.h
 ++++ b/code/qcommon/q_shared.h
 +@@ -507,7 +507,7 @@
@@ -30,3 +30,14 @@
 + /*
 + ** float q_rsqrt( float number )
 + */
++--- a/code/renderergl1/tr_surface.c
+++++ b/code/renderergl1/tr_surface.c
++@@ -558,7 +558,7 @@
++ {
++ //    assert(count);
++         
++-#if idppc
+++#if idppc && !defined(__NO_FPRS__)
++     {
++         float half = 0.5;
++         float one  = 1.0;

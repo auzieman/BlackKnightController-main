@@ -1,3 +1,14 @@
+--- a/debian/control	2024-09-10 05:28:13.000000000 -0700
++++ b/debian/control	2026-12-07 16:44:15.982542989 -0800
+@@ -5,7 +5,7 @@
+ Uploaders: Andrej Shadura <andrewsh@debian.org>
+ Build-Depends:
+  debhelper-compat (= 13),
+- mini-soong
++ mini-soong:native
+ Standards-Version: 4.7.0
+ Homepage: https://android.googlesource.com/platform/external/libldac
+ Rules-Requires-Root: no
 --- a/debian/rules	2025-01-01 00:00:00.000000000 -0800
 +++ b/debian/rules	2026-12-06 08:34:00.000000000 -0800
 @@ -4,6 +4,9 @@

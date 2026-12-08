@@ -1,5 +1,6 @@
+diff -ruN a/debian/control b/debian/control
 --- a/debian/control	2025-03-25 06:04:56.000000000 -0700
-+++ b/debian/control	2026-12-06 14:23:53.847648333 -0800
++++ b/debian/control	2026-12-07 16:42:43.642897412 -0800
 @@ -7,12 +7,11 @@
   Giovanni Mascellani <gio@debian.org>,
   Anton Gladky <gladk@debian.org>
@@ -285,9 +286,10 @@
  Package: libboost-random1.83.0
  Homepage: http://www.boost.org/libs/random/
  Architecture: any
+diff -ruN a/debian/rules b/debian/rules
 --- a/debian/rules	2024-08-22 05:08:38.000000000 -0700
-+++ b/debian/rules	2026-12-06 14:23:40.787715888 -0800
-@@ -6,15 +6,15 @@
++++ b/debian/rules	2026-12-07 16:42:43.662897337 -0800
+@@ -6,8 +6,8 @@
  # context is conditionally compiled because it is not supported yet on several architectures
  # coroutine, and fiber depend on context, so they are also conditionally compiled
  boost_libs := atomic chrono container contract date-time exception filesystem	\
@@ -298,16 +300,16 @@
                serialization stacktrace system test thread timer \
                type-erasure wave json url
  
- # these are special cases, where /usr/lib name differs from Boost library name
- boost_lib_log := log log_setup
+@@ -16,7 +16,7 @@
  boost_lib_math := math_c99 math_c99f math_tr1 math_tr1f
  boost_lib_math_long_double := math_c99l math_tr1l
  boost_lib_serialization := serialization wserialization
 -ifeq ($(DEB_BUILD_ARCH), m68k)
 +ifneq (,$(filter $(DEB_HOST_ARCH), m68k powerpcspe))
  # See https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=962072
- 
-@@ -130,12 +130,17 @@
+ boost_lib_stacktrace := stacktrace_noop stacktrace_addr2line stacktrace_basic
+ else
+@@ -130,13 +130,18 @@
  		) \
  	)
  
@@ -328,6 +330,7 @@
 +ifneq (,$(filter $(DEB_HOST_ARCH), alpha arm armel armhf arm64 ppc64el hppa mips mipsel sh4 powerpc powerpcspe ppc64))
  BUILD_LONG_DOUBLE = no
  endif
+ 
 @@ -177,7 +182,7 @@
  JAM_DOC = $(b2) $(JOBS) -q -d2 --ignore-site-config --user-config=$(CURDIR)/user-config-doc.jam --enable-index
  
