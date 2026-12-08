@@ -307,7 +307,7 @@
 +ifneq (,$(filter $(DEB_HOST_ARCH), m68k powerpcspe))
  # See https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=962072
  
-@@ -130,13 +130,18 @@
+@@ -130,12 +130,17 @@
  		) \
  	)
  
