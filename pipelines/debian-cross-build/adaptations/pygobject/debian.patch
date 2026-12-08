@@ -1,6 +1,6 @@
 diff -ruN a/debian/control b/debian/control
 --- a/debian/control	2025-01-17 15:50:54.000000000 -0800
-+++ b/debian/control	2026-12-07 21:01:54.257459804 -0800
++++ b/debian/control	2026-12-07 21:41:19.350052845 -0800
 @@ -18,7 +18,7 @@
                 libglib2.0-dev (>= 2.64.0),
                 locales <!nocheck>,
@@ -10,3 +10,14 @@ diff -ruN a/debian/control b/debian/control
                 python3-cairo-dev (>= 1.16.0),
                 python3-flake8 <!nocheck>,
                 python3-pytest <!nocheck>,
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules	2025-01-17 15:50:54.000000000 -0800
++++ b/debian/rules	2026-12-07 21:41:33.917858161 -0800
+@@ -72,6 +72,7 @@
+ 			-- \
+ 			; \
+ 	done
++	if [ "$(DEB_BUILD_MULTIARCH)" != "$(DEB_HOST_MULTIARCH)" ]; then for f in debian/tmp/usr/lib/python3*/*-packages/gi/*-$(DEB_BUILD_MULTIARCH).so; do [ -e "$$f" ] && mv "$$f" "$${f%-$(DEB_BUILD_MULTIARCH).so}-$(DEB_HOST_MULTIARCH).so"; done; fi
+ 
+ override_dh_strip:
+ 	dh_strip --dbgsym-migration='python3-gi-dbg (<< 3.46.0-2~)'

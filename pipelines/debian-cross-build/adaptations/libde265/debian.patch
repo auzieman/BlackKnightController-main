@@ -1,6 +1,6 @@
 diff -ruN a/debian/control b/debian/control
 --- a/debian/control	2023-11-20 23:45:01.000000000 -0800
-+++ b/debian/control	2026-12-07 20:44:56.149838934 -0800
++++ b/debian/control	2026-12-07 21:41:19.330053114 -0800
 @@ -7,7 +7,6 @@
   Joachim Bauch <bauch@struktur.de>
  Build-Depends:
@@ -9,3 +9,16 @@ diff -ruN a/debian/control b/debian/control
   libsdl2-dev,
   libswscale-dev,
   libx11-dev,
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules	2023-10-16 05:15:37.000000000 -0700
++++ b/debian/rules	2026-12-07 21:41:19.330053114 -0800
+@@ -6,6 +6,9 @@
+ %:
+ 	dh $@
+ 
++override_dh_auto_configure:
++	dh_auto_configure -- --disable-sherlock265
++
+ 
+ override_dh_auto_test:
+ 	./debian/tests/test-decode
