@@ -600,12 +600,13 @@
     "t-graphics": {
       "targets": [
         "libwebm",
+        "qoi",
         "gimp"
       ],
       "heavy_decisions": {},
       "chain": true,
       "sync_targets": {},
-      "why": "image editing for the A1222 after t-media-core (user priority 2026-12-05). Not yet triggered: run closure-check first (gegl/babl/libmypaint/poppler tail). 2026-12-08: libwebm named (libaom3:powerpcspe Depends libwebm1, never planned; libheif dep-waited on it); gexiv2 adapted (python3-gi:native). Fortran tail (lapack -> suitesparse -> gegl, cfitsio) built natively in the QEMU root (native-fortran-20261208-001), fed as known_good."
+      "why": "image editing for the A1222 after t-media-core (user priority 2026-12-05). Not yet triggered: run closure-check first (gegl/babl/libmypaint/poppler tail). 2026-12-08: libwebm named (libaom3:powerpcspe Depends libwebm1, never planned; libheif dep-waited on it); gexiv2 adapted (python3-gi:native). Fortran tail (lapack -> suitesparse -> gegl, cfitsio) built natively in the QEMU root (native-fortran-20261208-001), fed as known_good. 2026-12-08 (cd4bf09c): gexiv2, libwebm, libheif built; gimp also needs libqoi-dev (qoi, debian-ports builds it) -> named."
     }
   },
   "build_user": "owner",
