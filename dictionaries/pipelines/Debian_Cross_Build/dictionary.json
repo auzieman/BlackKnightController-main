@@ -584,7 +584,7 @@
       "heavy_decisions": {},
       "chain": true,
       "sync_targets": {
-        "fluidsynth": "rebuild as 2.4.4+dfsg-1+deb13u3+tabor1 so libfluidsynth-dev's fluidsynth (= version) is not satisfied by Debian's amd64 binary (t-games 1cf9d170: dsda-doom/scummvm dep-wait)"
+        "fluidsynth": "rebuild as +tabor2: libfluidsynth-dev without the fluidsynth (CLI) dependency, which sbuild-cross-resolver could only meet with the amd64 binary and its amd64 SDL2 stack (dsda-doom/scummvm dep-wait; adaptations/fluidsynth/evidence.md)"
       },
       "why": "A1222 games after t-media-core publishes libsdl2 + openal-soft (user priority 2026-12-05). fs-uae also needs libmpeg2-4-dev (mpeg2dec). Trigger after t-media-core so the shared producers are not built twice. 2026-12-06: Doom for Freedoom 1/2 on the A1222: chocolate-doom + crispy-doom with producers libsdl2-mixer (fluidsynth dropped, adaptation) and libsdl2-net; trixie prboom-plus is only a transitional package to dsda-doom. 2026-12-06b: next games batch: dsda-doom (prboom-plus successor; replaces the hand-built prboom), scummvm, dosbox, hatari, supertux. 2026-12-06c: pygobject (python3-gi) for hatari's Python UI (hatari Depends python3-gi; not built for powerpcspe). 2026-12-08: dsda-doom adaptation (rdatawad built directly, no :native SDL stack); fluidsynth +tabor1 sync rebuild; yquake2 pinned via proof.older_sources (contrib). fluidsynth is listed in targets too: sync_targets only joins the target set for Uncle-Bob-derived lanes (probe.py), explicit lanes must list it (t-games 08bdd119 skipped it)."
     },
