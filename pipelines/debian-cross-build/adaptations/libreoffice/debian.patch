@@ -1,0 +1,93 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 14:05:59.923416700 -0800
++++ b/debian/control	2026-12-08 14:05:59.959416414 -0800
+@@ -204,30 +204,30 @@
+                     libgpgmepp-dev,
+                     libgtk-3-dev,
+                     libgtk-4-dev (>= 4.10),
+-                    libkf6config-dev,
+-                    libkf6coreaddons-dev,
+-                    libkf6i18n-dev,
+-                    libkf6kio-dev,
+-                    libkf6windowsystem-dev,
++                    libkf6config-dev [!powerpcspe],
++                    libkf6coreaddons-dev [!powerpcspe],
++                    libkf6i18n-dev [!powerpcspe],
++                    libkf6kio-dev [!powerpcspe],
++                    libkf6windowsystem-dev [!powerpcspe],
+                     libldap-dev,
+                     libmariadb-dev,
+                     libnumbertext-data (>= 1.0.11) <!nocheck>,
+                     libopenjp2-7-dev [alpha amd64 arm64 armel armhf hppa i386 ia64 kfreebsd-amd64 kfreebsd-i386 loong64 m68k mips mipsel mips64 mips64el powerpc powerpcspe ppc64 ppc64el riscv64 s390x sparc sparc64],
+                     libpq-dev,
+-                    libqt5x11extras5-dev,
++                    libqt5x11extras5-dev [!powerpcspe],
+                     libxcb1-dev,
+                     llvm [!alpha !hppa !ia64 !m68k !mips !mipsel !mips64 !mips64el !powerpc !powerpcspe !ppc64 !ppc64el !s390x !sparc !sparc64],
+                     locales <!nocheck> | locales-all <!nocheck>,
+                     poppler-data [!alpha !armel !armhf !hppa !i386 !ia64 !kfreebsd-amd64 !kfreebsd-i386 !loong64 !m68k !mips !mipsel !mips64 !mips64el !powerpc !powerpcspe !ppc64 !ppc64el !riscv64 !s390x !sparc !sparc64] <!nocheck>,
+                     pstoedit [!alpha !armel !armhf !hppa !i386 !ia64 !kfreebsd-amd64 !kfreebsd-i386 !loong64 !m68k !mips !mipsel !mips64 !mips64el !powerpc !powerpcspe !ppc64 !ppc64el !riscv64 !s390x !sparc !sparc64] <!nocheck>,
+                     python3-lxml [!alpha !armel !armhf !hppa !i386 !ia64 !kfreebsd-amd64 !kfreebsd-i386 !loong64 !m68k !mips !mipsel !mips64 !mips64el !powerpc !powerpcspe !ppc64 !ppc64el !riscv64 !s390x !sparc !sparc64] <!nocheck !nopython>,
+-                    qmake6 (>= 6.5.0),
+-                    qt5-qmake,
+-                    qt6-base-dev (>= 6.5.0),
+-                    qt6-base-dev-tools (>= 6.5.0),
+-                    qt6-multimedia-dev (>= 6.5.0),
+-                    qtbase5-dev,
+-                    qtbase5-dev-tools,
++                    qmake6 (>= 6.5.0) [!powerpcspe],
++                    qt5-qmake [!powerpcspe],
++                    qt6-base-dev (>= 6.5.0) [!powerpcspe],
++                    qt6-base-dev-tools (>= 6.5.0) [!powerpcspe],
++                    qt6-multimedia-dev (>= 6.5.0) [!powerpcspe],
++                    qtbase5-dev [!powerpcspe],
++                    qtbase5-dev-tools [!powerpcspe],
+                     xauth [!alpha !armel !armhf !hppa !i386 !ia64 !kfreebsd-amd64 !kfreebsd-i386 !loong64 !m68k !mips !mipsel !mips64 !mips64el !powerpc !powerpcspe !ppc64 !ppc64el !riscv64 !s390x !sparc !sparc64] <!nocheck>,
+                     xvfb [!alpha !armel !armhf !hppa !i386 !ia64 !kfreebsd-amd64 !kfreebsd-i386 !loong64 !m68k !mips !mipsel !mips64 !mips64el !powerpc !powerpcspe !ppc64 !ppc64el !riscv64 !s390x !sparc !sparc64] <!nocheck>
+ Build-Depends-Indep: ant [!armel !armhf !hppa !kfreebsd-amd64 !kfreebsd-i386 !mips64 !powerpcspe !ppc64el !s390x !sparc] <!nojava>,
+@@ -5488,7 +5488,7 @@
+  You need to enable it manually by export SAL_USE_VCLPLUGIN=gtk4.
+ 
+ Package: libreoffice-kf6
+-Architecture: alpha amd64 arm64 armel armhf hppa i386 ia64 kfreebsd-amd64 kfreebsd-i386 loong64 m68k mips mipsel mips64 mips64el powerpc powerpcspe ppc64 ppc64el riscv64 s390x sparc sparc64
++Architecture: alpha amd64 arm64 armel armhf hppa i386 ia64 kfreebsd-amd64 kfreebsd-i386 loong64 m68k mips mipsel mips64 mips64el powerpc ppc64 ppc64el riscv64 s390x sparc sparc64
+ Depends: libreoffice-core (= ${binary:Version}),
+          ${kf6-qt6-depends},
+          ${misc:Depends},
+@@ -5504,7 +5504,7 @@
+  Picker when running under Plasma.
+ 
+ Package: libreoffice-qt5
+-Architecture: alpha amd64 arm64 armel armhf hppa i386 ia64 kfreebsd-amd64 kfreebsd-i386 loong64 m68k mips mipsel mips64 mips64el powerpc powerpcspe ppc64 ppc64el riscv64 s390x sparc sparc64
++Architecture: alpha amd64 arm64 armel armhf hppa i386 ia64 kfreebsd-amd64 kfreebsd-i386 loong64 m68k mips mipsel mips64 mips64el powerpc ppc64 ppc64el riscv64 s390x sparc sparc64
+ Depends: libreoffice-core (= ${binary:Version}),
+          ${misc:Depends},
+          ${shlibs:Depends}
+@@ -5521,7 +5521,7 @@
+  not using Plasma.
+ 
+ Package: libreoffice-qt6
+-Architecture: alpha amd64 arm64 armel armhf hppa i386 ia64 kfreebsd-amd64 kfreebsd-i386 loong64 m68k mips mipsel mips64 mips64el powerpc powerpcspe ppc64 ppc64el riscv64 s390x sparc sparc64
++Architecture: alpha amd64 arm64 armel armhf hppa i386 ia64 kfreebsd-amd64 kfreebsd-i386 loong64 m68k mips mipsel mips64 mips64el powerpc ppc64 ppc64el riscv64 s390x sparc sparc64
+ Depends: libreoffice-core (= ${binary:Version}),
+          ${misc:Depends},
+          ${shlibs:Depends}
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules	2026-12-08 14:05:59.923416700 -0800
++++ b/debian/rules	2026-12-08 14:05:59.959416414 -0800
+@@ -216,6 +216,15 @@
+ ENABLE_QT6_MULTIMEDIA=y
+ ENABLE_KF6=y
+ endif
++# Tabor powerpcspe: the GTK VCL plugin only, as Uncle Bob (Debian 8 SPE) shipped libreoffice-gtk; the Qt5/Qt6/KF6
++# plugins wait for the Qt ports (debian-ports powerpc builds libreoffice-qt6/-kf6: port debt, not a drop).
++ifeq "$(DEB_HOST_ARCH)" "powerpcspe"
++ENABLE_QT5=n
++ENABLE_QT6=n
++ENABLE_QT6_MULTIMEDIA=n
++ENABLE_KF6=n
++BUILD_PLASMA=n
++endif
+ # go sure. if we want plasma, we want kfX, too and if we want that
+ # one we want qtX, too.
+ ifeq "$(BUILD_PLASMA)" "y"

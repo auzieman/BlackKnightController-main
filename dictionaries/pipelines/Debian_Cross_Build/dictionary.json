@@ -1070,6 +1070,10 @@
     "gexiv2": {
       "patch": "adaptations/gexiv2/debian.patch",
       "evidence": "adaptations/gexiv2/evidence.md"
+    },
+    "libreoffice": {
+      "patch": "adaptations/libreoffice/debian.patch",
+      "evidence": "adaptations/libreoffice/evidence.md"
     }
   },
   "build_world": {
