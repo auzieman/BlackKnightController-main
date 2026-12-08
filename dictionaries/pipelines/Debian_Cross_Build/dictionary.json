@@ -578,7 +578,8 @@
         "supertux",
         "pygobject",
         "ioquake3",
-        "openarena"
+        "openarena",
+        "yquake2"
       ],
       "heavy_decisions": {},
       "chain": true,
