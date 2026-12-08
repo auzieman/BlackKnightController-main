@@ -1,5 +1,6 @@
+diff -ruN a/debian/control b/debian/control
 --- a/debian/control	2025-06-27 03:11:13.000000000 -0700
-+++ b/debian/control	2026-12-06 13:38:23.102763999 -0800
++++ b/debian/control	2026-12-08 06:44:06.237740795 -0800
 @@ -6,105 +6,33 @@
             Sjoerd Simons <sjoerd@debian.org>,
             Marc Leeman <marc.leeman@gmail.com>,
@@ -197,7 +198,7 @@
  Package: libgstreamer-plugins-bad1.0-0
  Architecture: any
  Multi-Arch: same
-@@ -251,33 +123,11 @@
+@@ -251,33 +122,11 @@
   This package contains shared GStreamer libraries from the "bad" set. The API
   is not guaranteed to be stable.
  
@@ -232,7 +233,7 @@
           libgstreamer-plugins-bad1.0-0 (= ${binary:Version}),
           libgstreamer-plugins-base1.0-dev,
           libgstreamer1.0-dev,
-@@ -299,25 +149,3 @@
+@@ -299,25 +148,3 @@
   .
   This package contains development files for GStreamer libraries from the
   "bad" set. The API is not guaranteed to be stable.
@@ -258,8 +259,9 @@
 - This package contains introspection data for the GStreamer libraries from
 - the "bad" set. It can be used by packages using the GIRepository format to
 - generate dynamic bindings.
+diff -ruN a/debian/gstreamer1.0-plugins-bad.install b/debian/gstreamer1.0-plugins-bad.install
 --- a/debian/gstreamer1.0-plugins-bad.install	2025-06-27 00:22:19.000000000 -0700
-+++ b/debian/gstreamer1.0-plugins-bad.install	2026-12-06 13:37:38.959502050 -0800
++++ b/debian/gstreamer1.0-plugins-bad.install	2026-12-08 06:44:06.237740795 -0800
 @@ -1,129 +1,2 @@
 -usr/lib/*/gstreamer-1.0/libgstaccurip.so
 -usr/lib/*/gstreamer-1.0/libgstadpcmdec.so
@@ -391,8 +393,9 @@
 +usr/lib/*/gstreamer-1.0/libgst*.so
  usr/share/gstreamer-1.0/presets/
 -usr/share/locale
+diff -ruN a/debian/libgstreamer-plugins-bad1.0-0.install b/debian/libgstreamer-plugins-bad1.0-0.install
 --- a/debian/libgstreamer-plugins-bad1.0-0.install	2025-06-27 00:22:19.000000000 -0700
-+++ b/debian/libgstreamer-plugins-bad1.0-0.install	2026-12-06 13:37:38.959502050 -0800
++++ b/debian/libgstreamer-plugins-bad1.0-0.install	2026-12-08 06:44:06.237740795 -0800
 @@ -1,19 +1 @@
 -usr/lib/*/libgstadaptivedemux-1.0.so.*
 -usr/lib/*/libgstbadaudio-1.0.so.*
@@ -414,8 +417,9 @@
 -usr/lib/*/libgstmse-1.0.so.*
 -usr/share/gstreamer-1.0/encoding-profiles
 +usr/lib/*/libgst*.so.*
+diff -ruN a/debian/libgstreamer-plugins-bad1.0-dev.install b/debian/libgstreamer-plugins-bad1.0-dev.install
 --- a/debian/libgstreamer-plugins-bad1.0-dev.install	2025-06-27 00:22:19.000000000 -0700
-+++ b/debian/libgstreamer-plugins-bad1.0-dev.install	2026-12-06 13:37:38.959502050 -0800
++++ b/debian/libgstreamer-plugins-bad1.0-dev.install	2026-12-08 06:44:06.237740795 -0800
 @@ -1,4 +1,3 @@
 -usr/include
 -usr/lib/*/*.so
@@ -424,8 +428,9 @@
 +usr/include/gstreamer-1.0/gst/
 +usr/lib/*/libgst*.so
 +usr/lib/*/pkgconfig/*.pc
+diff -ruN a/debian/rules b/debian/rules
 --- a/debian/rules	2025-06-27 03:11:13.000000000 -0700
-+++ b/debian/rules	2026-12-06 13:38:23.102763999 -0800
++++ b/debian/rules	2026-12-08 06:44:06.237740795 -0800
 @@ -29,7 +29,7 @@
  endif
  
@@ -435,7 +440,7 @@
  # Not available in Debian yet
  conf_flags += -Dfaac=disabled -Dgs=disabled -Diqa=disabled -Disac=disabled -Dmagicleap=disabled
  conf_flags += -Dmicrodns=disabled -Dopensles=disabled -Dsvthevcenc=disabled -Dtinyalsa=disabled
-@@ -108,56 +108,9 @@
+@@ -108,58 +108,14 @@
  
  override_dh_makeshlibs:
  	dh_makeshlibs -plibgstreamer-plugins-bad1.0-0 -X "/usr/lib/$(DEB_HOST_MULTIARCH)/gstreamer-1.0" -V 'libgstreamer-plugins-bad1.0-0 (>= $(gst_version))' -- -c4
@@ -493,3 +498,8 @@
  	mkdir -p $(CURDIR)/fake-home
  	HOME=$(CURDIR)/fake-home \
  	LD_LIBRARY_PATH=debian/libgstreamer-plugins-bad1.0-0/usr/lib/$(DEB_HOST_MULTIARCH):debian/libgstreamer-opencv1.0-0/usr/lib/$(DEB_HOST_MULTIARCH):$(LD_LIBRARY_PATH) \
+ 	    dh_gstscancodecs
+ 	rm -rf $(CURDIR)/fake-home
++
++override_dh_missing:
++	dh_missing --list-missing
