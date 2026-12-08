@@ -1,22 +1,24 @@
---- a/debian/changelog
-+++ b/debian/changelog
-@@ -1,3 +1,14 @@
-+fluidsynth (2.4.4+dfsg-1+deb13u3+tabor1) trixie; urgency=medium
+--- a/debian/changelog	2026-08-30 10:13:05.000000000 -0700
++++ b/debian/changelog	2026-12-08 08:41:25.848046478 -0800
+@@ -1,3 +1,16 @@
++fluidsynth (2.4.4+dfsg-1+deb13u3+tabor2) trixie; urgency=medium
 +
-+  * Tabor cross build (powerpcspe): local version so libfluidsynth-dev's
-+    "fluidsynth (= ${binary:Version})" cannot be satisfied by Debian's amd64
-+    fluidsynth (Multi-Arch: foreign, identical version). That amd64 binary pulled
-+    the amd64 SDL2/pulse/gbm stack into cross build-deps, which cannot co-install
-+    with the SPE builds (dsda-doom, scummvm dep-wait in t-games 1cf9d170).
++  * Tabor cross build (powerpcspe): libfluidsynth-dev no longer depends on
++    the fluidsynth binary; the CLI is installed outside the FluidSynthTargets
++    export (debian/patches/tabor-no-export-cli.patch) so the CMake config does
++    not need /usr/bin/fluidsynth. sbuild-cross-resolver drops foreign-arch
++    Multi-Arch: foreign packages, so the dependency could only be met by the
++    amd64 fluidsynth, which pulls amd64 SDL2/pulse/gbm that cannot co-install
++    with the SPE builds (dsda-doom, scummvm dep-wait in t-games).
 +  * Drop PipeWire (see adaptations/fluidsynth/evidence.md).
 +
-+ -- Tabor lanes <lanes@tabor.invalid>  Tue, 08 Dec 2026 07:45:00 -0800
++ -- Tabor lanes <lanes@tabor.invalid>  Tue, 08 Dec 2026 09:10:00 -0800
 +
  fluidsynth (2.4.4+dfsg-1+deb13u3) trixie; urgency=medium
  
    * CVE-2026-58264
---- a/debian/control	2026-12-06 13:32:06.934276796 -0800
-+++ b/debian/control	2026-12-06 13:32:21.870305544 -0800
+--- a/debian/control	2025-09-02 06:12:09.000000000 -0700
++++ b/debian/control	2026-12-08 08:41:25.844046499 -0800
 @@ -17,7 +17,6 @@
   libglib2.0-dev,
   libinstpatch-dev (>= 1.1.0),
@@ -25,7 +27,14 @@
   libpulse-dev,
   libreadline-dev,
   libsdl2-dev,
-@@ -80,7 +79,6 @@
+@@ -73,14 +72,12 @@
+ Multi-Arch: same
+ Section: libdevel
+ Depends:
+- fluidsynth (= ${binary:Version}),
+  libfluidsynth3 (= ${binary:Version}),
+  ${misc:Depends},
+  libasound2-dev [linux-any],
   libdbus-1-dev [linux-any],
   libinstpatch-dev (>= 1.1.0),
   libjack-dev | libjack-jackd2-dev,
@@ -33,8 +42,8 @@
   libpulse-dev,
   libreadline-dev,
   libsdl2-dev,
---- a/debian/rules	2026-12-06 13:32:06.934276796 -0800
-+++ b/debian/rules	2026-12-06 13:32:06.934276796 -0800
+--- a/debian/rules	2025-09-02 06:12:09.000000000 -0700
++++ b/debian/rules	2026-12-08 08:41:25.796046755 -0800
 @@ -25,6 +25,7 @@
  		-DDEFAULT_SOUNDFONT=/usr/share/sounds/sf3/default-GM.sf3 \
  		-Denable-ladspa=on \
@@ -43,3 +52,34 @@
  		$(EXTRA_CONFIGURE_ARGS)
  
  override_dh_install:
+--- a/debian/patches/series	2026-08-28 03:12:34.000000000 -0700
++++ b/debian/patches/series	2026-12-08 08:41:25.828046584 -0800
+@@ -1,3 +1,4 @@
+ CVE-2025-56225.patch
+ CVE-2026-58264.patch
+ CVE-2026-61714.patch
++tabor-no-export-cli.patch
+--- a/debian/patches/tabor-no-export-cli.patch	1969-12-31 16:00:00.000000000 -0800
++++ b/debian/patches/tabor-no-export-cli.patch	2026-12-08 08:41:25.828046584 -0800
+@@ -0,0 +1,21 @@
++Description: keep the fluidsynth CLI out of the FluidSynthTargets export
++ Tabor cross builds: libfluidsynth-dev then needs no dependency on the
++ Multi-Arch: foreign fluidsynth binary (sbuild-cross-resolver only offers
++ the build-arch one, which drags the amd64 SDL2 stack into cross build-deps).
++Author: Tabor lanes <lanes@tabor.invalid>
++Forwarded: not-needed
++---
++--- a/src/CMakeLists.txt	2026-12-08 08:41:25.820046627 -0800
+++++ b/src/CMakeLists.txt	2026-12-08 08:41:25.824046605 -0800
++@@ -530,7 +530,10 @@
++     ARCHIVE DESTINATION "${FRAMEWORK_INSTALL_PREFIX}/${FRAMEWORK_INSTALL_DIR}"
++ )
++ else ( MACOSX_FRAMEWORK )
++-  install ( TARGETS fluidsynth libfluidsynth
+++  # tabor: the CLI stays out of the export set, so FluidSynthTargets.cmake does not
+++  # require /usr/bin/fluidsynth and libfluidsynth-dev need not depend on it (cross builds).
+++  install ( TARGETS fluidsynth RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} )
+++  install ( TARGETS libfluidsynth
++     EXPORT FluidSynthTargets
++     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
++     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
