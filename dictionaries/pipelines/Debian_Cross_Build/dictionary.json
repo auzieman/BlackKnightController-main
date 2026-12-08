@@ -127,10 +127,13 @@
       "gcc-native": {
         "from": "/srv/data1/tabor-build/linux-live-001/work/gcc14-native-packages-20261204/003",
         "debs": [
-          "tabor-spe-gcc-14-base_14.2.0+spe5.2_powerpcspe.deb"
+          "tabor-spe-gcc-14-base_14.2.0+spe5.2_powerpcspe.deb",
+          "tabor-spe-libgomp1_14.2.0+spe5.2_powerpcspe.deb",
+          "tabor-spe-libgfortran5_14.2.0+spe5.2_powerpcspe.deb",
+          "tabor-spe-libstdc++-14-dev_14.2.0+spe5.2_powerpcspe.deb"
         ],
-        "packages_sha256": "40ca296e0cd7dde48b7fe6184d42ff554c8d886e10651ace7b5041aec10d5d0d",
-        "why": "build-root provider of gcc-14-base:powerpcspe (Provides gcc-14-base (= 14.2.0+spe5.2)) from tabor-gcc14-native (tabor-spe-toolchain scripts/package-gcc14-native.py, build gcc14-native-20261204-002). gcc-defaults Build-Depends gcc-14-base; the Debian-named package is Multi-Arch: same and cannot co-install with the sbuild root's amd64 gcc-14-base 14.2.0-19, hence the tabor-spe- identity (same pattern as tabor-spe-libgcc-s1). The Debian-named native compilers (gcc-14, g++-14, gfortran-14, libgomp1, ...) are for the board, not this view."
+        "packages_sha256": "6af375dbcd433e5451bc885236142a5dec35e3b0e059a626908eb6f5c65b97bc",
+        "why": "build-root providers of gcc-14-base, libgomp1, libgfortran5, and libstdc++-14-dev for powerpcspe from tabor-gcc14-native (build gcc14-native-20261204-002). Renamed to tabor-spe-* (same pattern as tabor-spe-libgcc-s1) so Multi-Arch: same packages co-install cleanly alongside the sbuild root's amd64 GCC 14.2.0-19. Unblocks boost-defaults, libboost1.83-dev consumers (libreoffice, filezilla, evolution-data-server, imath, poppler, supertux, rubberband), mpv, pipewire, and suitesparse/gegl/gimp."
       }
     },
     "board_pins": {
