@@ -1,0 +1,49 @@
+--- a/debian/control	2025-04-09 11:37:16.000000000 -0700
++++ b/debian/control	2026-12-08 07:31:40.469490473 -0800
+@@ -12,20 +12,15 @@
+  libdumb1-dev,
+  libfluidsynth-dev,
+  libgl-dev,
+- libgl-dev:native,
+  libglu1-mesa-dev | libglu-dev,
+- libglu1-mesa-dev:native | libglu-dev:native,
+  libmad0-dev,
+  libportmidi-dev [linux-any],
+  libsdl2-dev (>= 2.0.7),
+- libsdl2-dev:native (>= 2.0.7),
+  libsdl2-image-dev,
+  libsdl2-mixer-dev,
+- libsdl2-mixer-dev:native,
+  libsdl2-net-dev,
+  libvorbis-dev,
+  libzip-dev,
+- libzip-dev:native,
+  zipcmp,
+  zipmerge,
+  ziptool
+--- a/debian/rules	2024-10-29 07:28:25.000000000 -0700
++++ b/debian/rules	2026-12-08 07:31:47.933461823 -0800
+@@ -1,6 +1,7 @@
+ #!/usr/bin/make -f
+ 
+ include /usr/share/dpkg/pkg-info.mk
++include /usr/share/dpkg/buildtools.mk
+ 
+ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+ 
+@@ -11,8 +12,13 @@
+ 
+ override_dh_auto_configure:
+ ifneq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
+-	dpkg-architecture -a$(DEB_BUILD_ARCH) -f -c dh_auto_configure --reload-all-buildenv-variables -Bbuild-native
+-	dpkg-architecture -a$(DEB_BUILD_ARCH) -f -c dh_auto_build -Bbuild-native
++	# tabor: the native pass only exists to produce rdatawad (plain C, no SDL/GL/zip).
++	# Build it directly so the :native SDL2 deps (sdl2-compat on amd64, which conflicts
++	# with the real libsdl2-dev:powerpcspe) are not needed.
++	mkdir -p build-native
++	touch build-native/config.h
++	$(CC_FOR_BUILD) -O2 -Ibuild-native -Iprboom2/data -o build-native/rdatawad prboom2/data/rd_*.c
++	printf 'add_executable(rdatawad IMPORTED)\nset_target_properties(rdatawad PROPERTIES IMPORTED_LOCATION "$(CURDIR)/build-native/rdatawad")\n' > build-native/ImportExecutables.cmake
+ endif
+ 	dh_auto_configure -- \
+ 		-DCMAKE_INSTALL_BINDIR=games \

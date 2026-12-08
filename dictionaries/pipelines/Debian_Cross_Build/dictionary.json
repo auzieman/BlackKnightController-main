@@ -578,13 +578,14 @@
         "supertux",
         "pygobject",
         "ioquake3",
-        "openarena",
-        "yquake2"
+        "openarena"
       ],
       "heavy_decisions": {},
       "chain": true,
-      "sync_targets": {},
-      "why": "A1222 games after t-media-core publishes libsdl2 + openal-soft (user priority 2026-12-05). fs-uae also needs libmpeg2-4-dev (mpeg2dec). Trigger after t-media-core so the shared producers are not built twice. 2026-12-06: Doom for Freedoom 1/2 on the A1222: chocolate-doom + crispy-doom with producers libsdl2-mixer (fluidsynth dropped, adaptation) and libsdl2-net; trixie prboom-plus is only a transitional package to dsda-doom. 2026-12-06b: next games batch: dsda-doom (prboom-plus successor; replaces the hand-built prboom), scummvm, dosbox, hatari, supertux. 2026-12-06c: pygobject (python3-gi) for hatari's Python UI (hatari Depends python3-gi; not built for powerpcspe)."
+      "sync_targets": {
+        "fluidsynth": "rebuild as 2.4.4+dfsg-1+deb13u3+tabor1 so libfluidsynth-dev's fluidsynth (= version) is not satisfied by Debian's amd64 binary (t-games 1cf9d170: dsda-doom/scummvm dep-wait)"
+      },
+      "why": "A1222 games after t-media-core publishes libsdl2 + openal-soft (user priority 2026-12-05). fs-uae also needs libmpeg2-4-dev (mpeg2dec). Trigger after t-media-core so the shared producers are not built twice. 2026-12-06: Doom for Freedoom 1/2 on the A1222: chocolate-doom + crispy-doom with producers libsdl2-mixer (fluidsynth dropped, adaptation) and libsdl2-net; trixie prboom-plus is only a transitional package to dsda-doom. 2026-12-06b: next games batch: dsda-doom (prboom-plus successor; replaces the hand-built prboom), scummvm, dosbox, hatari, supertux. 2026-12-06c: pygobject (python3-gi) for hatari's Python UI (hatari Depends python3-gi; not built for powerpcspe). 2026-12-08: dsda-doom adaptation (rdatawad built directly, no :native SDL stack); fluidsynth +tabor1 sync rebuild; yquake2 pinned via proof.older_sources (contrib)."
     },
     "t-devtools": {
       "targets": [
@@ -682,6 +683,15 @@
           "gir1.2-webkit2-4.1"
         ],
         "evidence": "Debian ports built webkit2gtk 2.52.6-1 for big-endian powerpc (Packages-powerpc); 2.54 adds an architecture-is-little-endian gate. adaptations/webkit2gtk/evidence.md"
+      },
+      "yquake2": {
+        "dsc": "https://snapshot.debian.org/archive/debian/20261102T220000Z/pool/contrib/y/yquake2/yquake2_8.50+dfsg-1.dsc",
+        "sha1": "ee23d12edd92eb7aa1291aa82e47d5e04b0a8728",
+        "binaries": [
+          "yamagi-quake2",
+          "yamagi-quake2-core"
+        ],
+        "evidence": "trixie's own yquake2 8.50+dfsg-1 (same snapshot), pinned because it lives in contrib and the lane apt view is main-only (t-games 7fb73da0: no-source)."
       }
     },
     "add_depends": {
@@ -1041,6 +1051,10 @@
     "re2": {
       "patch": "adaptations/re2/debian.patch",
       "evidence": "adaptations/re2/evidence.md"
+    },
+    "dsda-doom": {
+      "patch": "adaptations/dsda-doom/debian.patch",
+      "evidence": "adaptations/dsda-doom/evidence.md"
     }
   },
   "build_world": {

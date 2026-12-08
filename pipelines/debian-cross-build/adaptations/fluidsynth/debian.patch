@@ -1,3 +1,20 @@
+--- a/debian/changelog
++++ b/debian/changelog
+@@ -1,3 +1,14 @@
++fluidsynth (2.4.4+dfsg-1+deb13u3+tabor1) trixie; urgency=medium
++
++  * Tabor cross build (powerpcspe): local version so libfluidsynth-dev's
++    "fluidsynth (= ${binary:Version})" cannot be satisfied by Debian's amd64
++    fluidsynth (Multi-Arch: foreign, identical version). That amd64 binary pulled
++    the amd64 SDL2/pulse/gbm stack into cross build-deps, which cannot co-install
++    with the SPE builds (dsda-doom, scummvm dep-wait in t-games 1cf9d170).
++  * Drop PipeWire (see adaptations/fluidsynth/evidence.md).
++
++ -- Tabor lanes <lanes@tabor.invalid>  Tue, 08 Dec 2026 07:45:00 -0800
++
+ fluidsynth (2.4.4+dfsg-1+deb13u3) trixie; urgency=medium
+ 
+   * CVE-2026-58264
 --- a/debian/control	2026-12-06 13:32:06.934276796 -0800
 +++ b/debian/control	2026-12-06 13:32:21.870305544 -0800
 @@ -17,7 +17,6 @@
