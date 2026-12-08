@@ -1,0 +1,33 @@
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -27,3 +27,4 @@
+ debian/ui-reinstate-minimal-code-to-determine-whether-this-.patch
+ debian/Request-confirmation-if-a-user-enables-auto-downloading.patch
+ debian/Compile-successfully-against-libcurl-7.52.x.patch
++tabor-powerpcspe-no-fprs.patch
+--- /dev/null
++++ b/debian/patches/tabor-powerpcspe-no-fprs.patch
+@@ -0,0 +1,22 @@
++--- a/code/qcommon/q_shared.h
+++++ b/code/qcommon/q_shared.h
++@@ -507,7 +507,7 @@
++ 	} while(0)
++ #endif
++ */
++ 
++-#if idppc
+++#if idppc && !defined(__NO_FPRS__)
++ 
++ static ID_INLINE float Q_rsqrt( float number ) {
++ 		float x = 0.5f * number;
++--- a/code/qcommon/q_math.c
+++++ b/code/qcommon/q_math.c
++@@ -495,7 +495,7 @@
++ 
++ //============================================================================
++ 
++-#if !idppc
+++#if !idppc || defined(__NO_FPRS__)
++ /*
++ ** float q_rsqrt( float number )
++ */

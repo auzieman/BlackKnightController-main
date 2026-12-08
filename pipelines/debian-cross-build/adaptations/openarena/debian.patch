@@ -1,0 +1,32 @@
+--- a/debian/patches/series
++++ b/debian/patches/series
+@@ -28,3 +28,4 @@
+ debian/Request-confirmation-if-a-user-enables-auto-download.patch
+ debian/Add-OPENARENA_081_COMPATIBLE-define-for-network-comp.patch
+ debian/Add-a-version-marker-to-each-game-cgame-ui-module.patch
++tabor-powerpcspe-no-fprs.patch
+--- /dev/null
++++ b/debian/patches/tabor-powerpcspe-no-fprs.patch
+@@ -0,0 +1,22 @@
++--- a/code/qcommon/q_shared.h
+++++ b/code/qcommon/q_shared.h
++@@ -403,7 +403,7 @@
++ 
++ #define	IS_NAN(x) (((*(int *)&x)&nanmask)==nanmask)
++ 
++-#if idppc
+++#if idppc && !defined(__NO_FPRS__)
++ 
++ static ID_INLINE float Q_rsqrt( float number ) {
++ 		float x = 0.5f * number;
++--- a/code/qcommon/q_math.c
+++++ b/code/qcommon/q_math.c
++@@ -496,7 +496,7 @@
++ 
++ //============================================================================
++ 
++-#if !idppc
+++#if !idppc || defined(__NO_FPRS__)
++ /*
++ ** float q_rsqrt( float number )
++ */

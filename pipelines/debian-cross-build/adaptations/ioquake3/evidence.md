@@ -1,0 +1,1 @@
+- 2026-12-07 (t-games): powerpcspe has no classic PowerPC FPRs (__NO_FPRS__); Q_rsqrt/Q_fabs inline asm with "=f"/"f" constraints fails with "impossible constraint in 'asm'". Guarded with !defined(__NO_FPRS__) so q_math.c C fallbacks are used.

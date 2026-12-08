@@ -1005,6 +1005,14 @@
     "liblangtag": {
       "patch": "adaptations/liblangtag/debian.patch",
       "evidence": "adaptations/liblangtag/evidence.md"
+    },
+    "ioquake3": {
+      "patch": "adaptations/ioquake3/debian.patch",
+      "evidence": "adaptations/ioquake3/evidence.md"
+    },
+    "openarena": {
+      "patch": "adaptations/openarena/debian.patch",
+      "evidence": "adaptations/openarena/evidence.md"
     }
   },
   "build_world": {
