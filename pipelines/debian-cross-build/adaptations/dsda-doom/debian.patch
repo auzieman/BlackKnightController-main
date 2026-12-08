@@ -1,6 +1,10 @@
 --- a/debian/control	2025-04-09 11:37:16.000000000 -0700
-+++ b/debian/control	2026-12-08 07:31:40.469490473 -0800
-@@ -12,20 +12,15 @@
++++ b/debian/control	2026-12-08 08:57:58.451180557 -0800
+@@ -8,24 +8,18 @@
+  bash-completion,
+  cmake,
+  debhelper-compat (= 13),
+- fluidsynth,
   libdumb1-dev,
   libfluidsynth-dev,
   libgl-dev,

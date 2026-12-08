@@ -8,3 +8,6 @@
 - Change: build rdatawad directly with CC_FOR_BUILD and write build-native/ImportExecutables.cmake by hand; drop the
   five :native Build-Depends. Verified: dpkg-source -x -> patch -p1 -F 0 -> dpkg-source -b; rdatawad compiles on R730.
 - Debt: none expected; upstream layout unchanged, so the patch only needs a refresh on a new rules file.
+- 2026-12-08b: also drop the bare `fluidsynth` (CLI) Build-Depends. Nothing in debian/rules or prboom2 runs it (only
+  libfluidsynth-dev is used), and sbuild-cross-resolver can only satisfy it with the amd64 fluidsynth, which pulls
+  the amd64 SDL2 stack (t-games 54958ab7). See adaptations/fluidsynth/evidence.md.
