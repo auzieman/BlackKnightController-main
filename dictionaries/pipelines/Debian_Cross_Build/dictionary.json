@@ -1032,6 +1032,14 @@
     "imath": {
       "patch": "adaptations/imath/debian.patch",
       "evidence": "adaptations/imath/evidence.md"
+    },
+    "pygobject": {
+      "patch": "adaptations/pygobject/debian.patch",
+      "evidence": "adaptations/pygobject/evidence.md"
+    },
+    "re2": {
+      "patch": "adaptations/re2/debian.patch",
+      "evidence": "adaptations/re2/evidence.md"
     }
   },
   "build_world": {

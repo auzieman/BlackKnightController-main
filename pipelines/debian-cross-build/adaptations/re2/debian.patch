@@ -1,0 +1,12 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2025-03-09 13:02:29.000000000 -0700
++++ b/debian/control	2026-12-07 21:01:54.277459708 -0800
+@@ -12,7 +12,7 @@
+  pybuild-plugin-pyproject,
+  python3,
+  python3-absl,
+- python3-all-dev,
++ python3-all-dev:native, libpython3-all-dev,
+  python3-pybind11,
+  python3-setuptools,
+  unicode-data
