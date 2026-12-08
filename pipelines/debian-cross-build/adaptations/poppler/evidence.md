@@ -7,3 +7,7 @@
 - Change: `-DENABLE_QT5=OFF`, drop qtbase5-dev and libpoppler-qt5-1t64/libpoppler-qt5-dev. glib, cpp, utils stay.
 - Verified: dpkg-source -x -> patch -p1 -F 0 -> dpkg-source -b.
 - Debt: re-enable the Qt5 frontend once qtbase-opensource-src is ported (Uncle Bob shipped Qt5; ports builds it).
+- 2026-12-08b (t-graphics d84e846a): everything compiled; glib/reference (gtk-doc) failed: gtkdoc.py's pkg-config
+  call does not work cross. debian/rules enables gtk-doc iff libpoppler-glib-doc is in dh_listpackages, and that
+  arch-all package ignored the nodoc profile the lanes pass. Change: `Build-Profiles: <!nodoc>` on
+  libpoppler-glib-doc (Debian's arch-all copy still serves it), so gtk-doc is off.

@@ -1,5 +1,5 @@
 --- a/debian/control	2026-07-02 09:52:33.000000000 -0700
-+++ b/debian/control	2026-12-08 09:29:07.530372182 -0800
++++ b/debian/control	2026-12-08 09:56:56.717554805 -0800
 @@ -33,7 +33,6 @@
                 pkgconf,
                 python3:any,
@@ -8,7 +8,15 @@
                 zlib1g-dev
  Build-Depends-Indep: libcairo2-doc, libglib2.0-doc
  Standards-Version: 4.7.0
-@@ -136,36 +135,6 @@
+@@ -113,6 +112,7 @@
+ 
+ Package: libpoppler-glib-doc
+ Architecture: all
++Build-Profiles: <!nodoc>
+ Section: doc
+ Depends: ${misc:Depends}
+ Recommends: libcairo2-doc, libglib2.0-doc
+@@ -136,36 +136,6 @@
   It can be used by packages using the GIRepository format to generate
   dynamic bindings.
  
