@@ -1,6 +1,6 @@
 --- a/debian/control	2025-06-27 03:11:13.000000000 -0700
 +++ b/debian/control	2026-12-06 13:38:23.102763999 -0800
-@@ -6,105 +6,34 @@
+@@ -6,105 +6,33 @@
             Sjoerd Simons <sjoerd@debian.org>,
             Marc Leeman <marc.leeman@gmail.com>,
  Build-Depends: debhelper-compat (= 13),
@@ -130,11 +130,10 @@
 + libgbm-dev,
 + libjson-glib-dev,
 + nettle-dev
-+
  Build-Conflicts: libopenaptx-dev
  Rules-Requires-Root: no
  Standards-Version: 4.6.2
-@@ -173,63 +102,6 @@
+@@ -173,63 +101,6 @@
   something - be it a good code review, some documentation, a set of tests, a
   real live maintainer, or some actual wide use.
  

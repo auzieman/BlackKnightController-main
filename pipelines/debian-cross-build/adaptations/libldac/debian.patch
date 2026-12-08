@@ -1,5 +1,6 @@
+diff -ruN a/debian/control b/debian/control
 --- a/debian/control	2024-09-10 05:28:13.000000000 -0700
-+++ b/debian/control	2026-12-07 16:44:15.982542989 -0800
++++ b/debian/control	2026-12-07 21:19:27.134168219 -0800
 @@ -5,7 +5,7 @@
  Uploaders: Andrej Shadura <andrewsh@debian.org>
  Build-Depends:
@@ -9,8 +10,54 @@
  Standards-Version: 4.7.0
  Homepage: https://android.googlesource.com/platform/external/libldac
  Rules-Requires-Root: no
---- a/debian/rules	2025-01-01 00:00:00.000000000 -0800
-+++ b/debian/rules	2026-12-06 08:34:00.000000000 -0800
+diff -ruN a/debian/patches/series b/debian/patches/series
+--- a/debian/patches/series	1969-12-31 16:00:00.000000000 -0800
++++ b/debian/patches/series	2026-12-07 21:19:27.138168193 -0800
+@@ -0,0 +1 @@
++tabor-big-endian.patch
+diff -ruN a/debian/patches/tabor-big-endian.patch b/debian/patches/tabor-big-endian.patch
+--- a/debian/patches/tabor-big-endian.patch	1969-12-31 16:00:00.000000000 -0800
++++ b/debian/patches/tabor-big-endian.patch	2026-12-07 21:19:27.142168167 -0800
+@@ -0,0 +1,36 @@
++--- a/src/ldacBT_internal.c
+++++ b/src/ldacBT_internal.c
++@@ -236,7 +236,7 @@
++             char *p_pcm_8 = (char *)pbuff;
++             char *p_lch_8 = (char *)ap_pcm[0];
++             char *p_rch_8 = (char *)ap_pcm[1];
++-#if __BYTE_ORDER == __LITTLE_ENDIAN
+++#if __BYTE_ORDER == __LITTLE_ENDIAN || __BYTE_ORDER == __BIG_ENDIAN
++             for (i = 0; i < nsmpl; i++) {
++                 *p_lch_8++ = p_pcm_8[0];
++                 *p_lch_8++ = p_pcm_8[1];
++@@ -249,13 +249,13 @@
++             }
++ #else   /* __BYTE_ORDER */
++ #error unsupported byte order
++-#endif  /* #if __BYTE_ORDER == __LITTLE_ENDIAN */
+++#endif  /* #if __BYTE_ORDER == __LITTLE_ENDIAN || __BYTE_ORDER == __BIG_ENDIAN */
++         }
++         else if ( fmt == LDACBT_SMPL_FMT_S32 ){
++             char *p_pcm_8 = (char *)pbuff;
++             char *p_lch_8 = (char *)ap_pcm[0];
++             char *p_rch_8 = (char *)ap_pcm[1];
++-#if __BYTE_ORDER == __LITTLE_ENDIAN
+++#if __BYTE_ORDER == __LITTLE_ENDIAN || __BYTE_ORDER == __BIG_ENDIAN
++             for (i = 0; i < nsmpl; i++) {
++                 *p_lch_8++ = p_pcm_8[0]; *p_lch_8++ = p_pcm_8[1]; *p_lch_8++ = p_pcm_8[2]; *p_lch_8++ = p_pcm_8[3];
++                 p_pcm_8+=4;
++@@ -264,7 +264,7 @@
++             }
++ #else   /* __BYTE_ORDER */
++ #error unsupported byte order
++-#endif  /* #if __BYTE_ORDER == __LITTLE_ENDIAN */
+++#endif  /* #if __BYTE_ORDER == __LITTLE_ENDIAN || __BYTE_ORDER == __BIG_ENDIAN */
++         }
++         else if ( fmt == LDACBT_SMPL_FMT_F32 ){
++             float *p_pcm = (float *)pbuff;
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules	2024-09-10 05:28:13.000000000 -0700
++++ b/debian/rules	2026-12-07 21:19:27.134168219 -0800
 @@ -4,6 +4,9 @@
  export DEB_CFLAGS_MAINT_APPEND = -Wall -pedantic -fsigned-char
  include /usr/share/dpkg/architecture.mk
@@ -21,32 +68,3 @@
  
  ifeq ($(DEB_HOST_ARCH),armel)
  export DEB_CPPFLAGS_MAINT_APPEND = -D_32BIT_FIXED_POINT
---- /dev/null
-+++ b/debian/patches/series
-@@ -0,0 +1 @@
-+tabor-big-endian.patch
---- /dev/null
-+++ b/debian/patches/tabor-big-endian.patch
-@@ -0,0 +1,22 @@
-+--- a/src/ldacBT_internal.c
-++++ b/src/ldacBT_internal.c
-+@@ -236,7 +236,7 @@
-+         else if( fmt == LDACBT_SMPL_FMT_S24 ){
-+             char *p_pcm_8 = (char *)pbuff;
-+             char *p_lch_8 = (char *)ap_pcm[0];
-+             char *p_rch_8 = (char *)ap_pcm[1];
-+-#if __BYTE_ORDER == __LITTLE_ENDIAN
-++#if __BYTE_ORDER == __LITTLE_ENDIAN || __BYTE_ORDER == __BIG_ENDIAN
-+             for (i = 0; i < nsmpl; i++) {
-+                 *p_lch_8++ = p_pcm_8[0];
-+                 *p_lch_8++ = p_pcm_8[1];
-+@@ -255,7 +255,7 @@
-+         else if ( fmt == LDACBT_SMPL_FMT_S32 ){
-+             char *p_pcm_8 = (char *)pbuff;
-+             char *p_lch_8 = (char *)ap_pcm[0];
-+             char *p_rch_8 = (char *)ap_pcm[1];
-+-#if __BYTE_ORDER == __LITTLE_ENDIAN
-++#if __BYTE_ORDER == __LITTLE_ENDIAN || __BYTE_ORDER == __BIG_ENDIAN
-+             for (i = 0; i < nsmpl; i++) {
-+                 *p_lch_8++ = p_pcm_8[0]; *p_lch_8++ = p_pcm_8[1]; *p_lch_8++ = p_pcm_8[2]; *p_lch_8++ = p_pcm_8[3];
-+                 p_pcm_8+=4;
