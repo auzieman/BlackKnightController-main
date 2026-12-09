@@ -1,0 +1,11 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 18:25:47.900870676 -0800
++++ b/debian/control	2026-12-08 18:25:47.924870571 -0800
+@@ -110,6 +110,7 @@
+ Breaks: libgeocode-glib-2-0 (<< 3.26.3-4~)
+ Replaces: libgeocode-glib-2-0 (<< 3.26.3-4~)
+ Architecture: all
++Multi-Arch: foreign
+ Description: icons for the geocode-glib library
+  Geocode-glib allows you to do geocoding (going from a place name,
+  to a longitude/latitude pair) and reverse geocoding (finding a place

@@ -522,6 +522,7 @@
       "targets": [
         "htop",
         "pidgin",
+        "geocode-glib",
         "libreoffice"
       ],
       "heavy_decisions": {
@@ -531,7 +532,9 @@
       },
       "why": "targeted (user request 2026-12-04, background to the GL work): htop, pidgin, libreoffice. Closure 2026-12-04 (with filezilla/glances): pidgin's producers all ok (farstream-0.2, gssdp, gupnp, gupnp-igd, libnice, libgadu, libgnt, meanwhile, protobuf-c, zephyr, hesiod); pidgin's bare libxml-parser-perl -> adaptations/pidgin (:native, intltool build-time only); libreoffice's bare g++/gcc are predicted :native (Debian's control already gates Java off on powerpcspe). Held: filezilla (libboost-regex1.83-dev -> boost1.83 -> mpi-default-dev -> openmpi/mpich heavy stops: decision), glances (arch all; install Debian's deb once python3-orjson/fastapi/psutil exist for powerpcspe). chain: producers before pidgin.",
       "chain": true,
-      "sync_targets": {}
+      "sync_targets": {
+        "geocode-glib": "rebuild with adaptations/geocode-glib (geocode-glib-common Multi-Arch: foreign) so libgweather4 resolves cross"
+      }
     },
     "t-demo-media": {
       "targets": [
@@ -1140,6 +1143,18 @@
     "v4l-utils": {
       "patch": "adaptations/v4l-utils/debian.patch",
       "evidence": "adaptations/v4l-utils/evidence.md"
+    },
+    "libixion": {
+      "patch": "adaptations/libixion/debian.patch",
+      "evidence": "adaptations/libixion/evidence.md"
+    },
+    "zxing-cpp": {
+      "patch": "adaptations/zxing-cpp/debian.patch",
+      "evidence": "adaptations/zxing-cpp/evidence.md"
+    },
+    "geocode-glib": {
+      "patch": "adaptations/geocode-glib/debian.patch",
+      "evidence": "adaptations/geocode-glib/evidence.md"
     }
   },
   "build_world": {
