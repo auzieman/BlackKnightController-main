@@ -523,6 +523,7 @@
         "htop",
         "pidgin",
         "geocode-glib",
+        "libedit",
         "libreoffice"
       ],
       "heavy_decisions": {
@@ -533,7 +534,8 @@
       "why": "targeted (user request 2026-12-04, background to the GL work): htop, pidgin, libreoffice. Closure 2026-12-04 (with filezilla/glances): pidgin's producers all ok (farstream-0.2, gssdp, gupnp, gupnp-igd, libnice, libgadu, libgnt, meanwhile, protobuf-c, zephyr, hesiod); pidgin's bare libxml-parser-perl -> adaptations/pidgin (:native, intltool build-time only); libreoffice's bare g++/gcc are predicted :native (Debian's control already gates Java off on powerpcspe). Held: filezilla (libboost-regex1.83-dev -> boost1.83 -> mpi-default-dev -> openmpi/mpich heavy stops: decision), glances (arch all; install Debian's deb once python3-orjson/fastapi/psutil exist for powerpcspe). chain: producers before pidgin.",
       "chain": true,
       "sync_targets": {
-        "geocode-glib": "rebuild with adaptations/geocode-glib (geocode-glib-common Multi-Arch: foreign) so libgweather4 resolves cross"
+        "geocode-glib": "rebuild with adaptations/geocode-glib (geocode-glib-common Multi-Arch: foreign) so libgweather4 resolves cross",
+        "libedit": "rebuild in the lane: the cumulative-20261127 libedit-dev 3.1-20250104-1 ships a different usr/share/doc/libedit-dev/examples/Makefile.in than amd64 (Multi-Arch: same file clash; mariadb needs libedit-dev and libedit-dev:native, t-apps-net 48e1168a)"
       }
     },
     "t-demo-media": {
@@ -755,6 +757,9 @@
       ],
       "cmake": [
         "pkg.cmake.nogui"
+      ],
+      "postgresql-17": [
+        "pkg.postgresql.nollvm"
       ],
       "ffmpeg": [
         "pkg.ffmpeg.stage1",
@@ -1158,6 +1163,10 @@
     "geocode-glib": {
       "patch": "adaptations/geocode-glib/debian.patch",
       "evidence": "adaptations/geocode-glib/evidence.md"
+    },
+    "postgresql-17": {
+      "patch": "adaptations/postgresql-17/debian.patch",
+      "evidence": "adaptations/postgresql-17/evidence.md"
     }
   },
   "build_world": {

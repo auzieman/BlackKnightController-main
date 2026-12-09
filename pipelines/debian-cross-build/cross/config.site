@@ -27,5 +27,7 @@ powerpc*)
   ac_cv_file__dev_zero=yes
   # babeltrace: BT_LIB_ELFUTILS runs a version program (>= 0.154); trixie elfutils 0.192 (t-devtools b6e2c59b)
   bt_cv_lib_elfutils=yes
+  # firebird4.0: AC_CHECK_FILE([/proc/self/maps]) (t-apps-net 48e1168a); Linux procfs has it
+  ac_cv_file__proc_self_maps=yes
 ;;
 esac

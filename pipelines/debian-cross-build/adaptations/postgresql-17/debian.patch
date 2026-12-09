@@ -1,0 +1,16 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 19:52:48.961704748 -0800
++++ b/debian/control	2026-12-08 19:52:48.989704545 -0800
+@@ -39,10 +39,10 @@
+  lz4 | liblz4-tool,
+  mawk,
+  openssl,
+- perl (>= 5.8),
++ perl:native (>= 5.8),
+  pkgconf,
+  postgresql-common-dev,
+- python3-dev,
++ python3-dev:native, libpython3-dev,
+  systemtap-sdt-dev [linux-any],
+  tcl-dev,
+  tzdata <!nocheck>,
