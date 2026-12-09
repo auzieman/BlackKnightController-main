@@ -1107,6 +1107,10 @@
       "patch": "adaptations/poppler/debian.patch",
       "evidence": "adaptations/poppler/evidence.md"
     },
+    "gimp": {
+      "patch": "adaptations/gimp/debian.patch",
+      "evidence": "adaptations/gimp/evidence.md"
+    },
     "gexiv2": {
       "patch": "adaptations/gexiv2/debian.patch",
       "evidence": "adaptations/gexiv2/evidence.md"
