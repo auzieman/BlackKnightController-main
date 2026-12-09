@@ -1,0 +1,12 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 16:10:36.188546116 -0800
++++ b/debian/control	2026-12-08 16:10:36.192546098 -0800
+@@ -19,7 +19,7 @@
+                libxml2-utils,
+                meson (>= 0.57.0),
+                pkgconf,
+-               python3-gi,
++               python3-gi:native,
+                tzdata (>= 2016g),
+                valac (>= 0.20)
+ Standards-Version: 4.7.0

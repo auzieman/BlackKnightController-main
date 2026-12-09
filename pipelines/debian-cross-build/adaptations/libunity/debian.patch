@@ -1,0 +1,14 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 16:10:36.584544318 -0800
++++ b/debian/control	2026-12-08 16:10:36.588544299 -0800
+@@ -13,8 +13,8 @@
+                libdbusmenu-glib-dev (>= 0.4.90),
+                libgirepository1.0-dev (>= 0.10),
+                libgtk-3-dev (>= 3.4.1),
+-               python3,
+-               python3-gi,
++               python3:native,
++               python3-gi:native,
+                gobject-introspection,
+                xvfb,
+                xauth,

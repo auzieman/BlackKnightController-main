@@ -1074,6 +1074,18 @@
     "libreoffice": {
       "patch": "adaptations/libreoffice/debian.patch",
       "evidence": "adaptations/libreoffice/evidence.md"
+    },
+    "libcamera": {
+      "patch": "adaptations/libcamera/debian.patch",
+      "evidence": "adaptations/libcamera/evidence.md"
+    },
+    "libgweather4": {
+      "patch": "adaptations/libgweather4/debian.patch",
+      "evidence": "adaptations/libgweather4/evidence.md"
+    },
+    "libunity": {
+      "patch": "adaptations/libunity/debian.patch",
+      "evidence": "adaptations/libunity/evidence.md"
     }
   },
   "build_world": {

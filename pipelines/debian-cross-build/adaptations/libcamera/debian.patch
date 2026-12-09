@@ -1,0 +1,12 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 16:10:35.572548913 -0800
++++ b/debian/control	2026-12-08 16:10:35.576548895 -0800
+@@ -29,7 +29,7 @@
+                python3-jinja2,
+                python3-ply,
+                python3-pybind11 <!pkg.libcamera.nopython>,
+-               python3-yaml,
++               python3-yaml:native,
+                qt6-base-dev [!i386] <!pkg.libcamera.noqt>
+ Build-Depends-Indep: doxygen <!nodoc>,
+                      doxygen-latex <!nodoc>,
