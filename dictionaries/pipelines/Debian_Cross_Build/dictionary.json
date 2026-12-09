@@ -1127,6 +1127,10 @@
       "patch": "adaptations/libunity/debian.patch",
       "evidence": "adaptations/libunity/evidence.md"
     },
+    "svt-av1": {
+      "patch": "adaptations/svt-av1/debian.patch",
+      "evidence": "adaptations/svt-av1/evidence.md"
+    },
     "clucene-core": {
       "patch": "adaptations/clucene-core/debian.patch",
       "evidence": "adaptations/clucene-core/evidence.md"

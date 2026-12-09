@@ -1,1 +1,2 @@
 - 2026-12-07 (t-demo-suite): configure invoked build-arch pkg-config instead of powerpc-linux-gnuspe-pkg-config, missing gobject-2.0/glib-2.0/gio-2.0/libxml-2.0. Exported PKG_CONFIG = $(DEB_HOST_GNU_TYPE)-pkg-config via architecture.mk.
+- 2026-12-09: the bare triplet name was ignored: configure.ac uses AC_PATH_PROG(PKG_CONFIG), which only honours an absolute path in $PKG_CONFIG (log: ac_cv_env_PKG_CONFIG_value=powerpc-linux-gnuspe-pkg-config, ac_cv_path_PKG_CONFIG=/usr/bin/pkg-config). Now /usr/bin/$(DEB_HOST_GNU_TYPE)-pkg-config.

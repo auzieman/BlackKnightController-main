@@ -12,3 +12,14 @@ diff -ruN a/debian/control b/debian/control
                 gobject-introspection,
                 xvfb,
                 xauth,
+--- a/debian/rules
++++ b/debian/rules
+@@ -17,7 +17,7 @@
+ 
+ override_dh_install:
+ 	# install the python3 gir override file as well
+-	PYTHON=python3 ./configure --prefix=/usr
++	PYTHON=python3 dh_auto_configure -- --enable-headless-tests
+ 	cd bindings/python/ && DESTDIR=../../debian/tmp make install && cd ../..
+ 	dh_install -X.a -X.la -X.pyc -X.pyo
+ 	# rename the scope definition file (only if present, installed on arch: all)

@@ -1,0 +1,11 @@
+--- a/debian/control
++++ b/debian/control
+@@ -5,7 +5,7 @@
+ Uploaders: Dylan Aïssi <daissi@debian.org>
+ Build-Depends: debhelper-compat (= 13),
+                cmake,
+-               nasm | yasm
++               nasm:native | yasm:native
+ Standards-Version: 4.7.0
+ Rules-Requires-Root: no
+ Homepage: https://gitlab.com/AOMediaCodec/SVT-AV1

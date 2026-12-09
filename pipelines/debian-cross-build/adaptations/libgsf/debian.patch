@@ -5,7 +5,7 @@
  #        LDFLAGS += -Wl,--as-needed
  
 +include /usr/share/dpkg/architecture.mk
-+export PKG_CONFIG = $(DEB_HOST_GNU_TYPE)-pkg-config
++export PKG_CONFIG = /usr/bin/$(DEB_HOST_GNU_TYPE)-pkg-config
  export DEB_LDFLAGS_MAINT_APPEND = -Wl,-z,defs -Wl,-O1
  
  gsf_version_major=$(shell perl -ne 'print $$1 if m{m4_define\S+\[libgsf_version_major\],\s*\[(\d+)\]};' configure.ac)
