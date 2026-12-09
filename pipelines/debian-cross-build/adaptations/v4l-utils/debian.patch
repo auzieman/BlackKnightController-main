@@ -1,0 +1,35 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 18:16:38.095199139 -0800
++++ b/debian/control	2026-12-08 18:16:38.119199043 -0800
+@@ -10,12 +10,12 @@
+                libasound2-dev,
+                libbpf-dev [linux-any],
+                libelf-dev,
+-               libqt5opengl5-dev,
++               libqt5opengl5-dev [!powerpcspe],
+                libtool,
+                libjpeg-dev,
+                meson,
+                ninja-build,
+-               qtbase5-dev,
++               qtbase5-dev [!powerpcspe],
+                libudev-dev [linux-any],
+                libx11-dev,
+                pkgconf,
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules	2026-12-08 18:16:38.095199139 -0800
++++ b/debian/rules	2026-12-08 18:16:38.119199043 -0800
+@@ -23,6 +23,13 @@
+ deb_udevdir = $(shell pkg-config --variable=udevdir udev | sed s,^/,,)
+ endif
+ 
++# Tabor powerpcspe: no Qt5 yet (port debt); the Qt GUI tools follow the Debian qvidcap/gles2 pattern above. Uncle Bob
++# (Debian 8 SPE) shipped libv4l-0 without qv4l2.
++ifeq ($(DEB_HOST_ARCH),powerpcspe)
++CONFIGURE_FLAGS += -Dqv4l2=disabled -Dqvidcap=disabled
++BUILD_PACKAGES = -Nqv4l2 -Nqvidcap
++endif
++
+ %:
+ 	dh $@ --buildsystem=meson+ninja $(BUILD_PACKAGES)
+ 
