@@ -1086,6 +1086,10 @@
     "libunity": {
       "patch": "adaptations/libunity/debian.patch",
       "evidence": "adaptations/libunity/evidence.md"
+    },
+    "clucene-core": {
+      "patch": "adaptations/clucene-core/debian.patch",
+      "evidence": "adaptations/clucene-core/evidence.md"
     }
   },
   "build_world": {

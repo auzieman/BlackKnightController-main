@@ -1,0 +1,11 @@
+diff -ruN a/debian/rules b/debian/rules
+--- a/debian/rules	2026-12-08 17:25:45.795712904 -0800
++++ b/debian/rules	2026-12-08 17:25:45.811712840 -0800
+@@ -16,6 +16,7 @@
+ override_dh_auto_configure:
+ 	dh_auto_configure -- \
+ 	-DBUILD_CONTRIBS_LIB=ON \
++	-D_CL_HAVE_PTHREAD_MUTEX_RECURSIVE_EXITCODE=0 \
+ 	-DLIB_DESTINATION:PATH=/usr/lib/$(DEB_HOST_MULTIARCH) \
+ 	-DLUCENE_SYS_INCLUDES:PATH=/usr/lib/$(DEB_HOST_MULTIARCH)
+ 
