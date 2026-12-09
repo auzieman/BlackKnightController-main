@@ -524,7 +524,11 @@
         "pidgin",
         "libreoffice"
       ],
-      "heavy_decisions": {},
+      "heavy_decisions": {
+        "mariadb": "approved 2026-12-08 (ports rule): LibreOffice Base MySQL/MariaDB driver (libmariadb-dev); also net-snmp, redland, sane-backends. Uncle Bob shipped libmysqlclient18 + libreoffice-mysql-connector; debian-ports powerpc builds libmariadb3 1:11.8.9 and libreoffice-sdbc-mysql.",
+        "postgresql-17": "approved 2026-12-08 (ports rule): LibreOffice PostgreSQL SDBC driver (libpq-dev); also redland. debian-ports powerpc builds libpq5 and libreoffice-sdbc-postgresql.",
+        "firebird4.0": "approved 2026-12-08 (ports rule): LibreOffice Base embedded database (firebird-dev). debian-ports powerpc builds libfbclient2 4.0.7 and libreoffice-sdbc-firebird. Expect target-exec build steps (gpre/isql): native QEMU root if cross fails."
+      },
       "why": "targeted (user request 2026-12-04, background to the GL work): htop, pidgin, libreoffice. Closure 2026-12-04 (with filezilla/glances): pidgin's producers all ok (farstream-0.2, gssdp, gupnp, gupnp-igd, libnice, libgadu, libgnt, meanwhile, protobuf-c, zephyr, hesiod); pidgin's bare libxml-parser-perl -> adaptations/pidgin (:native, intltool build-time only); libreoffice's bare g++/gcc are predicted :native (Debian's control already gates Java off on powerpcspe). Held: filezilla (libboost-regex1.83-dev -> boost1.83 -> mpi-default-dev -> openmpi/mpich heavy stops: decision), glances (arch all; install Debian's deb once python3-orjson/fastapi/psutil exist for powerpcspe). chain: producers before pidgin.",
       "chain": true,
       "sync_targets": {}
