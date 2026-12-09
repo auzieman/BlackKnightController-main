@@ -502,7 +502,7 @@
       "heavy_decisions": {
         "gcc-defaults": "approved 2026-12-04: builds only the gcc/g++/cpp/gfortran symlink packages (4:14.2.0); the compiler they point at is tabor-gcc14-native 14.2.0+spe5 (gcc-14, verified on the A1222). No toolchain tail is expanded."
       },
-      "why": "native toolchain on the A1222 (2026-12-04): tabor-gcc14-native 14.2.0+spe5 (cpp/gcc/g++/gfortran-14, libgomp1, libgfortran5) is installed on the board; make is the missing piece for native dpkg-buildpackage. Build-Depends with noguile: debhelper-compat, pkgconf (both in the archive). noguile only drops the separate make-guile binary; guile-3.0 is not in the archive yet (debt, port target). gcc-defaults (gcc/g++/cpp symlinks) and build-essential follow. 2026-12-04: make 4.4.1 built and verified on the board (native make + gcc-14); adding gcc-defaults and build-essential. 2026-12-04: build-essential built; gcc-defaults adapted (powerpcspe in all_archs/gcc14_archs); rpcsvc-proto (libc6-dev Depends) and dwz (debhelper Depends) for the native QEMU build root. chain: dwz (libelf-dev, libxxhash-dev) plans as needs-producers with none named: the probe's bare apt view cannot satisfy libc6:powerpcspe -> libgcc-s1:powerpcspe (tabor-runtime-wave-pulse's tabor-spe-libgcc-s1 14.2.0+spe2~compat1 outranks the cross-core +spe1 provider), which sbuild's root (crossbuild-essential installed) does; chain mode lets sbuild's resolver decide, as for gcr4/gvfs. file: magic.mgc was little-endian on powerpcspe (cross-compiled by the build machine's file), so libmagic saw every binary as data and native dh_shlibdeps found no ELF; adaptations/file recompiles it under the cross-exe-wrapper.",
+      "why": "native toolchain on the A1222 (2026-12-04): tabor-gcc14-native 14.2.0+spe5 (cpp/gcc/g++/gfortran-14, libgomp1, libgfortran5) is installed on the board; make is the missing piece for native dpkg-buildpackage. Build-Depends with noguile: debhelper-compat, pkgconf (both in the archive). noguile only drops the separate make-guile binary; guile-3.0 is not in the archive yet (debt, port target). gcc-defaults (gcc/g++/cpp symlinks) and build-essential follow. 2026-12-04: make 4.4.1 built and verified on the board (native make + gcc-14); adding gcc-defaults and build-essential. 2026-12-04: build-essential built; gcc-defaults adapted (powerpcspe in all_archs/gcc14_archs); rpcsvc-proto (libc6-dev Depends) and dwz (debhelper Depends) for the native QEMU build root. chain: dwz (libelf-dev, libxxhash-dev) plans as needs-producers with none named: the probe's bare apt view cannot satisfy libc6:powerpcspe -> libgcc-s1:powerpcspe (tabor-runtime-wave-pulse's tabor-spe-libgcc-s1 14.2.0+spe2~compat1 outranks the cross-core +spe1 provider), which sbuild's root (crossbuild-essential installed) does; chain mode lets sbuild's resolver decide, as for gcr4/gvfs. file: magic.mgc was little-endian on powerpcspe (cross-compiled by the build machine's file), so libmagic saw every binary as data and native dh_shlibdeps found no ELF; adaptations/file recompiles it under the cross-exe-wrapper. 2026-12-08: cmake added for the native QEMU root (suitesparse compiles Fortran into libamd, so it builds natively). Debian profile pkg.cmake.nogui (proof.source_profiles): drops only cmake-qt-gui/cmake-curses-gui (Qt6 port debt); cppdap and rhash built in 7032a38d.",
       "chain": true,
       "sync_targets": {}
     },
@@ -752,6 +752,9 @@
       ],
       "make-dfsg": [
         "noguile"
+      ],
+      "cmake": [
+        "pkg.cmake.nogui"
       ],
       "ffmpeg": [
         "pkg.ffmpeg.stage1",
