@@ -25,5 +25,7 @@ powerpc*)
   apr_cv_process_shared_works=yes
   apr_cv_mutex_recursive=yes
   ac_cv_file__dev_zero=yes
+  # babeltrace: BT_LIB_ELFUTILS runs a version program (>= 0.154); trixie elfutils 0.192 (t-devtools b6e2c59b)
+  bt_cv_lib_elfutils=yes
 ;;
 esac
