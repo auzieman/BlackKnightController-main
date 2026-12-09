@@ -557,13 +557,16 @@
     },
     "t-demo-suite": {
       "targets": [
+        "svt-av1",
         "evolution",
         "filezilla"
       ],
       "heavy_decisions": {},
       "why": "A1222 heavier workstation suite lane (2026-12-05): Evolution (mail/calendar/office) and FileZilla (FTP/SFTP); separated from t-demo-media so Boost/WebKitGTK-6.0 tails generate their own closure & triage JSONs.",
       "chain": true,
-      "sync_targets": {}
+      "sync_targets": {
+        "svt-av1": "rebuild at Debian's 2.3.0+dfsg-1: the cumulative-20261127 libsvtav1enc2 is 2.3.0+dfsg-1+spe1 (local version bump on a Multi-Arch: same lib), so it cannot co-install with amd64 2.3.0+dfsg-1 (wxwidgets3.2 -> filezilla dep-wait, libavif16 conflict). +spe1 changelog: 'native assembler tools and portable C'; if Debian's source fails cross, carry that as adaptations/svt-av1 with no version bump."
+      }
     },
     "t-firefox-esr": {
       "targets": [
