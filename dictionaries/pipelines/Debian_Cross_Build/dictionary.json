@@ -134,6 +134,27 @@
         ],
         "packages_sha256": "6af375dbcd433e5451bc885236142a5dec35e3b0e059a626908eb6f5c65b97bc",
         "why": "build-root providers of gcc-14-base, libgomp1, libgfortran5, and libstdc++-14-dev for powerpcspe from tabor-gcc14-native (build gcc14-native-20261204-002). Renamed to tabor-spe-* (same pattern as tabor-spe-libgcc-s1) so Multi-Arch: same packages co-install cleanly alongside the sbuild root's amd64 GCC 14.2.0-19. Unblocks boost-defaults, libboost1.83-dev consumers (libreoffice, filezilla, evolution-data-server, imath, poppler, supertux, rubberband), mpv, pipewire, and suitesparse/gegl/gimp."
+      },
+      "fortran-native": {
+        "from": "/srv/data1/tabor-build/linux-live-001/work/native-fortran-20261208-001/known-good",
+        "debs": [
+          "libatlas3-base_3.12.1-6_powerpcspe.deb",
+          "libblas3_3.12.1-6_powerpcspe.deb",
+          "libblas-dev_3.12.1-6_powerpcspe.deb",
+          "libblas-test_3.12.1-6_powerpcspe.deb",
+          "libcfitsio10t64_4.6.2-2_powerpcspe.deb",
+          "libcfitsio-bin_4.6.2-2_powerpcspe.deb",
+          "libcfitsio-dev_4.6.2-2_powerpcspe.deb",
+          "liblapack3_3.12.1-6_powerpcspe.deb",
+          "liblapack-dev_3.12.1-6_powerpcspe.deb",
+          "liblapacke_3.12.1-6_powerpcspe.deb",
+          "liblapacke-dev_3.12.1-6_powerpcspe.deb",
+          "liblapack-test_3.12.1-6_powerpcspe.deb",
+          "libtmglib3_3.12.1-6_powerpcspe.deb",
+          "libtmglib-dev_3.12.1-6_powerpcspe.deb"
+        ],
+        "packages_sha256": "2c46042b91f8b3f57c4538cb97dd749b3abb108e0483923604fed0dffed56aff",
+        "why": "lapack 3.12.1-6 and cfitsio 4.6.2-2 built natively (dpkg-buildpackage -B, nocheck/nodoc) in the QEMU powerpcspe root with gfortran-14 14.2.0+spe5.4 (tabor-gcc14-native; +spe5.4 provides <name>-for-host). The cross lanes have no gfortran-for-host:powerpcspe (cross gfortran not packaged). Same Debian versions as amd64 (Multi-Arch: same twins). The root's /etc/dpkg/shlibs.override maps libgcc_s/libstdc++/libatomic to the cross-core tabor-spe-* names, so Depends match lane builds; libgfortran5 (>= 14.2.0) is met by gcc-native tabor-spe-libgfortran5. Unblocks suitesparse -> gegl -> gimp, libreoffice (libsuitesparse-dev), cfitsio -> gimp."
       }
     },
     "board_pins": {
