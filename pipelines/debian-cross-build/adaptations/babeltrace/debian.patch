@@ -1,0 +1,12 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 17:56:42.627326434 -0800
++++ b/debian/control	2026-12-08 17:56:42.655326291 -0800
+@@ -9,7 +9,7 @@
+  libelf-dev (>= 0.154),
+  libglib2.0-dev (>= 2.16),
+  libpopt-dev,
+- python3-all-dev,
++ python3-all-dev:native, libpython3-all-dev,
+  python3-setuptools,
+  swig (>= 2.0),
+  uuid-dev

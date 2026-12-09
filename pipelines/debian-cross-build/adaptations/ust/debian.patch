@@ -1,0 +1,12 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 17:56:41.591331741 -0800
++++ b/debian/control	2026-12-08 17:56:41.619331598 -0800
+@@ -10,7 +10,7 @@
+   libnuma-dev,
+   liburcu-dev (>= 0.12~),
+   pkgconf,
+-  python3-all,
++  python3-all:native,
+   python3-setuptools,
+   texinfo,
+   uuid-dev

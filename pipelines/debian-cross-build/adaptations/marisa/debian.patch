@@ -1,0 +1,12 @@
+diff -ruN a/debian/control b/debian/control
+--- a/debian/control	2026-12-08 17:56:42.395327623 -0800
++++ b/debian/control	2026-12-08 17:56:42.419327499 -0800
+@@ -12,7 +12,7 @@
+  dh-sequence-python3,
+  perl,
+  perl-xs-dev,
+- python3-all-dev,
++ python3-all-dev:native, libpython3-all-dev,
+  python3-setuptools,
+  ruby,
+  ruby-dev,

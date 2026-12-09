@@ -1111,6 +1111,26 @@
     "clucene-core": {
       "patch": "adaptations/clucene-core/debian.patch",
       "evidence": "adaptations/clucene-core/evidence.md"
+    },
+    "pyyaml": {
+      "patch": "adaptations/pyyaml/debian.patch",
+      "evidence": "adaptations/pyyaml/evidence.md"
+    },
+    "lxml": {
+      "patch": "adaptations/lxml/debian.patch",
+      "evidence": "adaptations/lxml/evidence.md"
+    },
+    "ust": {
+      "patch": "adaptations/ust/debian.patch",
+      "evidence": "adaptations/ust/evidence.md"
+    },
+    "marisa": {
+      "patch": "adaptations/marisa/debian.patch",
+      "evidence": "adaptations/marisa/evidence.md"
+    },
+    "babeltrace": {
+      "patch": "adaptations/babeltrace/debian.patch",
+      "evidence": "adaptations/babeltrace/evidence.md"
     }
   },
   "build_world": {
