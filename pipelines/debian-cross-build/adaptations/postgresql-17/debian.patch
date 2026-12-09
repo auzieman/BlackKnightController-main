@@ -14,3 +14,17 @@ diff -ruN a/debian/control b/debian/control
   systemtap-sdt-dev [linux-any],
   tcl-dev,
   tzdata <!nocheck>,
+--- a/debian/rules
++++ b/debian/rules
+@@ -2,4 +2,11 @@
+ 
+ MAJOR_VER := 17
+ 
++include /usr/share/dpkg/architecture.mk
++# systemtap's dtrace -G compiles its probe stub with $$CC (default gcc); cross builds need the host compiler
++# (sys/sdt.h is in the host multiarch include dir, and the stub object is linked into postgres).
++ifneq ($(DEB_BUILD_GNU_TYPE),$(DEB_HOST_GNU_TYPE))
++export CC := $(DEB_HOST_GNU_TYPE)-gcc
++endif
++
+ include /usr/share/postgresql-common/server/postgresql.mk
