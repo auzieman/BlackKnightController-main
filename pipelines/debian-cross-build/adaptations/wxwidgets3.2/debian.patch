@@ -1,0 +1,30 @@
+diff -ruN a/debian/patches/series b/debian/patches/series
+--- a/debian/patches/series	2026-12-09 06:54:41.396256323 -0800
++++ b/debian/patches/series	2026-12-09 06:54:41.400256307 -0800
+@@ -2,3 +2,4 @@
+ warn-for-compiler-abi-mismatch.patch
+ force-x11-for-wxgl.patch
+ increase-test-timeout.patch
++tabor-cross-native-names.patch
+diff -ruN a/debian/patches/tabor-cross-native-names.patch b/debian/patches/tabor-cross-native-names.patch
+--- a/debian/patches/tabor-cross-native-names.patch	1969-12-31 16:00:00.000000000 -0800
++++ b/debian/patches/tabor-cross-native-names.patch	2026-12-09 06:54:41.432256170 -0800
+@@ -0,0 +1,18 @@
++Description: name the cross build like a native one (Debian multiarch)
++ When cross compiling, configure adds host_alias to the toolchain name, the wx-config/include dirs
++ (powerpc-linux-gnuspe-gtk3-unicode-3.2) and the library names (libwx_*-3.2-powerpc-linux-gnuspe).
++ Debian install globs, alternatives and sonames expect the native names; multiarch paths already
++ separate architectures.
++Author: Tabor port
++
++--- a/configure
+++++ b/configure
++@@ -3858,7 +3858,7 @@
++ 
++ 
++ 
++-if test "$cross_compiling" != "no"; then
+++if test "$cross_compiling" != "no" && test -z "$DEB_HOST_MULTIARCH"; then
++     HOST_PREFIX="${host_alias}-"
++     HOST_SUFFIX="-$host_alias"
++ else

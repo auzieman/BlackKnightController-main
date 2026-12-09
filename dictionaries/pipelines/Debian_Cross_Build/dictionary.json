@@ -1131,6 +1131,10 @@
       "patch": "adaptations/svt-av1/debian.patch",
       "evidence": "adaptations/svt-av1/evidence.md"
     },
+    "wxwidgets3.2": {
+      "patch": "adaptations/wxwidgets3.2/debian.patch",
+      "evidence": "adaptations/wxwidgets3.2/evidence.md"
+    },
     "clucene-core": {
       "patch": "adaptations/clucene-core/debian.patch",
       "evidence": "adaptations/clucene-core/evidence.md"
