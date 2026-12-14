@@ -3683,6 +3683,17 @@ WORKFLOW_DEFINITIONS["lab-dual-platform-seed-validate"] = {
         {"name": "validate-both-platforms", "kind": "video-seed-validate", "active": "Validating OpenStack, Proxmox guests, KVM, and edge dashboards.", "timeout": 600},
     ], "complete_message": "Both lab platforms were seeded with real resources and validated.",
 }
+WORKFLOW_DEFINITIONS["blackknight-relay"] = {
+    "supports_undeploy": False,
+    "settings_optional": True,
+    "stage_plan": [{
+        "name": "install-and-verify-relay",
+        "kind": "relay-compose-install",
+        "active": "Deploying BlackKnight Relay and checking a real model completion.",
+        "timeout": 1800,
+    }],
+    "complete_message": "BlackKnight Relay completed a model request.",
+}
 WORKFLOW_DEFINITIONS["openstack-local-ai-openwebui-preflight"] = {
     "supports_undeploy": False, "settings_optional": True,
     "stage_plan": [
@@ -14110,6 +14121,57 @@ def _video_context(pipeline_id: str, run_id: str) -> tuple[dict, dict]:
     return pipeline, values
 
 
+def _install_blackknight_relay(run_id: str, stage_name: str) -> None:
+    pipeline, _, values = _folder_pipeline_context("blackknight-relay", _run_request_inputs(run_id))
+    host = str(values.get("target_host") or "").strip()
+    user = str(values.get("target_user") or "").strip()
+    mode = str(values.get("install_mode") or "external")
+    backend = str(values.get("backend_url") or "").strip()
+    model = str(values.get("model_file") or "").strip()
+    if not host or not user or mode not in {"external", "managed"}:
+        raise PipelineExecutionError("Specify an SSH target and install_mode external or managed.")
+    if (mode == "external" and not backend) or (mode == "managed" and not model.startswith("/")):
+        raise PipelineExecutionError("Specify backend_url for external mode or an absolute model_file for managed mode.")
+    try:
+        context, port = int(values.get("context") or 8192), int(values.get("port") or 18180)
+    except (ValueError, TypeError) as exc:
+        raise PipelineExecutionError("Relay context and port must be integers.") from exc
+    if context <= 832 or not 1 <= port <= 65535:
+        raise PipelineExecutionError("Relay context must exceed 832 and port must be between 1 and 65535.")
+
+    folder = _repo_pipeline_folder(pipeline)
+    files = ("router.py", "requirements.txt", "Dockerfile", ".dockerignore",
+             "compose.yaml", "compose.managed.yaml", "install.sh")
+    bundle = {name: (folder / name).read_bytes() for name in files}
+    remote = run_remote_command(
+        host=host, user=user,
+        command='set -eu; docker compose version >&2; umask 077; '
+                'mkdir -p "$HOME/.local/share/blackknight-relay"; '
+                'mktemp -d "$HOME/.local/share/blackknight-relay/deploy.XXXXXX"',
+        timeout=60,
+    )
+    for name, content in bundle.items():
+        upload_remote_bytes(host=host, user=user, remote_path=f"{remote}/{name}", content=content)
+
+    env = {
+        "RELAY_BACKEND": backend, "RELAY_MODEL_FILE": model,
+        "RELAY_CONTEXT": context, "RELAY_PORT": port,
+    }
+    exports = " ".join(f"{key}={shlex.quote(str(value))}" for key, value in env.items())
+    out = run_remote_command(
+        host=host, user=user,
+        command=f'cd {shlex.quote(remote)} && {exports} sh install.sh {shlex.quote(mode)} '
+                '> deploy.log 2>&1; result=$?; tail -65 deploy.log; exit "$result"',
+        timeout=1650,
+    )
+    append_event(run_id, "info", stage_name, out)
+    _store_run_extra(run_id, {
+        "relay_host": host, "relay_install_dir": remote,
+        "relay_model": "r730-agent", "relay_url": f"http://127.0.0.1:{port}",
+    })
+    _set_stage(run_id, stage_name, "complete", "Verified a Relay model completion on the target.")
+
+
 def _require_video_gates(run_id: str, *names: str) -> dict:
     inputs = _run_request_inputs(run_id)
     missing = [name for name in names if not _truthy(inputs.get(name))]
@@ -15530,6 +15592,7 @@ def _run_stage_plan(run_id: str, workflow: str, settings: dict[str, str], *, act
             "video-local-ai-capacity": _video_local_ai_capacity,
             "video-local-ai-vm": _video_local_ai_vm,
             "video-local-ai-ollama": _video_local_ai_ollama,
+            "relay-compose-install": _install_blackknight_relay,
             "video-local-ai-openwebui": _video_local_ai_openwebui,
             "video-local-ai-validate": _video_local_ai_validate,
             "video-local-ai-fragments": _video_local_ai_fragments,

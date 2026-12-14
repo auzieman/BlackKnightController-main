@@ -8,6 +8,12 @@ pipeline so the recipe, assets, templates, checks, and notes stay together.
 
 See `docs/pipeline-folder-layout.md` for the contract.
 
+## Modules
+
+- [BlackKnight Relay](zed-local-router/README.md) installs a local AI gateway
+  for stock Zed and Chat Completions clients. Use the standalone Compose
+  installer or the `blackknight-relay` BKC pipeline.
+
 ## Promoted Examples
 
 - `rx-demo-k3s-redeploy-from-git/`: commit-triggered rx-demo redeploy example

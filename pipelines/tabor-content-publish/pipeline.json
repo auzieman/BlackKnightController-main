@@ -1,0 +1,14 @@
+{
+  "format": "bkc-pipeline-v1",
+  "id": "tabor-content-publish",
+  "name": "Tabor Linux — AuzieTek, Retro-Users & AUZiX content publish",
+  "repo": "BlackKnightController",
+  "workflow": "tabor-content-publish",
+  "status": "ready",
+  "resource_class": "small",
+  "summary": "Publish Tabor Linux A1222+ milestone articles (auzietek and retro-users), 4 verified screenshots, and AUZiX release card.",
+  "inputs": {
+    "ref": { "default": "main" }
+  },
+  "stages": ["content"]
+}

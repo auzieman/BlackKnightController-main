@@ -1,0 +1,17 @@
+{
+  "workflow": "tabor-content-publish",
+  "settings_optional": true,
+  "supports_undeploy": false,
+  "stage_plan": [
+    {
+      "name": "content",
+      "kind": "local-command",
+      "transport": "render-stage-execute",
+      "active": "Publishing Tabor Linux articles, screenshots, and AUZiX card",
+      "complete": "Public AuzieTek, Retro-Users, and AUZiX pages verified",
+      "command": "python3 /app/runtime/pipelines/tabor-content-publish/scripts/dispatch.py content",
+      "timeout": 600
+    }
+  ],
+  "complete_message": "Tabor Linux articles, screenshots, and AUZiX card verified over HTTPS."
+}
