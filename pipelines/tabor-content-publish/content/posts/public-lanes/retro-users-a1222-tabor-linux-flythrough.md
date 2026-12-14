@@ -12,7 +12,7 @@ hero_image_url: /content-files/assets/tabor/tabor-gimp-libreoffice-impress.jpg
 
 We just wrapped a huge week on the **AmigaOne A1222+** running **Tabor Linux** (Debian Trixie rebuilt for `powerpcspe` with Enlightenment/EFL) and recorded a quick ~15-minute fly-through of what's working today.
 
-Watch the video here: [AmigaOne A1222+ Tabor Linux Fly-Through (YouTube)](YOUTUBE_URL_PENDING)
+Watch the video here: [AmigaOne A1222+ Tabor Linux Fly-Through (YouTube)](https://youtu.be/Dacx_OzHmUo)
 
 ## Highlights from the desktop
 

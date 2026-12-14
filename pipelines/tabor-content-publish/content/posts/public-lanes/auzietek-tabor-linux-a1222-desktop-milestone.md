@@ -12,7 +12,7 @@ hero_image_url: /content-files/assets/tabor/tabor-efl-desktop-enaptic-ejamz.jpg
 
 Over the past week, **Tabor Linux** (our custom Debian Trixie `powerpcspe` port with an Enlightenment/EFL desktop) crossed the line from a bring-up root into a genuinely usable daily desktop on the **AmigaOne A1222+**.
 
-Watch the ~15-minute desktop fly-through: [Tabor Linux on the A1222+ (YouTube)](YOUTUBE_URL_PENDING)
+Watch the ~15-minute desktop fly-through: [Tabor Linux on the A1222+ (YouTube)](https://youtu.be/Dacx_OzHmUo)
 
 ## What is working now
 
